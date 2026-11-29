@@ -26,8 +26,10 @@ You get a permanent link like `https://edupro-xxxx.onrender.com`. Everything run
 | --- | --- |
 | `admin` | Admin, all schools (`ADMIN_PASSWORD`) |
 | `principal.gvps` / `principal.smms` | Principals of Green Valley / St. Mary's |
-| `teacher.gvps` / `teacher.smms` | Teachers at those schools (`teacher.gvps` can import CSV) |
+| `teacher.gvps` / `teacher.smms` | Teachers at those schools (`teacher.gvps` can import CSV and also runs the library) |
 | `parent.demo` | Parent of two Green Valley children |
+| `student.gvps` | A Class 7 A student at Green Valley (one of `parent.demo`'s children) |
+| `librarian.gvps` | Green Valley's librarian |
 
 All the demo accounts use `SEED_USER_PASSWORD`.
 
