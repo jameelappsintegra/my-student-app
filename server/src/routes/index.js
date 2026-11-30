@@ -20,7 +20,7 @@ function apiRouter(options = {}) {
   router.use(requireAuth);
   router.use("/me", require("./me"));
   router.get("/dashboard", perm("dashboard.view"), h(summary));
-  router.use("/admissions", perm("admissions.manage"), require("./admissions"));
+  router.use("/admissions", require("./admissions"));
   router.use("/students", require("./students"));
 router.use("/schools", require("./schools"));
 router.use("/search", perm("students.search"), require("./search"));
@@ -29,7 +29,7 @@ router.use("/reports", perm("reports.view"), require("./reports"));
 // Profile photos are viewable by any signed-in user (with limits, see
 // userPhotoService); everything else under /users is admin-only.
 router.get("/users/:id/photo", h(async (req, res, next) => {
-  if (!/^[a-f0-9]{24}$/i.test(req.params.id)) return res.status(400).json({ success: false, message: "Invalid id" });
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(req.params.id)) return res.status(400).json({ success: false, message: "Invalid id" });
   const photo = await require("../services/userPhotoService").viewablePhoto(req.user, req.params.id);
   return require("../services/photoService").sendPhoto(req, res, next, photo, "userPhotos");
 }));

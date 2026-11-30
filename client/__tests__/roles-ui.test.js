@@ -62,6 +62,11 @@ test("each role gets its own menu, tabs and colour theme", async () => {
   expect(items("admin")).not.toContain("Fees & receipts");
   expect(items("admin")).toContain("Class insights");
   expect(items("librarian")).toEqual(["Home", "Timetable", "Calendar", "Announcements", "Library"]);
+  // School admin: the school office. Admissions, students, fees and reports
+  // for their school, but no schools, users or audit log (super admin only).
+  expect(items("schooladmin")).toEqual(expect.arrayContaining(["Home", "Students", "Admissions", "Reports", "Certificates", "Attendance"]));
+  for (const k of ["Schools", "Users", "Audit log", "School settings"]) expect(items("schooladmin")).not.toContain(k);
+  expect(items("admin")).toEqual(expect.arrayContaining(["Schools", "Users", "Audit log"]));
   const libPerms = permissionsFor("librarian");
   expect(tabItems((p) => libPerms.includes(p), "librarian").map((i) => i.short)).toEqual(["Home", "Library", "Account"]);
   const parentPerms = permissionsFor("parent");
@@ -69,7 +74,7 @@ test("each role gets its own menu, tabs and colour theme", async () => {
   const teacherPerms = permissionsFor("teacher");
   expect(tabItems((p) => teacherPerms.includes(p), "teacher").map((i) => i.short)).toEqual(["Home", "Attendance", "Homework", "Students"]);
 
-  for (const [role, theme] of [["teacher", "edupro-teacher"], ["parent", "edupro-parent"], ["principal", "edupro-principal"], ["student", "edupro-student"], ["librarian", "edupro-librarian"], ["admin", "edupro"]]) {
+  for (const [role, theme] of [["teacher", "edupro-teacher"], ["parent", "edupro-parent"], ["principal", "edupro-principal"], ["student", "edupro-student"], ["librarian", "edupro-librarian"], ["schooladmin", "edupro-schooladmin"], ["admin", "edupro"]]) {
     asRole(role);
     const { unmount } = render(<AuthProvider><p>page</p></AuthProvider>);
     await screen.findByText("page");

@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useRouter } from "next/router";
+import { useAuth } from "../../context/auth";
+import { useEffect, useState } from "react";
 import Chips from "../../components/common/Chips";
 import SearchInput from "../../components/common/SearchInput";
 import Link from "next/link";
@@ -141,11 +143,16 @@ function ActionDialog({ admission, action, onClose, onDone }) {
 }
 
 const Admissions = () => {
+  const router = useRouter();
+  const { can } = useAuth();
+  const manage = can("admissions.manage");
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState("");
   const [school, setSchool] = useState("");
   const { schools } = useSchools();
   const [query, setQuery] = useState("");
+  // Opened from a "New application" notification.
+  useEffect(() => { if (router.query.search) { setPage(1); setQuery(String(router.query.search)); } }, [router.query.search]);
   const [dialog, setDialog] = useState(null);
   const [notice, setNotice] = useState(null);
 
@@ -155,6 +162,7 @@ const Admissions = () => {
   );
 
   const actionsFor = (a) => {
+    if (!manage) return { primary: [], canEnroll: false, canReject: false };
     const list = NEXT_ACTIONS[a.status].filter((s) => s !== "rejected");
     return {
       primary: list,
@@ -167,11 +175,11 @@ const Admissions = () => {
     <Layout title="Admissions">
       <PageHeader
         title="Admissions"
-        actions={
+        actions={manage && (
           <Link href="/newadmission">
             <a className="btn btn-primary gap-1"><Icon name="plus" className="w-4 h-4" />New admission</a>
           </Link>
-        }
+        )}
       />
 
       {notice && (

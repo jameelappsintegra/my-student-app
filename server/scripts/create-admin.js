@@ -2,11 +2,10 @@
 //   EDUPRO_ADMIN_PASSWORD='…' npm run create-admin -- <username> ["Full Name"]
 // The password is read from the environment so it never appears in shell
 // history or the process list.
-const { getMongoUri } = require("../src/config/env");
+const { getDatabaseUrl } = require("../src/config/env");
 const { connectDatabase, disconnectDatabase } = require("../src/config/db");
-const User = require("../src/models/User");
+const { getDb } = require("../src/config/db");
 const { hashPassword, validatePasswordStrength } = require("../src/services/authService");
-const Session = require("../src/models/Session");
 
 (async () => {
   const [username, name] = process.argv.slice(2);
@@ -15,21 +14,17 @@ const Session = require("../src/models/Session");
   const weak = validatePasswordStrength(password);
   if (weak) throw new Error(`EDUPRO_ADMIN_PASSWORD: ${weak}`);
 
-  await connectDatabase(getMongoUri());
-  await User.syncIndexes();
-  await Session.syncIndexes();
+  await connectDatabase(getDatabaseUrl());
+  const db = getDb();
   const passwordHash = await hashPassword(password);
-  const existing = await User.findOne({ username: username.toLowerCase() });
+  const existing = await db("users").where({ username: username.toLowerCase() }).first("id", "username");
   if (existing) {
-    existing.passwordHash = passwordHash;
-    existing.active = true;
-    if (name) existing.name = name;
-    await existing.save();
+    await db("users").where({ id: existing.id }).update({ passwordHash, active: true, failedLogins: 0, lockedUntil: null, ...(name ? { name } : {}), updatedAt: db.fn.now() });
     // A password reset signs out every existing session.
-    await Session.deleteMany({ user: existing._id });
+    await db("sessions").where({ userId: existing.id }).del();
     console.log(`Password reset for ${existing.username}; existing sessions revoked.`);
   } else {
-    await User.create({ username, name, passwordHash, role: "admin" });
+    await db("users").insert({ username: username.toLowerCase(), name, passwordHash, role: "admin" });
     console.log(`Admin ${username.toLowerCase()} created.`);
   }
   await disconnectDatabase();

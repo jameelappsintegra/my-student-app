@@ -13,7 +13,7 @@ export default function ParentsTab({ s }) {
 
   if (!people.length) return <Card><p className="text-sm text-slate-500">No parent or guardian details recorded. Add them from Edit.</p></Card>;
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       {people.map(([title, p, extra]) => (
         <Card key={title} title={title}>
           <Details items={[["Name", p.name], ["Phone", tel(p.phone)], ["Email", mail(p.email)], ...extra]} />

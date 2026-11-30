@@ -1,45 +1,20 @@
-// Run after each deploy: `npm run db:maintain`.
-// - Creates/updates indexes to match the schemas (drops stale ones).
-// - Backfills searchTokens on records created before search indexing existed.
-const mongoose = require("mongoose");
-const { getMongoUri } = require("../src/config/env");
+// Run after each deploy (the start script does): `npm run db:maintain`.
+// - Applies any pending schema migrations.
+// - Removes what has expired: sessions past their end, notifications older
+//   than 180 days and audit entries older than 12 months.
+const { getDatabaseUrl } = require("../src/config/env");
 const logger = require("../src/config/logger");
-const { connectDatabase, disconnectDatabase } = require("../src/config/db");
-const Student = require("../src/models/Student");
-const Admission = require("../src/models/Admission");
-const { buildSearchTokens } = require("../src/models/common");
+const { connectDatabase, disconnectDatabase, getDb } = require("../src/config/db");
 
-async function backfill(Model, numberField) {
-  const cursor = Model.find({ searchTokens: { $exists: false } })
-    .select(`firstName middleName lastName ${numberField}`)
-    .lean()
-    .cursor();
-  let ops = [];
-  let count = 0;
-  for await (const doc of cursor) {
-    ops.push({
-      updateOne: {
-        filter: { _id: doc._id },
-        update: { $set: { searchTokens: buildSearchTokens(doc, numberField) } },
-      },
-    });
-    if (ops.length === 500) {
-      count += (await Model.bulkWrite(ops)).modifiedCount;
-      ops = [];
-    }
-  }
-  if (ops.length) count += (await Model.bulkWrite(ops)).modifiedCount;
-  return count;
-}
+const DAY = 86400000;
 
 (async () => {
-  await connectDatabase(getMongoUri());
-  for (const model of Object.values(mongoose.models)) {
-    const dropped = await model.syncIndexes();
-    logger.info({ model: model.modelName, dropped }, "Indexes in sync");
-  }
-  logger.info({ updated: await backfill(Student, "admissionNumber") }, "Students backfilled");
-  logger.info({ updated: await backfill(Admission, "applicationNumber") }, "Admissions backfilled");
+  await connectDatabase(getDatabaseUrl()); // migrates
+  const db = getDb();
+  const sessions = await db("sessions").where("expiresAt", "<", new Date()).del();
+  const notifications = await db("notifications").where("createdAt", "<", new Date(Date.now() - 180 * DAY)).del();
+  const audit = await db("auditLogs").where("at", "<", new Date(Date.now() - 365 * DAY)).del();
+  logger.info({ sessions, notifications, audit }, "Expired records removed");
   await disconnectDatabase();
 })().catch(async (err) => {
   logger.fatal({ err }, "Maintenance failed");

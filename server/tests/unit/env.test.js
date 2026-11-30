@@ -23,8 +23,10 @@ describe("environment config", () => {
     expect(load).toThrow(msg);
   });
 
-  test("getMongoUri explains a missing value", () => {
-    delete process.env.MONGODB_URI;
-    expect(() => load().getMongoUri()).toThrow(/MONGODB_URI/);
+  test("getDatabaseUrl explains a missing value", () => {
+    const saved = process.env.DATABASE_URL;
+    delete process.env.DATABASE_URL;
+    expect(() => load().getDatabaseUrl()).toThrow(/DATABASE_URL/);
+    if (saved) process.env.DATABASE_URL = saved;
   });
 });

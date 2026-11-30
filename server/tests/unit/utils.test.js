@@ -1,5 +1,5 @@
 const { escapeRegex, buildPagination, parseSort, searchFilter } = require("../../src/utils/query");
-const { buildDedupeKey, buildSearchTokens } = require("../../src/models/common");
+const { buildDedupeKey } = require("../../src/domain");
 const { toPublic } = require("../../src/utils/serialize");
 const { ADMISSION_TRANSITIONS, ADMISSION_STATUSES } = require("../../src/constants");
 
@@ -15,15 +15,21 @@ test("buildPagination", () => {
 });
 
 test("parseSort", () => {
-  expect(parseSort("-createdAt")).toEqual({ createdAt: -1 });
-  expect(parseSort("lastName")).toEqual({ lastName: 1 });
+  expect(parseSort("-createdAt")).toEqual([{ column: "createdAt", order: "desc" }, { column: "id", order: "asc" }]);
+  expect(parseSort("lastName", "s")).toEqual([{ column: "s.lastName", order: "asc" }, { column: "s.id", order: "asc" }]);
 });
 
-test("searchFilter builds anchored, escaped, lower-case prefixes", () => {
-  const f = searchFilter("  Aisha  RAH.* ");
-  expect(f.searchTokens.$all.map(String)).toEqual(["/^aisha/", "/^rah\\.\\*/"]);
-  expect(searchFilter("   ")).toEqual({});
-  expect(searchFilter("a b c d e f g").searchTokens.$all).toHaveLength(5);
+test("searchFilter: one escaped, lower-case word-prefix condition per word (max 5)", () => {
+  const calls = [];
+  const qb = { whereRaw: (sql, params) => calls.push([sql, params]) };
+  searchFilter("  Aisha  RAH%_ ", "admission_number", "s")(qb);
+  expect(calls.map((c) => c[1][0])).toEqual(["% aisha%", "% rah\\%\\_%"]);
+  expect(calls[0][0]).toMatch(/lower\(concat_ws\(' ', "s"\.first_name/);
+  calls.length = 0;
+  searchFilter("   ", "admission_number")(qb);
+  expect(calls).toHaveLength(0);
+  searchFilter("a b c d e f g", "admission_number")(qb);
+  expect(calls).toHaveLength(5);
 });
 
 test("buildDedupeKey normalises case, spacing and time of day", () => {
@@ -33,15 +39,10 @@ test("buildDedupeKey normalises case, spacing and time of day", () => {
   expect(a).toBe("aisha|rahman|2018-03-14");
 });
 
-test("buildSearchTokens splits names and includes the record number", () => {
-  expect(
-    buildSearchTokens({ firstName: "Mary Ann", lastName: "Lee", admissionNumber: "ADM-2026-00001" }, "admissionNumber")
-  ).toEqual(["mary", "ann", "lee", "adm-2026-00001"]);
-});
 
-test("toPublic exposes id and hides internals", () => {
-  const out = toPublic({ _id: { toString: () => "abc" }, __v: 0, dedupeKey: "k", searchTokens: [], deletedAt: null, firstName: "A" });
-  expect(out).toEqual({ id: "abc", firstName: "A" });
+test("toPublic keeps ids, renames references and hides internals", () => {
+  const out = toPublic({ id: "abc", schoolId: "s1", authorId: "u1", requestId: "r1", dedupeKey: "k", version: 3, deletedAt: null, middleName: null, firstName: "A" });
+  expect(out).toEqual({ id: "abc", school: "s1", author: "u1", requestId: "r1", firstName: "A" });
 });
 
 test("admission transitions never allow leaving a terminal state or jumping to enrolled", () => {

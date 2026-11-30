@@ -1,7 +1,6 @@
 const request = require("supertest");
 const { createApp } = require("../../src/app");
-const Session = require("../../src/models/Session");
-const User = require("../../src/models/User");
+const db = require("../../src/db");
 const { startDb, clearDb, stopDb } = require("./setup");
 const { ADMIN, createAdmin, signIn, validApplication } = require("./helpers");
 
@@ -18,14 +17,14 @@ const PROTECTED = [
   ["get", "/api/dashboard"],
   ["get", "/api/admissions"],
   ["post", "/api/admissions"],
-  ["get", "/api/admissions/64b7f0f0f0f0f0f0f0f0f0f0"],
-  ["patch", "/api/admissions/64b7f0f0f0f0f0f0f0f0f0f0/status"],
-  ["post", "/api/admissions/64b7f0f0f0f0f0f0f0f0f0f0/enroll"],
+  ["get", "/api/admissions/6b7f0f0f-0f0f-4f0f-8f0f-0f0f0f0f0f0f"],
+  ["patch", "/api/admissions/6b7f0f0f-0f0f-4f0f-8f0f-0f0f0f0f0f0f/status"],
+  ["post", "/api/admissions/6b7f0f0f-0f0f-4f0f-8f0f-0f0f0f0f0f0f/enroll"],
   ["get", "/api/students"],
-  ["get", "/api/students/64b7f0f0f0f0f0f0f0f0f0f0"],
-  ["put", "/api/students/64b7f0f0f0f0f0f0f0f0f0f0"],
-  ["patch", "/api/students/64b7f0f0f0f0f0f0f0f0f0f0/status"],
-  ["delete", "/api/students/64b7f0f0f0f0f0f0f0f0f0f0"],
+  ["get", "/api/students/6b7f0f0f-0f0f-4f0f-8f0f-0f0f0f0f0f0f"],
+  ["put", "/api/students/6b7f0f0f-0f0f-4f0f-8f0f-0f0f0f0f0f0f"],
+  ["patch", "/api/students/6b7f0f0f-0f0f-4f0f-8f0f-0f0f0f0f0f0f/status"],
+  ["delete", "/api/students/6b7f0f0f-0f0f-4f0f-8f0f-0f0f0f0f0f0f"],
   ["get", "/api/auth/me"],
 ];
 
@@ -55,7 +54,7 @@ test("sign in sets a hardened session cookie and never returns the hash", async 
 
   // Only a hash of the token is stored.
   const token = cookie.split(";")[0].split("=")[1];
-  const stored = await Session.findOne().lean();
+  const stored = await db("sessions").first();
   expect(stored.tokenHash).not.toBe(token);
   expect(stored.tokenHash).toMatch(/^[0-9a-f]{64}$/);
 });
@@ -84,14 +83,14 @@ test("five failures lock the account, even for the right password", async () => 
   expect((await attempt("bad")).body.message).toMatch(/locked/);
   expect((await attempt(ADMIN.password)).status).toBe(401);
   // After the lock expires the right password works again.
-  await User.updateOne({}, { $set: { lockedUntil: new Date(Date.now() - 1000) } });
+  await db("users").update({ lockedUntil: new Date(Date.now() - 1000) });
   expect((await attempt(ADMIN.password)).status).toBe(200);
 });
 
 test("deactivated users cannot sign in and lose existing sessions", async () => {
   const agent = await signIn(app);
   expect((await agent.get("/api/dashboard")).status).toBe(200);
-  await User.updateOne({}, { active: false });
+  await db("users").update({ active: false });
   expect((await agent.get("/api/dashboard")).status).toBe(401);
   expect((await request(app).post("/api/auth/login").send(ADMIN)).status).toBe(401);
 });
@@ -103,14 +102,14 @@ test("logout revokes the session server-side", async () => {
   const out = await agent.post("/api/auth/logout").send({});
   expect(out.status).toBe(200);
   expect(out.headers["set-cookie"][0]).toMatch(/edupro_session=;/);
-  expect(await Session.countDocuments()).toBe(0);
+  expect((await db("sessions").count({ n: "*" }))[0].n).toBe(0);
   // Replaying the old cookie no longer works.
   expect((await request(app).get("/api/auth/me").set("Cookie", cookie)).status).toBe(401);
 });
 
 test("expired and forged sessions are rejected", async () => {
   const agent = await signIn(app);
-  await Session.updateMany({}, { expiresAt: new Date(Date.now() - 1000) });
+  await db("sessions").update({ expiresAt: new Date(Date.now() - 1000) });
   expect((await agent.get("/api/dashboard")).status).toBe(401);
   for (const value of ["forged", "x".repeat(500), ""]) {
     const res = await request(app).get("/api/dashboard").set("Cookie", `edupro_session=${value}`);

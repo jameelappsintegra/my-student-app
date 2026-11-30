@@ -3,13 +3,14 @@
 set -e
 cd /app/server
 
-: "${MONGODB_URI:?Set MONGODB_URI to your MongoDB Atlas connection string}"
+: "${DATABASE_URL:?Set DATABASE_URL to your PostgreSQL connection string (for example from Neon)}"
 export PORT_API=5000
 
-# One-time setup, safe to repeat: indexes and the admin account.
+# Safe to repeat on every start: schema migrations, clean-up of expired
+# records, and the super admin account.
 node scripts/db-maintenance.js
 if [ -n "$ADMIN_PASSWORD" ]; then
-  EDUPRO_ADMIN_PASSWORD="$ADMIN_PASSWORD" node scripts/create-admin.js "${ADMIN_USERNAME:-admin}" "School Admin" || true
+  EDUPRO_ADMIN_PASSWORD="$ADMIN_PASSWORD" node scripts/create-admin.js "${ADMIN_USERNAME:-admin}" "Super Admin" || true
 fi
 PORT=$PORT_API node src/server.js &
 API=$!

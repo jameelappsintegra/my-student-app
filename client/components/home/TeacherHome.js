@@ -22,7 +22,7 @@ export default function TeacherHome() {
       ) : data.length === 0 ? (
         <Card><EmptyState title="No classes assigned yet" message="Ask the school administrator to assign your classes." /></Card>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {data.map((c) => {
             const done = c.students > 0 && c.markedToday >= c.students;
             const q = new URLSearchParams({ school: c.school.id, className: c.className, ...(c.section ? { section: c.section } : {}) });

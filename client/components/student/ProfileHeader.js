@@ -7,6 +7,7 @@ import Icon from "../common/Icon";
 import { api } from "../../services/api";
 import { STUDENT_STATUS, ageFrom, classLabel, fullName, money, humanize } from "../../constants";
 import { useAuth } from "../../context/auth";
+import PhotoCropper from "../common/PhotoCropper";
 
 const STATUSES = ["active", "inactive", "transferred", "withdrawn", "graduated"];
 
@@ -23,13 +24,20 @@ export default function ProfileHeader({ student, attendance, results, fees, onCh
   const [error, setError] = useState(null);
   const [status, setStatus] = useState(student.status);
 
-  const upload = async (file) => {
+  const [cropping, setCropping] = useState(null);
+  // A chosen photo is cropped first, then uploaded.
+  const choose = (file) => {
     if (!file) return;
     setPhotoError(null);
+    if (fileRef.current) fileRef.current.value = "";
     if (file.size > 5 * 1024 * 1024) {
       setPhotoError("Photos must be 5 MB or smaller.");
       return;
     }
+    setCropping(file);
+  };
+  const upload = async (file) => {
+    setCropping(null);
     setPhotoBusy(true);
     try {
       const res = await api.students.uploadPhoto(student.id, file);
@@ -78,7 +86,7 @@ export default function ProfileHeader({ student, attendance, results, fees, onCh
             className="hidden"
             aria-label="Choose a photo"
             data-testid="photo-input"
-            onChange={(e) => upload(e.target.files?.[0])}
+            onChange={(e) => choose(e.target.files?.[0])}
           />
         </div>
         <div className="min-w-0 flex-1 text-center sm:text-left">
@@ -108,6 +116,7 @@ export default function ProfileHeader({ student, attendance, results, fees, onCh
         </div>}
       </div>
       {photoError && <div className="alert alert-error mt-4 py-2" role="alert"><span>{photoError}</span></div>}
+      {cropping && <PhotoCropper file={cropping} title="Student photo" onCancel={() => setCropping(null)} onDone={upload} />}
 
       <dl className="grid grid-cols-3 gap-2 mt-4 sm:mt-5 text-center">
         <div className="rounded-lg bg-slate-50 p-2 sm:p-3">

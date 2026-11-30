@@ -34,7 +34,7 @@ export default function ImportStudents() {
   return (
     <Layout title="Import students" back>
       <PageHeader title="Import students from a spreadsheet" subtitle="Add a whole class or school at once instead of one by one." />
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Card title="1. Get the template" className="lg:col-span-1">
           <p className="text-sm text-slate-600">Fill one row per student in Excel or Google Sheets, then save as CSV.</p>
           <ul className="text-sm text-slate-600 list-disc pl-5 my-3 space-y-1">

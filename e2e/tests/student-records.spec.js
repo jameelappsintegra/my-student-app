@@ -36,6 +36,7 @@ test("add a student, upload a photo, edit, then delete", async ({ page }, testIn
   const file = testInfo.outputPath("photo.png");
   fs.writeFileSync(file, PNG);
   await page.getByTestId("photo-input").setInputFiles(file);
+  await page.getByRole("dialog", { name: "Student photo" }).getByRole("button", { name: "Use photo" }).click();
   await expect(page.getByText("Photo updated")).toBeVisible();
   const img = page.getByRole("img", { name: `Photo of ${child.firstName} ${child.lastName}` });
   await expect(img).toBeVisible();

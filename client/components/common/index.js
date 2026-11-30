@@ -262,7 +262,7 @@ export function Details({ items }) {
   const shown = items.filter(([, v]) => v !== undefined && v !== null && v !== "");
   if (!shown.length) return <p className="text-sm text-slate-500">Nothing recorded.</p>;
   return (
-    <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+    <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
       {shown.map(([label, value]) => (
         <div key={label} className="min-w-0">
           <dt className="text-xs uppercase tracking-wide text-slate-500">{label}</dt>
@@ -278,6 +278,17 @@ export function NoAccess() {
   return (
     <div className="bg-white rounded-xl border border-slate-200 p-5">
       <EmptyState title="You don't have access to this page" message="Ask your school's administrator if you think you should." />
+    </div>
+  );
+}
+
+// Save / submit buttons for long forms: a full-width bar that stays at the
+// bottom of the screen (above the phone tab bar) while the form scrolls
+// under it, and settles at the end of the form.
+export function StickyActions({ children }) {
+  return (
+    <div data-sticky-actions className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] lg:bottom-0 z-20 -mx-4 md:-mx-8 mt-4 px-4 md:px-8 py-3 bg-white/95 backdrop-blur border-t border-slate-200 flex flex-wrap justify-end items-center gap-2">
+      {children}
     </div>
   );
 }

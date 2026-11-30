@@ -44,7 +44,7 @@ function IssueDialog({ onClose, onSaved }) {
           </Chips>
         {(f.type === "bonafide" || f.type === "study") && <label className="form-control"><span className="label-text mb-1">Purpose</span><input className="input input-bordered input-sm" value={f.purpose} onChange={set("purpose")} placeholder="Passport, scholarship, bank account…" /></label>}
         {f.type === "transfer" && (
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <label className="form-control sm:col-span-2"><span className="label-text mb-1">Reason for leaving</span><input className="input input-bordered input-sm" value={f.reason} onChange={set("reason")} placeholder="Family relocating" /></label>
             <label className="form-control"><span className="label-text mb-1">Date of leaving</span><input type="date" className="input input-bordered input-sm" value={f.leavingDate} onChange={set("leavingDate")} /></label>
             <label className="form-control"><span className="label-text mb-1">Conduct</span><input className="input input-bordered input-sm" value={f.conduct} onChange={set("conduct")} /></label>

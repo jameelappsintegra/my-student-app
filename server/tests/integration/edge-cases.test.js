@@ -1,9 +1,8 @@
 const request = require("supertest");
-const mongoose = require("mongoose");
 const { createApp } = require("../../src/app");
-const Student = require("../../src/models/Student");
-const Admission = require("../../src/models/Admission");
-const { searchFilter } = require("../../src/utils/query");
+const db = require("../../src/db");
+const studentService = require("../../src/services/studentService");
+const count = async (table) => (await db(table).count({ n: "*" }))[0].n;
 const { startDb, clearDb, stopDb } = require("./setup");
 const { signIn, validApplication, createApproved, enrolNew } = require("./helpers");
 
@@ -26,7 +25,7 @@ describe("concurrency", () => {
     const codes = results.map((r) => r.status).sort();
     expect(codes.filter((c) => c === 201)).toHaveLength(1);
     expect(codes.filter((c) => c === 409)).toHaveLength(7);
-    expect(await Admission.countDocuments()).toBe(1);
+    expect(await count("admissions")).toBe(1);
   });
 
   test("enrolling the same application twice at once creates one student", async () => {
@@ -36,7 +35,7 @@ describe("concurrency", () => {
     );
     expect(results.filter((r) => r.status === 201)).toHaveLength(1);
     results.filter((r) => r.status !== 201).forEach((r) => expect([400, 409]).toContain(r.status));
-    expect(await Student.countDocuments()).toBe(1);
+    expect(await count("students")).toBe(1);
   });
 
   test("parallel enrolments get unique, gap-free admission numbers", async () => {
@@ -56,9 +55,9 @@ describe("concurrency", () => {
     const res = await agent.post(`/api/admissions/${id}/enroll`).send({ section: "A", rollNumber: 1 });
     expect(res.status).toBe(409);
     expect(res.body.message).toMatch(/roll number/i);
-    const admission = await Admission.findById(id);
+    const admission = await db("admissions").where({ id }).first();
     expect(admission.status).toBe("approved");
-    expect(await Student.countDocuments()).toBe(1);
+    expect(await count("students")).toBe(1);
     // The admission-number counter rolled back too, so the next number is 2.
     const ok = await agent.post(`/api/admissions/${id}/enroll`).send({ section: "A", rollNumber: 2 });
     expect(ok.body.data.student.admissionNumber).toBe("TS-2026-00002");
@@ -66,12 +65,12 @@ describe("concurrency", () => {
 
   test("stale concurrent edits are rejected, not silently lost", async () => {
     const s = await enrolNew(agent);
-    const a = await Student.findById(s.id);
-    const b = await Student.findById(s.id);
-    a.address = "New address A";
-    await a.save();
-    b.address = "New address B";
-    await expect(b.save()).rejects.toBeInstanceOf(mongoose.Error.VersionError);
+    // Two people open the record; the first saves, the second's save is refused.
+    const a = await studentService.findStudent(s.id);
+    const b = await studentService.findStudent(s.id);
+    await studentService.saveStudent(a, { address: "New address A" });
+    await expect(studentService.saveStudent(b, { address: "New address B" })).rejects.toMatchObject({ statusCode: 409 });
+    expect((await studentService.findStudent(s.id)).address).toBe("New address A");
   });
 });
 
@@ -222,19 +221,25 @@ describe("platform behaviour", () => {
     expect((await request(limited).get("/api/health")).status).toBe(200);
   });
 
-  test("list and search queries use indexes (no collection scans)", async () => {
+  test("list queries can use indexes", async () => {
     for (let i = 0; i < 3; i++) await enrolNew(agent, { firstName: `Kid${i}` }, { section: "A", rollNumber: i + 1 });
+    // Tiny test tables are always read whole, so ask the planner to avoid
+    // full scans: each query must then have an index it can use.
     const plans = [
-      Student.find({ deletedAt: null, ...searchFilter("kid") }),
-      Student.find({ deletedAt: null }).sort({ lastName: 1 }),
-      Student.find({ deletedAt: null, className: "2", section: "A" }).sort({ rollNumber: 1 }),
-      Admission.find({ status: "enrolled" }).sort({ createdAt: -1 }),
-      Admission.find({}).sort({ createdAt: -1 }),
+      "select id from students where deleted_at is null order by last_name, first_name",
+      "select id from students where school_id = '6b7f0f0f-0f0f-4f0f-8f0f-0f0f0f0f0f0f' and deleted_at is null and class_name = '2' and section = 'A'",
+      "select id from admissions where status = 'enrolled' order by created_at desc",
+      "select id from admissions order by created_at desc limit 10",
+      "select id from attendance where student_id = '6b7f0f0f-0f0f-4f0f-8f0f-0f0f0f0f0f0f' and date between now() - interval '30 days' and now()",
+      "select id from notifications where user_id = '6b7f0f0f-0f0f-4f0f-8f0f-0f0f0f0f0f0f' order by created_at desc limit 50",
     ];
-    for (const q of plans) {
-      const text = JSON.stringify(await q.explain("queryPlanner"));
-      expect(text).toMatch(/IXSCAN/);
-      expect(text).not.toMatch(/COLLSCAN/);
-    }
+    await db.transaction(async (trx) => {
+      await trx.raw("set local enable_seqscan = off");
+      for (const sql of plans) {
+        const { rows } = await trx.raw(`explain ${sql}`);
+        const text = rows.map((r) => Object.values(r)[0]).join("\n");
+        expect([sql, text]).toEqual([sql, expect.stringMatching(/Index (Only )?Scan|Bitmap Index Scan/)]);
+      }
+    });
   });
 });

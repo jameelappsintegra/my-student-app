@@ -1,21 +1,23 @@
 // Persists audit events. Any `req.log.info({ event, ... })` / `warn(...)`
 // call is also stored in AuditLog with the signed-in user, IP and request id.
-const AuditLog = require("../models/AuditLog");
+const db = require("../db");
 
 const SKIP = new Set(["report.view"]); // noisy, read-only
 
 function persist(req, obj) {
   if (!obj || typeof obj !== "object" || !obj.event || SKIP.has(obj.event)) return;
   const { event, ...details } = obj;
-  AuditLog.create({
-    event,
-    actor: req.user?._id,
+  Promise.resolve()
+    .then(() => db("auditLogs").insert({
+    event: String(event).slice(0, 60),
+    actorId: req.user?.id || null,
     actorName: req.user?.name || req.user?.username || details.username,
     actorRole: req.user?.role,
     ip: req.ip,
-    requestId: req.id,
-    details,
-  }).catch(() => {}); // auditing must never break the request
+    requestId: req.id ? String(req.id).slice(0, 100) : null,
+    details: JSON.stringify(details),
+  }))
+    .catch(() => {}); // auditing must never break the request
 }
 
 module.exports = function auditLog(req, _res, next) {

@@ -168,3 +168,9 @@ export const todayIso = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
+
+// How each role is named on screen.
+export const ROLE_LABEL = {
+  admin: "Super admin", schooladmin: "School admin", principal: "Principal", teacher: "Teacher",
+  parent: "Parent", student: "Student", librarian: "Librarian",
+};

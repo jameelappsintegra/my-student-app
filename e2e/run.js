@@ -1,10 +1,25 @@
-// Starts a throwaway MongoDB replica set, the API, and a production build of
-// the web app, runs the Playwright suite against them, then cleans up.
+// Creates a throwaway PostgreSQL database, starts the API and a production
+// build of the web app, runs the Playwright suite against them, then cleans
+// up. The database server comes from E2E_DATABASE_URL (default: a local
+// server on port 5433, see server/README); the database itself is created
+// and dropped here.
 //   npm test                 # full run
 //   npm test -- --headed     # extra args go to `playwright test`
 const { spawn, spawnSync } = require("child_process");
 const path = require("path");
-const { MongoMemoryReplSet } = require("mongodb-memory-server");
+// The server's PostgreSQL driver (installed with the server).
+const { Client } = require(require.resolve("pg", { paths: [path.resolve(__dirname, "../server")] }));
+const BASE_DB = process.env.E2E_DATABASE_URL || process.env.TEST_DATABASE_URL || "postgres://postgres@127.0.0.1:5433/postgres";
+
+async function adminQuery(sql) {
+  const c = new Client({ connectionString: BASE_DB });
+  await c.connect();
+  try {
+    await c.query(sql);
+  } finally {
+    await c.end();
+  }
+}
 
 const ROOT = path.resolve(__dirname, "..");
 const API_PORT = process.env.E2E_API_PORT || "5055";
@@ -59,18 +74,21 @@ async function assertPortFree(url) {
 }
 
 (async () => {
-  const replSet = await MongoMemoryReplSet.create({
-    replSet: { count: 1 },
-    binary: process.env.MONGOMS_VERSION ? { version: process.env.MONGOMS_VERSION } : undefined,
-  });
+  const dbName = `edupro_e2e_${Date.now().toString(36)}`;
   let code = 1;
+  let created = false;
   try {
     await assertPortFree(WEB_URL);
     await assertPortFree(`http://localhost:${API_PORT}`);
-    const mongoUri = replSet.getUri("edupro_e2e");
+    await adminQuery(`create database ${dbName}`);
+    created = true;
+    const url = new URL(BASE_DB);
+    url.pathname = `/${dbName}`;
+    const databaseUrl = url.toString();
+    // create-admin also applies the schema migrations.
     const admin = spawnSync("node", ["scripts/create-admin.js", E2E_ADMIN.username, "E2E Admin"], {
       cwd: path.join(ROOT, "server"),
-      env: { ...process.env, MONGODB_URI: mongoUri, EDUPRO_ADMIN_PASSWORD: E2E_ADMIN.password },
+      env: { ...process.env, DATABASE_URL: databaseUrl, EDUPRO_ADMIN_PASSWORD: E2E_ADMIN.password },
       stdio: "inherit",
     });
     if (admin.status !== 0) throw new Error("create-admin failed");
@@ -86,7 +104,7 @@ async function assertPortFree(url) {
     start("node", ["src/server.js"], path.join(ROOT, "server"), {
       NODE_ENV: "production",
       PORT: API_PORT,
-      MONGODB_URI: mongoUri,
+      DATABASE_URL: databaseUrl,
       CORS_ORIGIN: WEB_URL,
       // Plain http://localhost in tests; production keeps Secure cookies.
       COOKIE_SECURE: "false",
@@ -113,7 +131,10 @@ async function assertPortFree(url) {
     console.error(err.message);
   } finally {
     cleanup();
-    await replSet.stop();
+    if (created) {
+      await new Promise((res) => setTimeout(res, 500));
+      await adminQuery(`drop database if exists ${dbName} with (force)`).catch((e) => console.error(`Couldn't drop ${dbName}: ${e.message}`));
+    }
   }
   process.exit(code);
 })();

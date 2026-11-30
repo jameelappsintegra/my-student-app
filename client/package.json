@@ -16,7 +16,8 @@
     "next": "12.1.6",
     "react": "18.2.0",
     "react-datepicker": "^4.8.0",
-    "react-dom": "18.2.0"
+    "react-dom": "18.2.0",
+    "react-easy-crop": "6.2.4"
   },
   "devDependencies": {
     "@testing-library/dom": "^9.3.4",

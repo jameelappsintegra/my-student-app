@@ -120,6 +120,10 @@ test("everyone can change their own photo from My account", async ({ page, brows
   const png = testInfo.outputPath("me.png");
   fs.writeFileSync(png, Buffer.from("iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAF0lEQVR42mNkYPjPQApgHNUwqmFUAwMAvF4BEKGoTHAAAAAASUVORK5CYII=", "base64"));
   await teacher.getByTestId("my-photo-input").setInputFiles(png);
+  // Crop, then use: drag the photo a little and zoom in.
+  const crop = teacher.getByRole("dialog", { name: "Your photo" });
+  await crop.getByLabel("Zoom").fill("1.5");
+  await crop.getByRole("button", { name: "Use photo" }).click();
   await expect(teacher.getByText("Your photo was updated")).toBeVisible();
   await expect(teacher.getByRole("img", { name: new RegExp(`Photo of Home Teacher ${s.tag}`) }).first()).toBeVisible();
   await ctx.close();

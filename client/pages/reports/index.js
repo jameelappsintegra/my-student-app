@@ -65,7 +65,7 @@ export default function Reports() {
         subtitle={meta ? `${meta.title}` : "Choose a report"}
         actions={report && <a className="btn btn-primary gap-2" href={api.reports.csvUrl(report, params)} download><Icon name="download" />Download CSV</a>}
       />
-      <div className="grid gap-4 lg:grid-cols-[14rem_1fr]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[14rem_1fr]">
         <Card className="!p-3 h-fit">
           <label className="lg:hidden form-control">
             <span className="label-text mb-1">Report</span>

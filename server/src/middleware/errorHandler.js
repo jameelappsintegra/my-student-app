@@ -1,4 +1,3 @@
-const mongoose = require("mongoose");
 const ApiError = require("../utils/ApiError");
 
 function notFound(req, _res, next) {
@@ -11,26 +10,28 @@ function errorHandler(err, req, res, _next) {
   let message = err.message;
   let errors = err.errors;
 
-  if (err instanceof mongoose.Error.CastError) {
+  // PostgreSQL errors (SQLSTATE codes).
+  if (err.code === "22P02") {
+    // invalid input syntax, e.g. a malformed uuid
     status = 400;
     message = "Invalid id";
     errors = undefined;
-  } else if (err instanceof mongoose.Error.ValidationError) {
-    status = 400;
-    message = "Validation failed";
-    errors = Object.values(err.errors).map((e) => ({
-      field: e.path,
-      message: e.message,
-    }));
-  } else if (err instanceof mongoose.Error.VersionError) {
+  } else if (err.code === "23505") {
+    // unique violation
     status = 409;
-    message = "This record was changed by someone else. Reload and try again.";
-    errors = undefined;
-  } else if (err.code === 11000) {
-    status = 409;
-    message = err.keyPattern?.rollNumber
+    message = /roll/.test(err.constraint || "")
       ? "That roll number is already used in this section"
       : "A record with these details already exists";
+    errors = undefined;
+  } else if (err.code === "23503") {
+    // foreign key violation: the record is still in use, or a reference is missing
+    status = 409;
+    message = "This record is linked to other records and can't be changed that way.";
+    errors = undefined;
+  } else if (err.code === "23514" || err.code === "22001" || err.code === "22003") {
+    // check violation, value too long, number out of range
+    status = 400;
+    message = "Validation failed";
     errors = undefined;
   } else if (err.type === "entity.parse.failed") {
     status = 400;

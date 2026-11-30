@@ -1,42 +1,35 @@
-const User = require("../models/User");
+const db = require("../db");
+const users = require("../repos/users");
 const ApiError = require("../utils/ApiError");
 const photos = require("./photoService");
 
 async function setUserPhoto(userId, buffer) {
-  const user = await User.findById(userId);
-  if (!user) throw ApiError.notFound("User not found");
-  const { fileId } = await photos.store(buffer, String(user._id), photos.USER_BUCKET);
-  const previous = user.photo?.fileId;
-  user.photo = { fileId, updatedAt: new Date() };
-  try {
-    await user.save();
-  } catch (err) {
-    await photos.remove(fileId, photos.USER_BUCKET);
-    throw err;
-  }
-  await photos.remove(previous, photos.USER_BUCKET);
-  return user;
+  const row = await db("users").where({ id: userId }).first("id", "photoId");
+  if (!row) throw ApiError.notFound("User not found");
+  const { fileId } = await photos.store(buffer, row.id, photos.USER_BUCKET);
+  await db("users").where({ id: row.id }).update({ photoId: fileId, photoUpdatedAt: new Date(), updatedAt: db.fn.now() });
+  await photos.remove(row.photoId);
+  return users.findById(row.id);
 }
 
 async function removeUserPhoto(userId) {
-  const user = await User.findById(userId);
-  if (!user) throw ApiError.notFound("User not found");
-  const previous = user.photo?.fileId;
-  user.photo = undefined;
-  await user.save();
-  await photos.remove(previous, photos.USER_BUCKET);
-  return user;
+  const row = await db("users").where({ id: userId }).first("id", "photoId");
+  if (!row) throw ApiError.notFound("User not found");
+  await db("users").where({ id: row.id }).update({ photoId: null, photoUpdatedAt: null, updatedAt: db.fn.now() });
+  await photos.remove(row.photoId);
+  return users.findById(row.id);
 }
 
 // Staff photos (admins, teachers) are visible to everyone signed in, so
 // parents can recognise teachers. A parent's photo is visible only to that
 // parent and to admins.
 async function viewablePhoto(viewer, targetId) {
-  const target = await User.findById(targetId).select("role photo").lean();
-  if (!target?.photo?.fileId) throw ApiError.notFound("No photo");
-  const self = String(viewer._id) === String(target._id);
+  if (!users.isUuid(targetId)) throw ApiError.notFound("No photo");
+  const target = await db("users").where({ id: targetId }).first("id", "role", "photoId");
+  if (!target?.photoId) throw ApiError.notFound("No photo");
+  const self = String(viewer.id) === String(target.id);
   if (!self && viewer.role !== "admin" && ["parent", "student"].includes(target.role)) throw ApiError.notFound("No photo");
-  return target.photo;
+  return { fileId: target.photoId };
 }
 
 module.exports = { setUserPhoto, removeUserPhoto, viewablePhoto };

@@ -1,13 +1,12 @@
-const mongoose = require("mongoose");
 const sharp = require("sharp");
+const db = require("../db");
 const ApiError = require("../utils/ApiError");
 
-const BUCKET = "studentPhotos";
-const USER_BUCKET = "userPhotos";
+// Photos are rows in the `photos` table (kind "student" or "user").
+const BUCKET = "student";
+const USER_BUCKET = "user";
 const ALLOWED = new Set(["jpeg", "png", "webp", "heif", "avif"]);
 const OUTPUT_SIZE = 512;
-
-const bucket = (name = BUCKET) => new mongoose.mongo.GridFSBucket(mongoose.connection.db, { bucketName: name });
 
 // Decodes the upload (rejecting anything that is not a real image),
 // crops it to a square, and re-encodes it as JPEG. Re-encoding drops EXIF
@@ -29,41 +28,29 @@ async function normalise(buffer) {
     .toBuffer();
 }
 
-async function store(buffer, ownerId, bucketName = BUCKET) {
+async function store(buffer, ownerId, kind = BUCKET, trx = db) {
   const jpeg = await normalise(buffer);
-  return new Promise((resolve, reject) => {
-    const upload = bucket(bucketName).openUploadStream(`${ownerId}.jpg`, {
-      contentType: "image/jpeg",
-      metadata: { owner: ownerId },
-    });
-    upload.once("error", reject);
-    upload.once("finish", () => resolve({ fileId: upload.id, size: jpeg.length }));
-    upload.end(jpeg);
-  });
+  const [row] = await trx("photos").insert({ kind, ownerId, data: jpeg, contentType: "image/jpeg" }).returning("id");
+  return { fileId: row.id, size: jpeg.length };
 }
 
-async function remove(fileId, bucketName = BUCKET) {
+async function remove(fileId, _kind, trx = db) {
   if (!fileId) return;
-  try {
-    await bucket(bucketName).delete(fileId);
-  } catch (err) {
-    // Already gone: nothing to clean up.
-    if (!/FileNotFound|File not found/i.test(err.message)) throw err;
-  }
+  await trx("photos").where({ id: fileId }).del();
 }
 
-function openStream(fileId, bucketName = BUCKET) {
-  return bucket(bucketName).openDownloadStream(fileId);
-}
-
-// Streams a stored JPEG with private caching and ETag support.
-function sendPhoto(req, res, next, photo, bucketName = BUCKET) {
+// Sends a stored JPEG with private caching and ETag support.
+async function sendPhoto(req, res, next, photo) {
   const etag = `"${photo.fileId}"`;
   res.set({ "Content-Type": "image/jpeg", "Cache-Control": "private, max-age=86400", ETag: etag });
   if (req.get("if-none-match") === etag) return res.status(304).end();
-  const stream = openStream(photo.fileId, bucketName);
-  stream.once("error", next);
-  return stream.pipe(res);
+  try {
+    const row = await db("photos").where({ id: photo.fileId }).first("data", "contentType");
+    if (!row) return res.status(404).json({ success: false, message: "No photo" });
+    return res.type(row.contentType).send(row.data);
+  } catch (err) {
+    return next(err);
+  }
 }
 
-module.exports = { store, remove, openStream, sendPhoto, normalise, BUCKET, USER_BUCKET };
+module.exports = { store, remove, sendPhoto, normalise, BUCKET, USER_BUCKET };

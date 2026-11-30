@@ -1,3 +1,4 @@
+const { assertSchool } = require("../services/schoolAccess");
 const service = require("../services/studentService");
 const { sendPhoto } = require("../services/photoService");
 const { sendSuccess } = require("../utils/response");
@@ -11,7 +12,7 @@ exports.list = async (req, res) => {
 const PERSONAL = ["address", "phone", "email", "father", "mother", "guardian", "emergencyContact", "dateOfBirth", "transport", "busRoute", "bloodGroup", "nationality", "previousSchool"];
 
 exports.get = async (req, res) => {
-  const student = (await service.getStudent(req.params.id)).toJSON();
+  const student = await service.getStudent(req.params.id);
   if (req.share) {
     if (!req.share.scopes.includes("personal")) for (const k of PERSONAL) delete student[k];
     student.sharedAccess = req.share;
@@ -20,6 +21,7 @@ exports.get = async (req, res) => {
 };
 
 exports.create = async (req, res) => {
+  assertSchool(req.user, req.valid.body.school);
   const student = await service.createStudent(req.valid.body);
   req.log.info({ event: "student.create", studentId: student.id }, "Student created");
   sendSuccess(res, {

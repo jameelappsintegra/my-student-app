@@ -1,8 +1,8 @@
 const request = require("supertest");
 const sharp = require("sharp");
-const mongoose = require("mongoose");
 const { createApp } = require("../../src/app");
-const Attendance = require("../../src/models/Attendance");
+const db = require("../../src/db");
+const count = async (q) => (await q.count({ n: "*" }))[0].n;
 const { startDb, clearDb, stopDb } = require("./setup");
 const { signIn, schoolId, createSchool } = require("./helpers");
 
@@ -87,7 +87,7 @@ describe("students CRUD", () => {
   test("duplicates, unknown school and bad input are rejected", async () => {
     await add();
     expect((await agent.post("/api/students").send(student({ firstName: " kavya " }))).status).toBe(409);
-    const ghost = await agent.post("/api/students").send(student({ school: "64b7f0f0f0f0f0f0f0f0f0f0", firstName: "X" }));
+    const ghost = await agent.post("/api/students").send(student({ school: "6b7f0f0f-0f0f-4f0f-8f0f-0f0f0f0f0f0f", firstName: "X" }));
     expect(ghost.body.errors[0].field).toBe("school");
     const bad = await agent.post("/api/students").send(student({ email: "nope", transport: "rocket", admissionNumber: "X" }));
     expect(bad.status).toBe(400);
@@ -141,17 +141,16 @@ describe("photos", () => {
     // 304 for an unchanged photo.
     expect((await agent.get(res.body.data.photoUrl).set("If-None-Match", img.headers.etag)).status).toBe(304);
 
-    // Replacing deletes the old file from GridFS.
+    // Replacing deletes the old photo.
     await upload(s.id, await png(300, 300));
-    const files = await mongoose.connection.db.collection("studentPhotos.files").countDocuments();
-    expect(files).toBe(1);
+    expect(await count(db("photos").where({ kind: "student" }))).toBe(1);
 
     // The photo shows in lists and search.
     expect((await agent.get("/api/students")).body.data[0].photoUrl).toMatch(/photo\?v=/);
 
     const del = await agent.delete(`/api/students/${s.id}/photo`);
     expect(del.body.data.photoUrl).toBeNull();
-    expect(await mongoose.connection.db.collection("studentPhotos.files").countDocuments()).toBe(0);
+    expect(await count(db("photos").where({ kind: "student" }))).toBe(0);
     expect((await agent.get(`/api/students/${s.id}/photo`)).status).toBe(404);
   });
 
@@ -177,7 +176,7 @@ describe("attendance", () => {
     }
     // Correcting a day updates it instead of adding a duplicate.
     await mark("2026-11-03", "leave");
-    expect(await Attendance.countDocuments()).toBe(5);
+    expect(await count(db("attendance"))).toBe(5);
     const res = await agent.get(`/api/students/${s.id}/attendance?from=2026-11-01&to=2026-11-10`);
     expect(res.body.data.summary).toMatchObject({ present: 1, leave: 1, late: 1, half_day: 1, holiday: 1, workingDays: 4, percentage: 62.5 });
     expect(res.body.data.records[0]).toEqual({ date: "2026-11-06", status: "holiday" });

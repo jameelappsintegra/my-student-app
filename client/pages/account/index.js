@@ -6,7 +6,9 @@ import { Avatar, Card, Notice, PageHeader } from "../../components/common";
 import { useAuth } from "../../context/auth";
 import { api, ApiError } from "../../services/api";
 import { useT } from "../../lib/i18n";
+import { ROLE_LABEL } from "../../constants";
 import { setPref, usePrefs } from "../../lib/preferences";
+import PhotoCropper from "../../components/common/PhotoCropper";
 
 // Appearance and language for this device.
 function DisplaySettings() {
@@ -19,7 +21,7 @@ function DisplaySettings() {
           <p className="label-text font-medium mb-2" id="appearance-label">{t("Appearance")}</p>
           <div className="tabs tabs-boxed bg-slate-100 p-1 grid grid-cols-3 w-full" role="radiogroup" aria-labelledby="appearance-label">
             {[["system", t("Auto"), "settings"], ["light", t("Light"), "sun"], ["dark", t("Dark"), "moon"]].map(([k, l, icon]) => (
-              <button key={k} type="button" role="radio" aria-checked={prefs.mode === k} className={`tab tab-sm h-9 gap-1.5 rounded-md ${prefs.mode === k ? "tab-active" : ""}`} onClick={() => setPref("mode", k)}>
+              <button key={k} type="button" role="radio" aria-checked={prefs.mode === k} className={`tab tab-sm h-9 gap-1.5 rounded-md min-w-0 px-1 ${prefs.mode === k ? "tab-active" : ""}`} onClick={() => setPref("mode", k)}>
                 <Icon name={icon} className="w-4 h-4" />{l}
               </button>
             ))}
@@ -31,7 +33,6 @@ function DisplaySettings() {
   );
 }
 
-const ROLE_LABEL = { admin: "Administrator", principal: "Principal", teacher: "Teacher", parent: "Parent", student: "Student", librarian: "Librarian" };
 
 export default function Account() {
   const { user, setUser, signOut } = useAuth();
@@ -43,12 +44,19 @@ export default function Account() {
   const [pw, setPw] = useState({ current: "", next: "", confirm: "" });
   const [pwErrors, setPwErrors] = useState({});
   const [pwBusy, setPwBusy] = useState(false);
+  const [cropping, setCropping] = useState(null);
 
   if (!user) return null;
-  const upload = async (file) => {
+  const choose = (file) => {
     if (!file) return;
     setPhotoError(null);
+    if (fileRef.current) fileRef.current.value = "";
     if (file.size > 5 * 1024 * 1024) return setPhotoError("Photos must be 5 MB or smaller.");
+    setCropping(file);
+    return undefined;
+  };
+  const upload = async (file) => {
+    setCropping(null);
     setBusy(true);
     try {
       const res = await api.me.uploadPhoto(file);
@@ -87,7 +95,7 @@ export default function Account() {
     <Layout title="My account">
       <PageHeader title={t("My account")} />
       <Notice message={notice} onDismiss={() => setNotice(null)} />
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card title="Profile">
           <div className="flex items-center gap-4">
             <Avatar person={{ name: user.name || user.username, photoUrl: user.photoUrl }} size="w-24 h-24" text="text-2xl" />
@@ -104,9 +112,10 @@ export default function Account() {
             {user.photoUrl && (
               <button className="btn btn-ghost btn-sm" onClick={async () => { const r = await api.me.removePhoto(); setUser({ ...user, photoUrl: null }); setNotice(r.message); }}>Remove photo</button>
             )}
-            <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/heic" className="hidden" data-testid="my-photo-input" aria-label="Choose your photo" onChange={(e) => upload(e.target.files?.[0])} />
+            <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/heic" className="hidden" data-testid="my-photo-input" aria-label="Choose your photo" onChange={(e) => choose(e.target.files?.[0])} />
           </div>
           {photoError && <div className="alert alert-error mt-3 py-2" role="alert"><span>{photoError}</span></div>}
+          {cropping && <PhotoCropper file={cropping} title="Your photo" onCancel={() => setCropping(null)} onDone={upload} />}
         </Card>
         <DisplaySettings />
         <Card title="Change password">

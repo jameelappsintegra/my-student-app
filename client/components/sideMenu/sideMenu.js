@@ -1,3 +1,4 @@
+import { ROLE_LABEL } from "../../constants";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { sidebarItems } from "../../data/data";
@@ -48,7 +49,7 @@ const Sidemenu = () => {
               <Avatar person={{ name: user.name || user.username, photoUrl: user.photoUrl }} size="w-9 h-9" text="text-xs" />
               <span className="min-w-0">
                 <span className="block text-sm font-medium text-slate-700 truncate">{user.name || user.username}</span>
-                <span className="block text-xs text-slate-500 capitalize">{user.role}</span>
+                <span className="block text-xs text-slate-500">{ROLE_LABEL[user.role] || user.role}</span>
               </span>
             </a>
           </Link>

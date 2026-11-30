@@ -148,7 +148,7 @@ export default function Homework() {
       {loading && !data ? <Loading /> : error ? <ErrorState error={error} onRetry={reload} /> : data.length === 0 ? (
         <Card><EmptyState title="No homework" message={upcoming ? "Nothing due right now." : "No homework has been posted yet."} /></Card>
       ) : (
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {data.map((h) => {
             const due = h.dueDate.slice(0, 10);
             const tone = due < today ? "badge-ghost" : due === today ? "badge-error" : "badge-warning";
