@@ -13,7 +13,7 @@ const menuItems = [
   { name: "Progress", group: "Students", short: "Progress", link: "/progress", icon: "chart", roles: ["parent", "student"], mobile: ["parent", "student"] },
   { name: "Fees & receipts", group: "Students", short: "Fees", link: "/fees", icon: "wallet", perm: "fees.view", roles: ["parent"] },
   { name: "Class insights", group: "Students", short: "Insights", link: "/insights", icon: "trendUp", perm: "reports.view", roles: ["teacher", "principal", "admin"] },
-  { name: "Admissions", group: "Students", short: "Admissions", link: "/admissions", icon: "admissions", mobile: true, perm: "admissions.manage" },
+  { name: "Admissions", group: "Students", short: "Admissions", link: "/admissions", icon: "admissions", mobile: true, perm: ["admissions.manage", "admissions.view"] },
   { name: "Publish results", group: "Students", link: "/results", icon: "award", perm: "results.publish" },
   { name: "Promote students", group: "Students", link: "/students/promote", icon: "promote", perm: "students.promote" },
   { name: "Reports", group: "Students", short: "Reports", link: "/reports", icon: "report", perm: "reports.view", mobile: "principal" },

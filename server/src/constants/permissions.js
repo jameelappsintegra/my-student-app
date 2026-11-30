@@ -12,6 +12,7 @@ const PERMISSIONS = [
   "fees.view",
   "fees.manage",
   "admissions.manage",
+  "admissions.view",
   "schools.view",
   "schools.manage",
   "reports.view",
@@ -39,9 +40,10 @@ const ROLE_PERMISSIONS = {
   // Admins do everything except things only a parent does for their child.
   admin: PERMISSIONS.filter((p) => !["leave.request", "homework.submit"].includes(p)),
   // Principal / head of department: everything in their own schools,
-  // read-mostly (no fee collection, admissions or account management).
+  // read-mostly (they see applications but don't decide them; no fee
+  // collection or account management).
   principal: [
-    "dashboard.view", "students.view", "students.search", "students.photo",
+    "dashboard.view", "students.view", "students.search", "students.photo", "admissions.view",
     "attendance.mark", "results.manage", "fees.view", "schools.view", "reports.view",
     "shares.request", "shares.approve", "announcements.manage", "homework.manage",
     "timetable.manage", "results.publish", "leave.decide", "students.promote",

@@ -95,7 +95,7 @@ test("principal sees only their schools, read-mostly", async () => {
   // Register for any class in the school.
   expect((await p.get(`/api/attendance/register?school=${schoolId()}&className=5&date=${today}`)).status).toBe(200);
   expect((await p.get(`/api/attendance/register?school=${other}&className=5&date=${today}`)).status).toBe(403);
-  for (const [m, url] of [["post", "/api/students"], ["get", "/api/users"], ["get", "/api/admissions"], ["post", `/api/students/${kids[0].id}/fees`], ["post", "/api/schools"]]) {
+  for (const [m, url] of [["post", "/api/students"], ["get", "/api/users"], ["post", "/api/admissions"], ["post", `/api/students/${kids[0].id}/fees`], ["post", "/api/schools"]]) {
     expect([url, (await p[m](url).send({})).status]).toEqual([url, 403]);
   }
 });

@@ -78,7 +78,8 @@ EduPro is a school management app. This repository holds three parts:
 
 - Permissions live in `server/src/constants/permissions.js` and are checked on every API route. Records outside someone's scope return 404.
 - Admins can switch on extra permissions per person: **Can import students** (teacher or principal; a teacher imports only into their own classes), **Runs the library** and **Manages school buses** (teachers).
-- Principals also manage transport, the library, certificates and their school's settings.
+- Principals also manage transport, the library, certificates and their school's settings. They can see their schools' admission applications (read-only; admins decide them).
+- **Admission notices**: a submitted application notifies the admins and that school's principals. When it's enrolled, the class teachers and principals hear that a new student joined. Each notice opens the application or the student.
 - **Cross-school sharing**: a teacher or principal requests a student by admission number and says which kinds of record they need: academic, attendance, personal or fees. The student's principal (or an admin) approves, possibly narrowing the request, or rejects it. Shared access is read-only, expires automatically (30 days by default) and can be revoked.
 - **Profile photos**: everyone can set their own under My account. Staff photos are visible to signed-in users; a parent's photo is visible only to them and to admins.
 

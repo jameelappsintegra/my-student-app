@@ -20,7 +20,7 @@ function apiRouter(options = {}) {
   router.use(requireAuth);
   router.use("/me", require("./me"));
   router.get("/dashboard", perm("dashboard.view"), h(summary));
-  router.use("/admissions", perm("admissions.manage"), require("./admissions"));
+  router.use("/admissions", require("./admissions"));
   router.use("/students", require("./students"));
 router.use("/schools", require("./schools"));
 router.use("/search", perm("students.search"), require("./search"));

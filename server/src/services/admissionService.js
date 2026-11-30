@@ -62,9 +62,10 @@ async function createAdmission(input) {
   }
 }
 
-async function listAdmissions(q) {
-  const filter = {};
-  if (q.school) filter.school = q.school;
+// `scope` limits the result to the schools the caller may see.
+async function listAdmissions(q, scope = {}) {
+  const filter = { ...scope };
+  if (q.school && !scope.school && !scope._id) filter.school = q.school;
   if (q.status) filter.status = q.status;
   if (q.classApplied) filter.classApplied = q.classApplied;
   if (q.academicYear) filter.academicYear = q.academicYear;
