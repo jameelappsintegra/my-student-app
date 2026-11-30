@@ -2,7 +2,7 @@
 // the library dashboard.
 const request = require("supertest");
 const { createApp } = require("../../src/app");
-const BookIssue = require("../../src/models/BookIssue");
+const db = require("../../src/db");
 const { todayIn } = require("../../src/services/schoolSettings");
 const { startDb, clearDb, stopDb } = require("./setup");
 const { signIn, schoolId, createSchool } = require("./helpers");
@@ -126,7 +126,7 @@ describe("renewals and reminders", () => {
     expect(new Date(r.body.data.dueAt) - new Date(loan.dueAt)).toBe(14 * DAY);
     expect((await librarian.post(`/api/library/issues/${loan.id}/renew`).send({})).status).toBe(200);
     expect((await librarian.post(`/api/library/issues/${loan.id}/renew`).send({})).body.message).toBe("A loan can be renewed at most 2 times.");
-    await BookIssue.updateOne({ _id: loan.id }, { $set: { dueAt: localDaysAgo(3), renewals: 0 } });
+    await db("bookIssues").where({ id: loan.id }).update({ dueAt: localDaysAgo(3), renewals: 0 });
     expect((await librarian.post(`/api/library/issues/${loan.id}/renew`).send({})).status).toBe(400);
   });
 
@@ -136,7 +136,7 @@ describe("renewals and reminders", () => {
     const l1 = (await librarian.post("/api/library/issues").send({ book: b1.id, student: A.id })).body.data;
     const l2 = (await librarian.post("/api/library/issues").send({ book: b2.id, student: B.id })).body.data;
     expect((await librarian.post(`/api/library/issues/${l1.id}/remind`).send({})).status).toBe(400);
-    await BookIssue.updateMany({ _id: { $in: [l1.id, l2.id] } }, { $set: { dueAt: localDaysAgo(4) } });
+    await db("bookIssues").whereIn("id", [l1.id, l2.id]).update({ dueAt: localDaysAgo(4) });
     const one = await librarian.post(`/api/library/issues/${l1.id}/remind`).send({});
     expect(one.body.message).toBe("Reminder sent to 2 family accounts.");
     expect((await unread(parent)).items[0]).toMatchObject({ title: "Library book overdue: Wings of Fire" });
@@ -177,7 +177,7 @@ describe("dashboard", () => {
     const l1 = (await librarian.post("/api/library/issues").send({ book: b1.id, student: A.id })).body.data;
     await librarian.post("/api/library/issues").send({ book: b1.id, student: B.id });
     await librarian.post("/api/library/issues").send({ book: b2.id, student: C.id });
-    await BookIssue.updateOne({ _id: l1.id }, { $set: { dueAt: localDaysAgo(5) } });
+    await db("bookIssues").where({ id: l1.id }).update({ dueAt: localDaysAgo(5) });
     await librarian.post(`/api/library/issues/${l1.id}/return`).send({ fine: "collect" });
     const d = (await librarian.get(`/api/library/dashboard?school=${schoolId()}`)).body.data;
     expect(d.books).toEqual({ titles: 2, copies: 5, onShelf: 3 });

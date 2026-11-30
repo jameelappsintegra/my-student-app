@@ -1,12 +1,13 @@
 // Authorization: permission checks plus record-level scoping. A teacher or
 // parent asking for a student outside their scope gets 404, the same answer
 // as for a student that doesn't exist, so ids can't be probed.
-const mongoose = require("mongoose");
-const Student = require("../models/Student");
+const db = require("../db");
 const ApiError = require("../utils/ApiError");
 const { can } = require("../constants/permissions");
 
-const NOTHING = { _id: { $in: [] } };
+// Scopes are knex where-callbacks: qb.where(studentScope(user)).
+const NOTHING = (b) => b.whereRaw("false");
+const ALL = (b) => b;
 // Roles linked to whole schools through user.schools.
 const SCHOOL_ROLES = ["principal", "librarian", "schooladmin"];
 const linkedSchools = (user) => (user.schools || []).map((s) => String(s._id || s));
@@ -26,49 +27,49 @@ const familyIds = (user) =>
       : [];
 const isFamily = (user) => user?.role === "parent" || user?.role === "student";
 
-// Mongo filter limiting students to what this user may see.
-function studentScope(user) {
+// Where-callback limiting students (table alias `t`) to what this user may
+// see: qb.where(studentScope(user)).
+function studentScope(user, t = "students") {
   if (!user) return NOTHING;
-  if (user.role === "admin") return {};
+  if (user.role === "admin") return ALL;
   if (user.role === "teacher") {
     const list = user.assignments || [];
     if (!list.length) return NOTHING;
-    return {
-      $or: list.map((a) => ({
-        school: new mongoose.Types.ObjectId(String(a.school)),
-        className: a.className,
-        ...(a.section ? { section: a.section } : {}),
-      })),
-    };
+    return (b) =>
+      b.where((q) => {
+        for (const a of list) {
+          q.orWhere((w) => {
+            w.where(`${t}.schoolId`, String(a.school)).andWhere(`${t}.className`, a.className);
+            if (a.section) w.andWhere(`${t}.section`, a.section);
+          });
+        }
+      });
   }
   if (SCHOOL_ROLES.includes(user.role)) {
-    const list = linkedSchools(user).map((s) => new mongoose.Types.ObjectId(s));
-    return list.length ? { school: { $in: list } } : NOTHING;
+    const list = linkedSchools(user);
+    return list.length ? (b) => b.whereIn(`${t}.schoolId`, list) : NOTHING;
   }
   if (isFamily(user)) {
-    const kids = familyIds(user).map((c) => new mongoose.Types.ObjectId(c));
-    return kids.length ? { _id: { $in: kids } } : NOTHING;
+    const kids = familyIds(user);
+    return kids.length ? (b) => b.whereIn(`${t}.id`, kids) : NOTHING;
   }
   return NOTHING;
 }
 
-// Combines a query filter with the user's scope.
-const scoped = (user, filter = {}) => {
-  const scope = studentScope(user);
-  return Object.keys(scope).length ? { $and: [filter, scope] } : filter;
-};
+// A students query limited to the user's scope (not deleted unless asked).
+const scoped = (user, t = "students") => (b) => b.where(studentScope(user, t));
 
 // For /students/:id/... routes.
 async function requireStudentAccess(req, _res, next) {
   try {
     if (req.user.role === "admin") return next();
     const id = req.params.id;
-    if (!mongoose.isValidObjectId(id)) return next(ApiError.badRequest("Invalid id"));
-    const ok = await Student.exists(scoped(req.user, { _id: id, deletedAt: null }));
+    if (!require("../repos/users").isUuid(id)) return next(ApiError.badRequest("Invalid id"));
+    const ok = await db("students").where({ id, deletedAt: null }).where(studentScope(req.user)).first("id");
     if (ok) return next();
     // Not theirs: an approved cross-school share may still allow reading.
     const share = await require("../services/shareService").activeShare(req.user, id);
-    if (!share || !(await Student.exists({ _id: id, deletedAt: null }))) return next(ApiError.notFound("Student not found"));
+    if (!share || !(await db("students").where({ id, deletedAt: null }).first("id"))) return next(ApiError.notFound("Student not found"));
     if (req.method !== "GET") return next(new ApiError(403, "Shared records are read-only."));
     req.share = { scopes: share.scopes, expiresAt: share.expiresAt };
     return next();
@@ -96,16 +97,12 @@ function canTeach(user, { school, className, section }) {
   );
 }
 
-// Schools a user can see (for teachers: those in their assignments).
-function schoolScope(user) {
-  if (user.role === "admin") return {};
-  if (SCHOOL_ROLES.includes(user.role)) {
-    return { _id: { $in: linkedSchools(user).map((s) => new mongoose.Types.ObjectId(s)) } };
-  }
-  if (user.role === "teacher") {
-    return { _id: { $in: [...new Set((user.assignments || []).map((a) => String(a.school)))].map((s) => new mongoose.Types.ObjectId(s)) } };
-  }
-  return NOTHING;
+// Where-callback over `schools` (or a table with the school's id in
+// column `col`): the schools a user can see.
+function schoolScope(user, col = "id") {
+  const ids = schoolIds(user);
+  if (ids === null) return ALL;
+  return ids.length ? (b) => b.whereIn(col, ids) : NOTHING;
 }
 
 // School ids a user may see, or null for all (admin).
@@ -116,4 +113,4 @@ function schoolIds(user) {
   return [];
 }
 
-module.exports = { SCHOOL_ROLES, familyIds, isFamily, requirePermission, studentScope, scoped, requireStudentAccess, shareAllows, canTeach, schoolScope, schoolIds };
+module.exports = { NOTHING, ALL, SCHOOL_ROLES, familyIds, isFamily, requirePermission, studentScope, scoped, requireStudentAccess, shareAllows, canTeach, schoolScope, schoolIds };

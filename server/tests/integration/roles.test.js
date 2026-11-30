@@ -156,7 +156,7 @@ describe("photos", () => {
     const self = (agent) => agent.put("/api/me/photo").set("X-Requested-With", "EduPro").attach("photo", buf, { filename: "me.png", contentType: "image/png" });
     const t = await self(teacher);
     expect(t.status).toBe(200);
-    expect(t.body.data.photoUrl).toMatch(/^\/api\/users\/[a-f0-9]{24}\/photo\?v=\d+$/);
+    expect(t.body.data.photoUrl).toMatch(/^\/api\/users\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/photo\?v=\d+$/);
     const p = await self(parent);
     expect((await parent.get(t.body.data.photoUrl)).status).toBe(200); // parent sees teacher
     expect((await teacher.get(p.body.data.photoUrl)).status).toBe(404); // teacher can't see parent
@@ -176,8 +176,8 @@ describe("account management", () => {
       [{ username: "x1", password: PW, role: "teacher", name: "X" }, 400],
       [{ username: "abc", password: "short", role: "teacher", name: "X" }, 400],
       [{ username: "abc", password: PW, role: "teacher", name: "X", children: [A.id] }, 400],
-      [{ username: "abc", password: PW, role: "parent", name: "X", children: ["64b7f0f0f0f0f0f0f0f0f0f0"] }, 400],
-      [{ username: "abc", password: PW, role: "teacher", name: "X", assignments: [{ school: "64b7f0f0f0f0f0f0f0f0f0f0", className: "5" }] }, 400],
+      [{ username: "abc", password: PW, role: "parent", name: "X", children: ["6b7f0f0f-0f0f-4f0f-8f0f-0f0f0f0f0f0f"] }, 400],
+      [{ username: "abc", password: PW, role: "teacher", name: "X", assignments: [{ school: "6b7f0f0f-0f0f-4f0f-8f0f-0f0f0f0f0f0f", className: "5" }] }, 400],
       [{ username: "abc", password: PW, role: "superuser", name: "X" }, 400],
     ];
     for (const [body, code] of bad) expect([body.username, (await admin.post("/api/users").send(body)).status]).toEqual([body.username, code]);

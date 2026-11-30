@@ -1,22 +1,22 @@
 const request = require("supertest");
-const User = require("../../src/models/User");
-const School = require("../../src/models/School");
+const db = require("../../src/db");
 const { hashPassword } = require("../../src/services/authService");
 
 const ADMIN = { username: "admin", password: "correct horse battery staple" };
 
 async function createAdmin(overrides = {}) {
-  return User.create({
+  const [user] = await db("users").insert({
     username: ADMIN.username,
     passwordHash: await hashPassword(ADMIN.password),
     ...overrides,
-  });
+  }).returning("*");
+  return user;
 }
 
 // Every test database gets one school; applications default to it.
 let defaultSchoolId = null;
 async function createSchool(overrides = {}) {
-  const school = await School.create({ name: "Test School", code: "TS", ...overrides });
+  const [school] = await db("schools").insert({ name: "Test School", code: "TS", ...overrides }).returning("id");
   return school.id;
 }
 

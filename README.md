@@ -4,7 +4,7 @@ EduPro is a school management app. This repository holds three parts:
 
 | Folder | What it is | Stack |
 | --- | --- | --- |
-| `server/` | REST API | Node.js 18+, Express 4, Mongoose 6, MongoDB (replica set), zod, pino |
+| `server/` | REST API | Node.js 18+, Express 4, PostgreSQL 14+ (knex + node-postgres), zod, pino |
 | `client/` | Web app | Next.js 12, React 18, Tailwind CSS + daisyUI, ECharts |
 | `e2e/` | Browser tests | Playwright |
 
@@ -14,7 +14,7 @@ EduPro is a school management app. This repository holds three parts:
 - **Admissions**: apply → review → request documents → approve or reject → enrol. Duplicate applications are blocked. Enrolment creates the student record and its admission number in one transaction.
 - **Students**: create, view, edit, change status and delete (a soft delete).
   - Filter by school, class, section and status.
-  - Each student has a photo, stored in MongoDB GridFS and re-encoded to a 512 px JPEG with its metadata (such as GPS location) removed.
+  - Each student has a photo, stored in the database (`photos` table) and re-encoded to a 512 px JPEG with its metadata (such as GPS location) removed.
   - Records cover address, contact, transport and bus route, parents, guardian, emergency contact, and private medical notes.
 - **Global search**: a type-ahead search for students across all schools. Picking a result opens the student's profile.
 - **Student profile** tabs:
@@ -99,21 +99,20 @@ EduPro is a school management app. This repository holds three parts:
 
 ## Quick start (local development)
 
-You need Node.js 18 or later, and a MongoDB **replica set**: any MongoDB Atlas cluster, or a local `mongod --replSet rs0` with `rs.initiate()` run once.
+You need Node.js 18 or later and PostgreSQL 14 or later: a free hosted database (for example [Neon](https://neon.tech)) or a local server. The tables are created automatically on first start (migrations in `server/src/db/migrations`).
 
 ```bash
 # 1. API
 cd server
-cp .env.example .env      # set MONGODB_URI; CORS_ORIGIN if the web app is not on :3000
+cp .env.example .env      # set DATABASE_URL; CORS_ORIGIN if the web app is not on :3000
 npm install
-npm run db:maintain       # creates the indexes (run again after each deploy)
-EDUPRO_ADMIN_PASSWORD='at least 12 characters' npm run create-admin -- admin "School Admin"
+npm run db:maintain       # applies migrations, clears expired sessions (run again after each deploy)
+EDUPRO_ADMIN_PASSWORD='at least 12 characters' npm run create-admin -- admin "Super Admin"
 npm run seed              # optional: 3 sample schools with ~85 students, photos, marks, attendance, fees
                           # (npm run seed -- --reset replaces them; refused when NODE_ENV=production)
                           # SEED_USER_PASSWORD='…' also creates demo accounts for each role:
                           # principal.gvps, teacher.gvps, principal.smms, teacher.smms, parent.demo, student.gvps,
                           # librarian.gvps, office.gvps, office.smms (school admins), parent.smms, student.smms.
-                          # The super admin is created separately: EDUPRO_ADMIN_PASSWORD='…' npm run create-admin -- admin "Super Admin"
 npm run dev               # http://localhost:5000/api
 
 # 2. Web app (second terminal)
@@ -136,15 +135,18 @@ Browser ──► Next.js (client/)  pages + /api/* proxy (same origin, so the c
              → public routes (/health, /ready, /auth/*, /meta/classes)
              → requireAuth (session lookup) → data routes → 404 → error handler
                │
-   routes ─► validators (zod) ─► controllers ─► services ─► models (Mongoose)
+   routes ─► validators (zod) ─► controllers ─► services ─► knex queries
                                                                │
-                                                        MongoDB replica set
+                                                          PostgreSQL
 ```
 
-- `server/src/config`: environment validation (`env.js`), logger, database connection.
+- `server/src/config`: environment validation (`env.js`), logger, database connection (`db.js`; camelCase in code, snake_case in the database).
+- `server/src/db/migrations`: the schema. 25 tables with foreign keys; unique rules (one roll number per section, one open application per child, one timetable slot per teacher) are partial unique indexes. Contact details, school settings, exam subject marks and bus stops are `jsonb`.
+- `server/src/domain.js`: grading, fee balances, numbering and other rules shared by the services.
 - `server/src/services`: the business rules (status transitions, duplicate checks, the enrolment transaction). Controllers only translate HTTP.
 - Every response has the same shape: `{ success, message, data?, pagination?, errors? }`. Internal errors are logged with the request id and answered with a generic message.
-- Records expose `id`. Internal fields (`_id`, `__v`, `dedupeKey`, `searchTokens`, `deletedAt`, `medicalNotes`) are never returned.
+- Records expose `id` (a uuid). References keep their API names (`school`, `student`, `author`). Internal columns (`dedupeKey`, `deletedAt`, `version`, `medicalNotes`, password hashes) are never returned.
+- Money moves in transactions with row locks: two cashiers recording payments on the same bill at once can't overpay it, and enrolment creates the student and closes the application together or not at all.
 
 More detail: [docs/API.md](docs/API.md) · [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) · [docs/AUDIT.md](docs/AUDIT.md)
 
@@ -152,13 +154,13 @@ More detail: [docs/API.md](docs/API.md) · [docs/DEPLOYMENT.md](docs/DEPLOYMENT.
 
 | Command | What it covers | Count |
 | --- | --- | --- |
-| `cd server && npm run test:unit` | validators, query helpers, sanitizer, error mapping, env config, password hashing | 53 |
-| `cd server && npm run test:integration` | API against an in-memory MongoDB replica set: auth, roles and scoping, admissions, students, records, register, reports, import, sharing, Aadhaar, school-life modules, student logins, homework submissions, settings and calendar, transport, library, certificates, progress, class insights, receipts and the librarian module | 145 |
-| `cd server && npm test` | both of the above (`npm run test:coverage` for coverage) | 198 |
-| `cd client && npm test` | React pages and components for every role, including homework hand-in and marking, settings, library, certificates, verification, calendar, student home, progress, fees and receipts, class insights, the librarian screens, dark mode, languages, toasts, tips and confirmations | 88 |
+| `cd server && npm run test:unit` | validators, query helpers, sanitizer, error mapping, env config, password hashing | 52 |
+| `cd server && npm run test:integration` | API against a real PostgreSQL database (a throwaway one per test file): auth, roles and scoping, admissions, students, records, register, reports, import, sharing, Aadhaar, school-life modules, student logins, homework submissions, settings and calendar, transport, library, certificates, progress, class insights, receipts, the librarian module, school admins and admission notices | 150 |
+| `cd server && npm test` | both of the above (`npm run test:coverage` for coverage) | 202 |
+| `cd client && npm test` | React pages and components for every role, including homework hand-in and marking, settings, library, certificates, verification, calendar, student home, progress, fees and receipts, class insights, the librarian screens, dark mode, languages, toasts, tips, confirmations and the photo cropper | 88 |
 | `cd e2e && npm install && npm test` | builds the web app, starts a throwaway database, an admin and the API, then runs Playwright on desktop and a phone | 28 |
 
-The server and e2e tests download a MongoDB binary on first run. If your network blocks that, set `MONGOMS_SYSTEM_BINARY=/path/to/mongod` (and `MONGOMS_VERSION` to its version). The e2e suite uses Playwright's Chromium (`npx playwright install chromium`).
+The server and e2e tests need a PostgreSQL server they can create databases on: `TEST_DATABASE_URL` (server) and `E2E_DATABASE_URL` (e2e), both defaulting to `postgres://postgres@127.0.0.1:5433/postgres`. A quick local one: `docker run -d -p 5433:5432 -e POSTGRES_HOST_AUTH_METHOD=trust postgres:16`. Each test file gets its own database, dropped afterwards. The e2e suite uses Playwright's Chromium (`npx playwright install chromium`).
 
 CI (`.github/workflows/ci.yml`) runs all of these on every push.
 
@@ -173,5 +175,4 @@ CI (`.github/workflows/ci.yml`) runs all of these on every push.
 - Classes are a fixed list (LKG–12). Sections are free text.
 - Parent and guardian details are stored on each admission and student record, not as separate parent records.
 - Editing a student cannot clear an optional field (an empty box keeps the old value).
-- Enrolment requires a replica set, so a standalone `mongod` will fail at the enrol step.
 - Counting uses `countDocuments` on every list request. That is fine for a single school (tens of thousands of records). Very large tenants would want cached or estimated totals.

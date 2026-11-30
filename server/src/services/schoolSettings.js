@@ -1,6 +1,6 @@
 // Per-school settings with defaults. Every feature that depends on the
 // school's currency, time zone, grading scale or calendar reads it here.
-const School = require("../models/School");
+const db = require("../db");
 
 const CBSE_SCALE = [
   { min: 91, grade: "A1", remark: "Outstanding" },
@@ -50,7 +50,7 @@ function resolve(stored = {}) {
 
 async function getSettings(schoolId) {
   if (!schoolId) return resolve();
-  const school = await School.findById(schoolId).select("settings").lean();
+  const school = await db("schools").where({ id: String(schoolId) }).first("settings");
   return resolve(school?.settings);
 }
 

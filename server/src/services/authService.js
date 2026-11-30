@@ -1,7 +1,7 @@
 const crypto = require("crypto");
 const bcrypt = require("bcryptjs");
-const User = require("../models/User");
-const Session = require("../models/Session");
+const db = require("../db");
+const users = require("../repos/users");
 const { sessionHours, isTest } = require("../config/env");
 
 // Cheaper hashing in tests only; 12 rounds (~250 ms) everywhere else.
@@ -27,9 +27,7 @@ function validatePasswordStrength(password) {
 
 // Returns { user, token, expiresAt } or { error } with a generic message.
 async function login({ username, password }, { ip, userAgent }) {
-  const user = await User.findOne({ username: username.toLowerCase() }).select(
-    "+passwordHash +failedLogins +lockedUntil"
-  );
+  const user = await users.findByUsername(username, { withSecrets: true });
   const ok = await bcrypt.compare(password, user ? user.passwordHash : DUMMY_HASH);
 
   if (!user || !user.active) return { error: "invalid" };
@@ -37,44 +35,43 @@ async function login({ username, password }, { ip, userAgent }) {
     return { error: "locked", user };
   }
   if (!ok) {
-    user.failedLogins += 1;
-    if (user.failedLogins >= User.MAX_FAILED_LOGINS) {
-      user.lockedUntil = new Date(Date.now() + User.LOCK_MINUTES * 60 * 1000);
-      user.failedLogins = 0;
+    let failed = user.failedLogins + 1;
+    let lockedUntil = user.lockedUntil || null;
+    if (failed >= users.MAX_FAILED_LOGINS) {
+      lockedUntil = new Date(Date.now() + users.LOCK_MINUTES * 60 * 1000);
+      failed = 0;
     }
-    await user.save();
-    return { error: user.lockedUntil > new Date() ? "locked" : "invalid", user };
+    await db("users").where({ id: user.id }).update({ failedLogins: failed, lockedUntil, updatedAt: db.fn.now() });
+    return { error: lockedUntil && lockedUntil > new Date() ? "locked" : "invalid", user };
   }
 
-  user.failedLogins = 0;
-  user.lockedUntil = undefined;
-  user.lastLoginAt = new Date();
-  await user.save();
+  const lastLoginAt = new Date();
+  await db("users").where({ id: user.id }).update({ failedLogins: 0, lockedUntil: null, lastLoginAt, updatedAt: db.fn.now() });
 
   const token = crypto.randomBytes(32).toString("base64url");
   const expiresAt = new Date(Date.now() + sessionHours * 3600 * 1000);
-  await Session.create({
+  await db("sessions").insert({
     tokenHash: hashToken(token),
-    user: user._id,
+    userId: user.id,
     expiresAt,
     ip,
     userAgent: userAgent?.slice(0, 300),
   });
-  return { user, token, expiresAt };
+  const fresh = await users.findById(user.id);
+  return { user: fresh, token, expiresAt };
 }
 
 async function findSession(token) {
   if (!token || typeof token !== "string" || token.length > 100) return null;
-  const session = await Session.findOne({
-    tokenHash: hashToken(token),
-    expiresAt: { $gt: new Date() },
-  }).populate("user");
-  if (!session || !session.user || !session.user.active) return null;
-  return session;
+  const session = await db("sessions").where({ tokenHash: hashToken(token) }).where("expiresAt", ">", new Date()).first();
+  if (!session) return null;
+  const user = await users.findById(session.userId);
+  if (!user || !user.active) return null;
+  return { ...session, _id: session.id, user };
 }
 
 async function logout(token) {
-  if (token) await Session.deleteOne({ tokenHash: hashToken(token) });
+  if (token) await db("sessions").where({ tokenHash: hashToken(token) }).del();
 }
 
 module.exports = {

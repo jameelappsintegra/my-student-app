@@ -1,7 +1,6 @@
 // Small helpers for "may this staff member work with this school?".
 const ApiError = require("../utils/ApiError");
-const { schoolIds } = require("../middleware/authorize");
-const { oid } = require("./classScope");
+const { schoolIds, NOTHING, ALL } = require("../middleware/authorize");
 
 // True for admins, principals of the school, and teachers assigned there.
 const inSchool = (user, school) => {
@@ -11,14 +10,15 @@ const inSchool = (user, school) => {
 function assertSchool(user, school, what = "school") {
   if (!inSchool(user, school)) throw ApiError.notFound(`${what[0].toUpperCase()}${what.slice(1)} not found`);
 }
-// Mongo filter for documents with a `school` field this staff user may see.
-function schoolFilter(user, requested) {
+// Where-callback for rows with a school column (`col`) this staff user may
+// see, optionally narrowed to one requested school.
+function schoolFilter(user, requested, col = "schoolId") {
   const ids = schoolIds(user);
   if (requested) {
-    if (ids !== null && !ids.includes(String(requested))) return { _id: { $in: [] } };
-    return { school: oid(requested) };
+    if (ids !== null && !ids.includes(String(requested))) return NOTHING;
+    return (b) => b.where(col, String(requested));
   }
-  return ids === null ? {} : { school: { $in: ids.map(oid) } };
+  return ids === null ? ALL : (b) => b.whereIn(col, ids);
 }
 
 module.exports = { inSchool, assertSchool, schoolFilter };

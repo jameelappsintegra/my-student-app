@@ -1,6 +1,7 @@
 const request = require("supertest");
 const { createApp } = require("../../src/app");
-const Attendance = require("../../src/models/Attendance");
+const db = require("../../src/db");
+const attendanceCount = async () => (await db("attendance").count({ n: "*" }))[0].n;
 const { startDb, clearDb, stopDb } = require("./setup");
 const { signIn, schoolId, createSchool } = require("./helpers");
 const { toCsv } = require("../../src/utils/csv");
@@ -58,7 +59,7 @@ describe("class register", () => {
     await agent.put("/api/attendance/register").send({
       school: schoolId(), className: "5", section: "A", date: "2026-11-16", entries: [{ student: b.id, status: "present" }],
     });
-    expect(await Attendance.countDocuments()).toBe(2);
+    expect(await attendanceCount()).toBe(2);
     const individual = await agent.get(`/api/students/${b.id}/attendance?from=2026-11-16&to=2026-11-16`);
     expect(individual.body.data.records).toEqual([{ date: "2026-11-16", status: "present" }]);
   });
@@ -70,11 +71,11 @@ describe("class register", () => {
     const cross = await agent.put("/api/attendance/register").send(body([{ student: a.id, status: "present" }, { student: other.id, status: "absent" }]));
     expect(cross.status).toBe(400);
     expect(cross.body.message).toMatch(/not in this class/);
-    expect(await Attendance.countDocuments()).toBe(0);
+    expect(await attendanceCount()).toBe(0);
     expect((await agent.put("/api/attendance/register").send(body([{ student: a.id, status: "present" }, { student: a.id, status: "absent" }]))).status).toBe(400);
     expect((await agent.put("/api/attendance/register").send(body([{ student: a.id, status: "present" }], { date: "2099-01-01" }))).status).toBe(400);
     expect((await agent.put("/api/attendance/register").send(body([]))).status).toBe(400);
-    expect((await reg({ school: "64b7f0f0f0f0f0f0f0f0f0f0" })).status).toBe(404);
+    expect((await reg({ school: "6b7f0f0f-0f0f-4f0f-8f0f-0f0f0f0f0f0f" })).status).toBe(404);
     expect((await request(app).get("/api/attendance/register")).status).toBe(401);
   });
 });

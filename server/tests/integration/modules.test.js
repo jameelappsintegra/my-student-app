@@ -1,7 +1,6 @@
 const request = require("supertest");
 const { createApp } = require("../../src/app");
-const Attendance = require("../../src/models/Attendance");
-const AuditLog = require("../../src/models/AuditLog");
+const db = require("../../src/db");
 const { startDb, clearDb, stopDb } = require("./setup");
 const { signIn, schoolId, createSchool } = require("./helpers");
 
@@ -162,7 +161,7 @@ describe("leave requests", () => {
     expect((await parent.post(`/api/leave/${r.body.data.id}/decision`).send({ approve: true })).status).toBe(403);
     const ok = await teacher.post(`/api/leave/${r.body.data.id}/decision`).send({ approve: true, note: "Get well" });
     expect(ok.body.message).toBe("Leave approved; 2 school days marked as leave.");
-    const days = await Attendance.find({ student: A.id }).sort({ date: 1 }).lean();
+    const days = await db("attendance").where({ studentId: A.id }).orderBy("date");
     expect(days.map((d) => [d.date.toISOString().slice(0, 10), d.status])).toEqual([[d1, "leave"], [d2, "holiday"], [d3, "leave"]]);
     expect((await unread(parent)).items[0]).toMatchObject({ type: "leave", title: "Leave approved" });
     expect((await teacher.post(`/api/leave/${r.body.data.id}/decision`).send({ approve: false })).status).toBe(400);
@@ -194,12 +193,12 @@ describe("audit log", () => {
   test("sign-ins and changes are recorded; only admins can read them", async () => {
     await principal.post("/api/announcements").send({ title: "Audited", body: "x", school: schoolId() });
     await new Promise((r) => setTimeout(r, 200));
-    expect(await AuditLog.countDocuments({ event: "auth.login" })).toBeGreaterThanOrEqual(5);
+    expect((await db("auditLogs").where({ event: "auth.login" }).count({ n: "*" }))[0].n).toBeGreaterThanOrEqual(5);
     const res = await admin.get("/api/audit?event=announcement");
     expect(res.body.data.items[0]).toMatchObject({ event: "announcement.create", actorName: "Head One", actorRole: "principal" });
     expect(res.body.data.events).toEqual(expect.arrayContaining(["auth.login", "announcement.create", "user.create"]));
     // Each event is stored once, not once per logger level.
-    expect(await AuditLog.countDocuments({ event: "announcement.create" })).toBe(1);
+    expect((await db("auditLogs").where({ event: "announcement.create" }).count({ n: "*" }))[0].n).toBe(1);
     expect((await principal.get("/api/audit")).status).toBe(403);
   });
 });

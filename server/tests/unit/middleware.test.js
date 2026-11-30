@@ -1,4 +1,3 @@
-const mongoose = require("mongoose");
 const sanitize = require("../../src/middleware/sanitize");
 const { errorHandler } = require("../../src/middleware/errorHandler");
 const ApiError = require("../../src/utils/ApiError");
@@ -29,11 +28,13 @@ describe("errorHandler", () => {
     expect(res.body).toEqual({ success: false, message: "Bad", errors: [{ field: "x", message: "y" }] });
   });
 
-  test("maps Mongo errors to client errors", () => {
-    expect(run(new mongoose.Error.CastError("ObjectId", "x", "_id")).res.statusCode).toBe(400);
-    expect(run(Object.assign(new Error("E11000"), { code: 11000, keyPattern: { rollNumber: 1 } })).res.body.message).toMatch(/roll number/);
-    expect(run(Object.assign(new Error("E11000"), { code: 11000 })).res.statusCode).toBe(409);
-    expect(run(new mongoose.Error.VersionError({ _id: 1 }, 1, [])).res.statusCode).toBe(409);
+  test("maps PostgreSQL errors to client errors", () => {
+    const pg = (code, extra = {}) => Object.assign(new Error(`pg ${code}`), { code, ...extra });
+    expect(run(pg("22P02")).res.statusCode).toBe(400); // malformed id
+    expect(run(pg("23505", { constraint: "students_roll_unique" })).res.body.message).toMatch(/roll number/);
+    expect(run(pg("23505", { constraint: "schools_code_unique" })).res.statusCode).toBe(409);
+    expect(run(pg("23503")).res.statusCode).toBe(409); // still referenced
+    expect(run(pg("22001")).res.statusCode).toBe(400); // too long
     expect(run(Object.assign(new Error("x"), { type: "entity.parse.failed", statusCode: 400 })).res.statusCode).toBe(400);
   });
 

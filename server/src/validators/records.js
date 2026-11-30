@@ -1,6 +1,5 @@
 const { z, optionalText, academicYear } = require("./common");
-const { ATTENDANCE_STATUSES } = require("../models/Attendance");
-const { PAYMENT_METHODS } = require("../models/FeeInvoice");
+const { ATTENDANCE_STATUSES, PAYMENT_METHODS } = require("../domain");
 
 const emptyToUndefined = (v) => (typeof v === "string" && v.trim() === "" ? undefined : v);
 const isoDay = z

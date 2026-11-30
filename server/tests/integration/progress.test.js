@@ -1,7 +1,7 @@
 // Progress page, class insights and fee receipts.
 const request = require("supertest");
 const { createApp } = require("../../src/app");
-const Attendance = require("../../src/models/Attendance");
+const db = require("../../src/db");
 const { startDb, clearDb, stopDb } = require("./setup");
 const { signIn, schoolId, createSchool } = require("./helpers");
 
@@ -49,9 +49,9 @@ beforeEach(async () => {
 
   // Attendance: A present 3 days, absent 1; B absent 3 of 4.
   const days = [1, 2, 3, 4].map((n) => new Date(`${iso(Date.now() - n * DAY)}T00:00:00.000Z`));
-  await Attendance.insertMany([
-    ...days.map((d, i) => ({ student: A.id, school: schoolId(), date: d, status: i === 0 ? "absent" : "present" })),
-    ...days.map((d, i) => ({ student: B.id, school: schoolId(), date: d, status: i === 0 ? "present" : "absent" })),
+  await db("attendance").insert([
+    ...days.map((d, i) => ({ studentId: A.id, schoolId: schoolId(), date: d, status: i === 0 ? "absent" : "present" })),
+    ...days.map((d, i) => ({ studentId: B.id, schoolId: schoolId(), date: d, status: i === 0 ? "present" : "absent" })),
   ]);
 
   // Online homework: two past due (A hands in one), one upcoming.
@@ -60,9 +60,9 @@ beforeEach(async () => {
   await student.put(`/api/homework/${h1.id}/submission`).send({ text: "done" });
   const sub = (await teacher.get(`/api/homework/${h1.id}/submissions`)).body.data.rows.find((r) => r.student.id === A.id).submission;
   await teacher.post(`/api/homework/${h1.id}/submissions/${sub.id}/review`).send({ action: "grade", marks: 8 });
-  await require("../../src/models/Homework").updateOne({ _id: h1.id }, { $set: { dueDate: new Date(Date.now() - 3 * DAY) } });
+  await db("homework").where({ id: h1.id }).update({ dueDate: new Date(Date.now() - 3 * DAY) });
   const h2 = await hw("Past two", Date.now() + DAY);
-  await require("../../src/models/Homework").updateOne({ _id: h2.id }, { $set: { dueDate: new Date(Date.now() - 2 * DAY) } });
+  await db("homework").where({ id: h2.id }).update({ dueDate: new Date(Date.now() - 2 * DAY) });
   await hw("Upcoming", Date.now() + 5 * DAY);
 });
 
@@ -138,6 +138,6 @@ describe("fee receipts", () => {
     expect(r).toMatchObject({ receiptNumber: pay.receiptNumber, amount: 400, amountText: "₹400", method: "upi", reference: "UPI123", invoice: { title: "Term fee", balanceAfter: 600 }, student: { name: "Kid1 Prog" }, school: { name: "Test School" } });
     expect((await student.get(url)).status).toBe(403);
     expect((await teacher.get(url)).status).toBe(403);
-    expect((await parent.get(`/api/students/${A.id}/fees/${inv.id}/payments/${"0".repeat(24)}/receipt`)).status).toBe(404);
+    expect((await parent.get(`/api/students/${A.id}/fees/${inv.id}/payments/00000000-0000-4000-8000-000000000000/receipt`)).status).toBe(404);
   });
 });

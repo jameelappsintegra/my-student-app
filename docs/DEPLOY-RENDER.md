@@ -2,20 +2,24 @@
 
 You get a permanent link like `https://edupro-xxxx.onrender.com`. Everything runs from this repository's `Dockerfile` and `render.yaml`.
 
-## 1. Free database (MongoDB Atlas)
+## 1. Free database (Neon PostgreSQL)
 
-1. Sign up at https://www.mongodb.com/cloud/atlas/register and create a **free M0** cluster. Pick a region near your users, for example Mumbai.
-2. **Database Access → Add user**: choose a username and a strong password. Use a new password; never reuse the one that was exposed in this repository's history.
-3. **Network Access → Add IP address → Allow access from anywhere (0.0.0.0/0)**. Render's free tier has no fixed IP. Narrow this later if you move to a paid plan.
-4. **Connect → Drivers** and copy the connection string. Replace `<password>`, and add a database name after `.net/`, for example:
-   `mongodb+srv://edupro:YOUR-PASSWORD@cluster0.abcde.mongodb.net/edupro?retryWrites=true&w=majority`
+1. Sign up at https://neon.tech (GitHub sign-in works) and create a **project**. Pick the region closest to where Render runs your app. For India, choose Singapore for both.
+2. On the project dashboard, click **Connect** and copy the connection string. It looks like:
+   `postgresql://neondb_owner:YOUR-PASSWORD@ep-cool-name-123456.ap-southeast-1.aws.neon.tech/neondb?sslmode=require`
+3. Keep it private: anyone with this string can read and change the data.
+
+The free plan's database goes to sleep when nobody uses it and wakes on the next request, so the first page after a quiet spell can take a second or two longer. EduPro creates its tables by itself on the first start.
 
 ## 2. Deploy (Render)
+
+Already deployed with MongoDB? Open the service on Render → **Environment**, add `DATABASE_URL` with the Neon string, delete `MONGODB_URI`, and **Save** (Render redeploys). The sample data is loaded into Neon on that first start; nothing is copied from MongoDB.
+
 
 1. Sign up at https://render.com with your GitHub account and allow access to `my-student-app`.
 2. **New → Blueprint**, pick the repository and the branch `claude/app-summary-3jf06g` (or `main` once it's merged).
 3. Render reads `render.yaml` and asks for these values:
-   - `MONGODB_URI`: the connection string from step 1.
+   - `DATABASE_URL`: the connection string from step 1.
    - `ADMIN_PASSWORD`: 12+ characters. This is the password for the `admin` login.
    - `SEED_USER_PASSWORD`: 12+ characters. All the demo accounts use it.
 4. Click **Apply**. The first build takes about 5–10 minutes. When the status is **Live**, open the URL shown at the top.

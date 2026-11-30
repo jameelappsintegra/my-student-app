@@ -1,42 +1,39 @@
 // Reports. Every query starts from the students the requesting user may see
 // (scoped()), so teachers get their classes and principals their schools.
-const mongoose = require("mongoose");
-const Student = require("../models/Student");
-const Attendance = require("../models/Attendance");
-const FeeInvoice = require("../models/FeeInvoice");
-const ExamResult = require("../models/ExamResult");
-const Admission = require("../models/Admission");
-const School = require("../models/School");
+const db = require("../db");
 const { academicYearStart } = require("./recordsService");
-const { scoped, schoolIds } = require("../middleware/authorize");
+const { studentScope, schoolIds } = require("../middleware/authorize");
 const { getSettings, gradeFor: gradeOn } = require("./schoolSettings");
 
-const oid = (id) => new mongoose.Types.ObjectId(id);
 const round1 = (n) => Math.round(n * 10) / 10;
 const day = (s) => new Date(`${s}T00:00:00Z`);
 const todayIso = () => new Date().toISOString().slice(0, 10);
 
-function studentFilter(q, user, { includeInactive = false } = {}) {
-  const m = { deletedAt: null, ...(includeInactive ? {} : { status: "active" }) };
-  if (q.school) m.school = oid(q.school);
-  if (q.className) m.className = q.className;
-  if (q.section) m.section = q.section.toUpperCase();
-  return scoped(user, m);
-}
+// Where-callback over students (alias "s") this report covers.
+const studentFilter = (q, user, { includeInactive = false } = {}) => (b) => {
+  b.whereNull("s.deletedAt");
+  if (!includeInactive) b.where("s.status", "active");
+  if (q.school) b.where("s.schoolId", q.school);
+  if (q.className) b.where("s.className", q.className);
+  if (q.section) b.where("s.section", q.section.toUpperCase());
+  b.where(studentScope(user, "s"));
+};
 const parentPhone = (s) => s.father?.phone || s.mother?.phone || s.guardian?.phone || s.emergencyContact?.phone || "";
 const parentName = (s) => s.father?.name || s.mother?.name || s.guardian?.name || "";
 
+// The students a report covers, each with { _id, school: { _id, name, code } }.
 async function students(q, user, opts) {
-  return Student.find(studentFilter(q, user, opts))
-    .select("admissionNumber firstName middleName lastName className section rollNumber gender dateOfBirth school father mother guardian emergencyContact address transport busRoute status")
-    .populate("school", "name code")
-    .sort({ className: 1, section: 1, rollNumber: 1, lastName: 1 })
-    .lean();
+  const rows = await db("students as s")
+    .leftJoin("schools as sc", "sc.id", "s.schoolId")
+    .where(studentFilter(q, user, opts))
+    .select("s.id", "s.admissionNumber", "s.firstName", "s.middleName", "s.lastName", "s.className", "s.section", "s.rollNumber", "s.gender", "s.dateOfBirth", "s.schoolId", "s.father", "s.mother", "s.guardian", "s.emergencyContact", "s.address", "s.transport", "s.busRoute", "s.status", "sc.name as schoolName", "sc.code as schoolCode")
+    .orderByRaw("s.class_name, s.section nulls first, s.roll_number nulls last, s.last_name, s.id");
+  return rows.map(({ schoolName, schoolCode, ...x }) => ({ ...x, _id: x.id, school: { _id: x.schoolId, name: schoolName, code: schoolCode } }));
 }
 const classKey = (s) => `${String(s.school?._id || s.school)}|${s.className}|${s.section || ""}`;
 function studentRow(s) {
   return {
-    id: String(s._id),
+    id: s._id,
     admissionNumber: s.admissionNumber,
     name: [s.firstName, s.middleName, s.lastName].filter(Boolean).join(" "),
     school: s.school?.name,
@@ -81,17 +78,20 @@ async function strength(q, user) {
 }
 
 // ---------- Attendance ----------
-function attendedExpr() {
-  return { $switch: { branches: [{ case: { $in: ["$status", ["present", "late"]] }, then: 1 }, { case: { $eq: ["$status", "half_day"] }, then: 0.5 }], default: 0 } };
-}
-
 async function perStudentAttendance(list, from, to) {
   if (!list.length) return new Map();
-  const rows = await Attendance.aggregate([
-    { $match: { student: { $in: list.map((s) => s._id) }, date: { $gte: day(from), $lte: day(to) }, status: { $ne: "holiday" } } },
-    { $group: { _id: "$student", days: { $sum: 1 }, attended: { $sum: attendedExpr() }, absent: { $sum: { $cond: [{ $eq: ["$status", "absent"] }, 1, 0] } } } },
-  ]);
-  return new Map(rows.map((r) => [String(r._id), r]));
+  const rows = await db("attendance")
+    .whereIn("studentId", list.map((s) => s._id))
+    .whereBetween("date", [day(from), day(to)])
+    .whereNot({ status: "holiday" })
+    .groupBy("studentId")
+    .select(
+      "studentId",
+      db.raw("count(*)::int as days"),
+      db.raw("sum(case when status in ('present', 'late') then 1 when status = 'half_day' then 0.5 else 0 end)::float as attended"),
+      db.raw("count(*) filter (where status = 'absent')::int as absent")
+    );
+  return new Map(rows.map((r) => [r.studentId, r]));
 }
 
 async function lowAttendance(q, user) {
@@ -135,8 +135,8 @@ async function classAttendance(q, user) {
 async function dailyAttendance(q, user) {
   const list = await students(q, user);
   const date = q.date || todayIso();
-  const marks = await Attendance.find({ student: { $in: list.map((s) => s._id) }, date: day(date) }).select("student status").lean();
-  const byStudent = new Map(marks.map((m) => [String(m.student), m.status]));
+  const marks = list.length ? await db("attendance").whereIn("studentId", list.map((s) => s._id)).where({ date: day(date) }).select("studentId", "status") : [];
+  const byStudent = new Map(marks.map((m) => [m.studentId, m.status]));
   const groups = new Map();
   for (const s of list) {
     const k = classKey(s);
@@ -159,10 +159,12 @@ async function dailyAttendance(q, user) {
 // ---------- Results ----------
 async function examResults(q, user) {
   const list = await students(q, user);
-  const match = { student: { $in: list.map((s) => s._id) } };
-  if (q.exam) match.exam = q.exam;
-  if (q.academicYear) match.academicYear = q.academicYear;
-  const results = await ExamResult.find(match).lean();
+  const results = list.length
+    ? (await db("examResults").whereIn("studentId", list.map((s) => s._id)).modify((b) => {
+        if (q.exam) b.where({ exam: q.exam });
+        if (q.academicYear) b.where({ academicYear: q.academicYear });
+      }).orderBy([{ column: "createdAt" }, { column: "id" }])).map((x) => ({ ...x, student: x.studentId, school: x.schoolId }))
+    : [];
   const byId = new Map(list.map((s) => [String(s._id), s]));
   // Each school's own grading scale and pass mark.
   const settings = new Map();
@@ -241,25 +243,25 @@ async function toppers(q, user) {
 async function feeDefaulters(q, user) {
   const list = await students(q, user);
   if (!list.length) return [];
-  const now = new Date();
-  const rows = await FeeInvoice.aggregate([
-    { $match: { student: { $in: list.map((s) => s._id) } } },
-    { $project: { student: 1, dueDate: 1, balance: { $max: [0, { $subtract: ["$amount", { $sum: "$payments.amount" }] }] } } },
-    { $match: { balance: { $gt: 0 } } },
-    {
-      $group: {
-        _id: "$student",
-        balance: { $sum: "$balance" },
-        overdue: { $sum: { $cond: [{ $lt: ["$dueDate", now] }, "$balance", 0] } },
-        overdueBills: { $sum: { $cond: [{ $lt: ["$dueDate", now] }, 1, 0] } },
-        oldestDue: { $min: { $cond: [{ $lt: ["$dueDate", now] }, "$dueDate", null] } },
-      },
-    },
-    { $match: { overdue: { $gt: 0 } } },
-  ]);
-  const byId = new Map(list.map((s) => [String(s._id), s]));
+  const { rows } = await db.raw(
+    `with b as (
+       select f.student_id, f.due_date,
+              greatest(0, f.amount - coalesce((select sum(p.amount) from fee_payments p where p.invoice_id = f.id), 0)) as balance
+       from fee_invoices f where f.student_id = any(?::uuid[])
+     )
+     select student_id,
+            sum(balance) as balance,
+            coalesce(sum(balance) filter (where due_date < now()), 0) as overdue,
+            count(*) filter (where due_date < now())::int as overdue_bills,
+            min(due_date) filter (where due_date < now()) as oldest_due
+     from b where balance > 0
+     group by student_id
+     having coalesce(sum(balance) filter (where due_date < now()), 0) > 0`,
+    [list.map((s) => s._id)]
+  );
+  const byId = new Map(list.map((s) => [s._id, s]));
   return rows
-    .map((r) => ({ ...studentRow(byId.get(String(r._id))), overdue: r.overdue, balance: r.balance, overdueBills: r.overdueBills, oldestDue: r.oldestDue }))
+    .map((r) => ({ ...studentRow(byId.get(r.studentId)), overdue: r.overdue, balance: r.balance, overdueBills: r.overdueBills, oldestDue: r.oldestDue }))
     .sort((a, b) => b.overdue - a.overdue);
 }
 
@@ -269,40 +271,39 @@ async function feeCollection(q, user) {
   if (!list.length) return [];
   const from = day(q.from || academicYearStart());
   const to = new Date(day(q.to || todayIso()).getTime() + 86399999);
-  const rows = await FeeInvoice.aggregate([
-    { $match: { student: { $in: list.map((s) => s._id) } } },
-    { $unwind: "$payments" },
-    { $match: { "payments.paidAt": { $gte: from, $lte: to } } },
-    {
-      $group: {
-        _id: { day: { $dateToString: { format: "%Y-%m-%d", date: "$payments.paidAt" } }, method: "$payments.method", school: "$school" },
-        amount: { $sum: "$payments.amount" },
-        payments: { $sum: 1 },
-      },
-    },
-  ]);
-  const schools = new Map((await School.find({ _id: { $in: [...new Set(rows.map((r) => String(r._id.school)))] } }).select("name").lean()).map((s) => [String(s._id), s.name]));
+  const { rows } = await db.raw(
+    `select to_char(p.paid_at at time zone 'UTC', 'YYYY-MM-DD') as day, p.method, s.name as school,
+            sum(p.amount) as amount, count(*)::int as payments
+     from fee_payments p
+     join fee_invoices f on f.id = p.invoice_id
+     join schools s on s.id = f.school_id
+     where f.student_id = any(?::uuid[]) and p.paid_at between ? and ?
+     group by 1, 2, 3`,
+    [list.map((s) => s._id), from, to]
+  );
   return rows
-    .map((r) => ({ date: r._id.day, school: schools.get(String(r._id.school)), method: r._id.method, payments: r.payments, amount: r.amount }))
+    .map((r) => ({ date: r.day, school: r.school, method: r.method, payments: r.payments, amount: r.amount }))
     .sort((a, b) => b.date.localeCompare(a.date) || (a.school || "").localeCompare(b.school || ""));
 }
 
 // ---------- Admissions ----------
 async function admissions(q, user) {
-  const match = {};
   const allowed = schoolIds(user);
-  if (q.school) match.school = oid(q.school);
-  else if (allowed) match.school = { $in: allowed.map(oid) };
-  if (q.className) match.classApplied = q.className;
-  const rows = await Admission.aggregate([{ $match: match }, { $group: { _id: { school: "$school", status: "$status" }, count: { $sum: 1 } } }]);
-  const schools = new Map((await School.find({ _id: { $in: [...new Set(rows.map((r) => String(r._id.school)))] } }).select("name").lean()).map((s) => [String(s._id), s.name]));
+  const rows = await db("admissions as a").join("schools as s", "s.id", "a.schoolId")
+    .modify((b) => {
+      if (q.school) b.where("a.schoolId", q.school);
+      else if (allowed) b.whereIn("a.schoolId", allowed);
+      if (q.className) b.where("a.classApplied", q.className);
+    })
+    .groupBy("a.schoolId", "s.name", "a.status")
+    .select("a.schoolId", "s.name as schoolName", "a.status")
+    .count({ n: "*" });
   const bySchool = new Map();
   for (const r of rows) {
-    const k = String(r._id.school);
-    const g = bySchool.get(k) || { school: schools.get(k), total: 0, submitted: 0, under_review: 0, documents_required: 0, approved: 0, rejected: 0, enrolled: 0, draft: 0 };
-    g[r._id.status] += r.count;
-    g.total += r.count;
-    bySchool.set(k, g);
+    const g = bySchool.get(r.schoolId) || { school: r.schoolName, total: 0, submitted: 0, under_review: 0, documents_required: 0, approved: 0, rejected: 0, enrolled: 0, draft: 0 };
+    g[r.status] += r.n;
+    g.total += r.n;
+    bySchool.set(r.schoolId, g);
   }
   return [...bySchool.values()].sort((a, b) => (a.school || "").localeCompare(b.school || ""));
 }

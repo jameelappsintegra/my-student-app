@@ -9,7 +9,7 @@ const { sendSuccess } = require("../utils/response");
 const { requirePermission: perm, requireStudentAccess, shareAllows } = require("../middleware/authorize");
 
 const idParam = (name) => (req, _res, next) =>
-  /^[a-f0-9]{24}$/i.test(req.params[name]) ? next() : next(ApiError.badRequest("Invalid id"));
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(req.params[name]) ? next() : next(ApiError.badRequest("Invalid id"));
 const dateParam = (req, _res, next) => {
   const parsed = v.attendanceDate.safeParse(req.params.date);
   if (!parsed.success) return next(ApiError.badRequest(parsed.error.issues[0].message));
@@ -56,14 +56,16 @@ router.delete("/results/:resultId", perm("results.manage"), idParam("resultId"),
 
 // Report card data for one academic year (printable page in the web app).
 router.get("/report-card", shareAllows("academic"), h(async (req, res) => {
-  const Student = require("../models/Student");
+  const db = require("../db");
   const year = typeof req.query.academicYear === "string" && /^\d{4}-\d{4}$/.test(req.query.academicYear) ? req.query.academicYear : null;
-  const student = await Student.findById(req.params.id).populate("school", "name code address city phone principalName board").lean();
+  const student = await db("students").where({ id: req.params.id }).first();
+  const schoolRow = await db("schools").where({ id: student.schoolId }).first("id", "name", "code", "address", "city", "phone", "principalName", "board");
+  student.school = require("../utils/serialize").toPublic(schoolRow);
   const academicYear = year || student.academicYear;
   const publishedOnly = ["parent", "student"].includes(req.user.role) || Boolean(req.share);
   const results = (await r.listResults(req.params.id, { publishedOnly })).filter((x) => x.academicYear === academicYear);
   const [y1] = academicYear.split("-").map(Number);
-  const settings = await require("../services/schoolSettings").getSettings(student.school._id);
+  const settings = await require("../services/schoolSettings").getSettings(student.schoolId);
   const m = settings.academicYearStartMonth;
   const start = `${y1}-${String(m).padStart(2, "0")}-01`;
   const yearEnd = new Date(Date.UTC(y1 + 1, m - 1, 0)).toISOString().slice(0, 10);
@@ -73,7 +75,7 @@ router.get("/report-card", shareAllows("academic"), h(async (req, res) => {
     message: "Report card",
     data: {
       academicYear,
-      student: { id: String(student._id), name: [student.firstName, student.middleName, student.lastName].filter(Boolean).join(" "), admissionNumber: student.admissionNumber, className: student.className, section: student.section, rollNumber: student.rollNumber, dateOfBirth: student.dateOfBirth, father: student.father?.name, mother: student.mother?.name },
+      student: { id: student.id, name: [student.firstName, student.middleName, student.lastName].filter(Boolean).join(" "), admissionNumber: student.admissionNumber, className: student.className, section: student.section || undefined, rollNumber: student.rollNumber || undefined, dateOfBirth: student.dateOfBirth, father: student.father?.name, mother: student.mother?.name },
       school: student.school,
       results,
       attendance: attendance.summary,
@@ -137,29 +139,27 @@ router.get("/fees/:invoiceId/payments/:paymentId/receipt", perm("fees.view"), id
 // Transport, library loans and certificates for one student.
 router.get("/services", h(async (req, res) => {
   if (req.share) throw new ApiError(403, "Shared records don't include school services.");
-  const Student = require("../models/Student");
-  const TransportRoute = require("../models/TransportRoute");
-  const BookIssue = require("../models/BookIssue");
-  const Certificate = require("../models/Certificate");
+  const db = require("../db");
   const settingsSvc = require("../services/schoolSettings");
-  const s = await Student.findById(req.params.id).select("school transportRoute transportStop transport").lean();
-  const settings = await settingsSvc.getSettings(s.school);
-  const route = s.transportRoute ? await TransportRoute.findById(s.transportRoute).lean() : null;
+  const s = await db("students").where({ id: req.params.id }).first("id", "schoolId", "transportRouteId", "transportStop", "transport");
+  const settings = await settingsSvc.getSettings(s.schoolId);
+  const route = s.transportRouteId ? await db("transportRoutes").where({ id: s.transportRouteId }).first() : null;
   const stop = route?.stops.find((x) => x.name === s.transportStop);
-  const loans = await BookIssue.find({ student: s._id }).sort({ returnedAt: 1, issuedAt: -1 }).limit(30).populate("book", "title author").lean();
-  const certs = await Certificate.find({ student: s._id }).sort({ issuedAt: -1 }).select("type serialNumber issuedAt status").lean();
+  const { present, loanRows } = require("./library");
+  // Books still out first, then the most recent.
+  const loans = await loanRows((q) => q.where("i.studentId", s.id).orderByRaw("i.returned_at nulls first, i.issued_at desc").limit(30));
+  const certs = await db("certificates").where({ studentId: s.id }).orderBy("issuedAt", "desc").select("id", "type", "serialNumber", "issuedAt", "status");
   const today = settingsSvc.todayIn(settings.timezone);
-  const { present } = require("./library");
   sendSuccess(res, {
     message: "Services",
     data: {
       currency: settings.currency,
       locale: settings.locale,
       transport: route
-        ? { route: { id: String(route._id), name: route.name, vehicleNumber: route.vehicleNumber, driverName: route.driverName, driverPhone: route.driverPhone, attendantName: route.attendantName, attendantPhone: route.attendantPhone }, stop: stop || { name: s.transportStop } }
+        ? { route: { id: route.id, name: route.name, vehicleNumber: route.vehicleNumber, driverName: route.driverName, driverPhone: route.driverPhone, attendantName: route.attendantName, attendantPhone: route.attendantPhone }, stop: stop || { name: s.transportStop } }
         : { mode: s.transport || null },
       library: loans.map((x) => present(x, today)),
-      certificates: certs.map((c) => ({ id: String(c._id), type: c.type, serialNumber: c.serialNumber, issuedAt: c.issuedAt, status: c.status })),
+      certificates: certs.map((c) => ({ id: c.id, type: c.type, serialNumber: c.serialNumber, issuedAt: c.issuedAt, status: c.status })),
     },
   });
 }));

@@ -164,7 +164,7 @@ describe("students and dashboard", () => {
 
   test("invalid ids and unknown routes", async () => {
     expect((await agent.get("/api/students/not-an-id")).status).toBe(400);
-    expect((await agent.get("/api/students/64b7f0f0f0f0f0f0f0f0f0f0")).status).toBe(404);
+    expect((await agent.get("/api/students/6b7f0f0f-0f0f-4f0f-8f0f-0f0f0f0f0f0f")).status).toBe(404);
     const nf = await agent.get("/api/nope");
     expect(nf.status).toBe(404);
     expect(nf.body.success).toBe(false);

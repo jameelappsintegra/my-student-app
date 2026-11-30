@@ -5,7 +5,7 @@ const { z } = require("zod");
 const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().int().min(1).max(65535).default(5000),
-  MONGODB_URI: z.string().optional(),
+  DATABASE_URL: z.string().optional(),
   CORS_ORIGIN: z.string().default("http://localhost:3000"),
   LOG_LEVEL: z
     .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
@@ -57,12 +57,12 @@ module.exports = {
     : env.NODE_ENV === "production",
   loginRateLimitMax: env.LOGIN_RATE_LIMIT_MAX,
   corsOrigins,
-  // Read lazily so tests can inject an in-memory database URI.
-  getMongoUri: () => {
-    const uri = process.env.MONGODB_URI;
+  // Read lazily so tests can point at a throwaway database.
+  getDatabaseUrl: () => {
+    const uri = process.env.DATABASE_URL;
     if (!uri) {
       throw new Error(
-        "Missing required environment variable MONGODB_URI. Copy server/.env.example to server/.env and set it."
+        "Missing required environment variable DATABASE_URL (a PostgreSQL connection string). Copy server/.env.example to server/.env and set it."
       );
     }
     return uri;

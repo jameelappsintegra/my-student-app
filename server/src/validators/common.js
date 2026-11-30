@@ -104,10 +104,11 @@ const classCode = z.enum(CLASS_CODES, {
   errorMap: () => ({ message: "Select a valid class" }),
 });
 
-const objectId = z.string().regex(/^[a-f0-9]{24}$/i, "Invalid id");
+// Record ids are uuids.
+const objectId = z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, "Invalid id");
 const schoolRef = z
   .string({ required_error: "Select a school" })
-  .regex(/^[a-f0-9]{24}$/i, "Select a school");
+  .regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, "Select a school");
 
 const paginationQuery = {
   page: z.coerce.number().int().min(1).default(1),

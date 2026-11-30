@@ -2,8 +2,7 @@
 // library and certificates.
 const request = require("supertest");
 const { createApp } = require("../../src/app");
-const Student = require("../../src/models/Student");
-const BookIssue = require("../../src/models/BookIssue");
+const db = require("../../src/db");
 const { startDb, clearDb, stopDb } = require("./setup");
 const { signIn, schoolId, createSchool } = require("./helpers");
 
@@ -234,7 +233,7 @@ describe("transport", () => {
 
     const svc = (await parent.get(`/api/students/${A.id}/services`)).body.data;
     expect(svc.transport).toMatchObject({ route: { name: "Route 1", driverPhone: "9876500000" }, stop: { name: "Temple", pickupTime: "07:25" } });
-    expect((await Student.findById(A.id).lean())).toMatchObject({ transport: "school_bus", busRoute: "Route 1" });
+    expect(await db("students").where({ id: A.id }).first()).toMatchObject({ transport: "school_bus", busRoute: "Route 1" });
 
     expect((await principal.put(`/api/transport/routes/${r.id}`).send(route({ stops: [{ name: "Market" }] }))).status).toBe(400);
     expect((await principal.delete(`/api/transport/routes/${r.id}`)).status).toBe(409);
@@ -272,7 +271,7 @@ describe("library", () => {
     // Dates are counted in the school's time zone, so set it from there (at
     // some hours of the day the UTC date is already a day behind).
     const localToday = require("../../src/services/schoolSettings").todayIn("Asia/Kolkata");
-    await BookIssue.updateOne({ _id: i.body.data.id }, { $set: { dueAt: new Date(new Date(`${localToday}T00:00:00.000Z`).getTime() - 5 * DAY) } });
+    await db("bookIssues").where({ id: i.body.data.id }).update({ dueAt: new Date(new Date(`${localToday}T00:00:00.000Z`).getTime() - 5 * DAY) });
     const overdue = (await principal.get("/api/library/issues?status=overdue")).body.data;
     expect(overdue).toEqual([expect.objectContaining({ overdue: true, student: expect.objectContaining({ name: "Kid1 Campus" }) })]);
     await principal.put(`/api/schools/${schoolId()}/settings`).send({ library: { finePerDay: 5 } });
@@ -331,14 +330,14 @@ describe("certificates", () => {
     const tc = await principal.post("/api/certificates").send({ student: A.id, type: "transfer", reason: "Family moving to Chennai", ignoreDues: true, conduct: "Very good" });
     expect(tc.status).toBe(201);
     expect(tc.body.data).toMatchObject({ duesCleared: false, conduct: "Very good" });
-    expect((await Student.findById(A.id).lean()).status).toBe("transferred");
+    expect((await db("students").where({ id: A.id }).first()).status).toBe("transferred");
     expect((await principal.post("/api/certificates").send({ student: A.id, type: "transfer", reason: "Again", ignoreDues: true })).status).toBe(409);
     expect((await principal.post("/api/certificates").send({ student: A.id, type: "bonafide", purpose: "x" })).status).toBe(400);
     expect((await principal.get("/api/certificates?type=transfer")).body.data).toHaveLength(1);
 
     const cancel = await principal.post(`/api/certificates/${tc.body.data.id}/cancel`).send({ reason: "Family decided to stay" });
     expect(cancel.body.message).toMatch(/back on the roll/);
-    expect((await Student.findById(A.id).lean()).status).toBe("active");
+    expect((await db("students").where({ id: A.id }).first()).status).toBe("active");
     const pub = await request(app).get(`/api/certificates/verify/${tc.body.data.verificationCode}`);
     expect(pub.body.data).toMatchObject({ valid: false, status: "cancelled" });
   });

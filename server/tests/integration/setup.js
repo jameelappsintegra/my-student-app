@@ -1,29 +1,39 @@
-const { MongoMemoryReplSet } = require("mongodb-memory-server");
-const mongoose = require("mongoose");
-const { connectDatabase } = require("../../src/config/db");
+// Each test file gets its own throwaway PostgreSQL database on the server
+// named by TEST_DATABASE_URL (default: a local server on port 5433, see
+// docs). It is migrated on start, emptied between tests and dropped at the
+// end.
+const crypto = require("crypto");
+const knex = require("knex");
+const { connectDatabase, disconnectDatabase, getDb } = require("../../src/config/db");
 
-let replSet;
+const BASE = process.env.TEST_DATABASE_URL || "postgres://postgres@127.0.0.1:5433/postgres";
+let name;
 
-// A replica set is needed because enrolment uses a transaction.
+const admin = () => knex({ client: "pg", connection: BASE, pool: { min: 0, max: 1 } });
+
 async function startDb() {
-  replSet = await MongoMemoryReplSet.create({
-    replSet: { count: 1 },
-    // Match a locally supplied binary (MONGOMS_SYSTEM_BINARY) to avoid warnings.
-    binary: process.env.MONGOMS_VERSION ? { version: process.env.MONGOMS_VERSION } : undefined,
-  });
-  await connectDatabase(replSet.getUri());
-  await Promise.all(Object.values(mongoose.models).map((m) => m.syncIndexes()));
+  name = `edupro_test_${crypto.randomBytes(5).toString("hex")}`;
+  const a = admin();
+  await a.raw(`create database ${name}`);
+  await a.destroy();
+  const url = new URL(BASE);
+  url.pathname = `/${name}`;
+  process.env.DATABASE_URL = url.toString();
+  await connectDatabase(url.toString());
 }
 
 async function clearDb() {
-  await Promise.all(
-    Object.values(mongoose.connection.collections).map((c) => c.deleteMany({}))
-  );
+  const db = getDb();
+  const { rows } = await db.raw("select tablename from pg_tables where schemaname = 'public' and tablename not like 'knex%'");
+  if (rows.length) await db.raw(`truncate ${rows.map((r) => `"${r.tablename}"`).join(", ")} restart identity cascade`);
 }
 
 async function stopDb() {
-  await mongoose.disconnect();
-  if (replSet) await replSet.stop();
+  await disconnectDatabase();
+  if (!name) return;
+  const a = admin();
+  await a.raw(`drop database if exists ${name} with (force)`);
+  await a.destroy();
 }
 
 module.exports = { startDb, clearDb, stopDb };

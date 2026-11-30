@@ -5,7 +5,7 @@ const path = require("path");
 const { execFileSync } = require("child_process");
 const { SignedXml } = require("xml-crypto");
 const { createApp } = require("../../src/app");
-const Student = require("../../src/models/Student");
+const db = require("../../src/db");
 const { startDb, clearDb, stopDb } = require("./setup");
 const { signIn, schoolId, createSchool } = require("./helpers");
 const { parseOfflineKyc } = require("../../src/services/aadhaarService");
@@ -38,7 +38,7 @@ describe("CSV import", () => {
     expect(dry.status).toBe(200);
     expect(dry.body.data).toMatchObject({ totalRows: 2, validRows: 2, imported: 0, errors: [] });
     expect(dry.body.data.preview[0]).toMatchObject({ row: 2, name: "Asha Iyer", school: "TS", className: "5", section: "A", dateOfBirth: "2016-03-14" });
-    expect(await Student.countDocuments()).toBe(0);
+    expect((await db("students").count({ n: "*" }))[0].n).toBe(0);
     const go = await upload(admin, csv, false);
     expect(go.status).toBe(201);
     expect(go.body.data.imported).toBe(2);
@@ -65,7 +65,7 @@ describe("CSV import", () => {
     expect(by(4)).toEqual(expect.arrayContaining(["dateOfBirth", "gender", "className", "address"]));
     expect(res.body.data.errors.find((e) => e.row === 5).message).toBe("Roll 1 belongs to TS-2026-00001");
     expect(res.body.data.errors.find((e) => e.row === 7).message).toBe("Same student as row 6");
-    expect(await Student.countDocuments()).toBe(1);
+    expect((await db("students").count({ n: "*" }))[0].n).toBe(1);
   });
 
   test("file-level problems, template and permissions", async () => {
@@ -151,7 +151,7 @@ describe("cross-school sharing", () => {
     const r2 = await ts.post("/api/shares").send({ admissionNumber: "OTH-2026-00001", scopes: ["personal"], reason: "Second, approved one", days: 1 });
     await oth.post(`/api/shares/${r2.body.data.id}/decision`).send({ approve: true });
     expect((await ts.get(`/api/students/${otherStudent.id}`)).body.data.address).toBe("9 Secret Lane");
-    await require("../../src/models/AccessShare").updateOne({ _id: r2.body.data.id }, { expiresAt: new Date(Date.now() - 1000) });
+    await db("accessShares").where({ id: r2.body.data.id }).update({ expiresAt: new Date(Date.now() - 1000) });
     expect((await ts.get(`/api/students/${otherStudent.id}`)).status).toBe(404);
     expect((await ts.get("/api/shares")).body.data.find((s) => s.id === r2.body.data.id).expired).toBe(true);
 

@@ -1,45 +1,35 @@
 // Class attendance register: everyone in one school/class/section for a day.
-const mongoose = require("mongoose");
-const Student = require("../models/Student");
-const { studentPublic } = require("../models/Student");
-const Attendance = require("../models/Attendance");
-const School = require("../models/School");
+const db = require("../db");
+const { studentPublic } = require("../domain");
 const ApiError = require("../utils/ApiError");
-const { toPublic } = require("../utils/serialize");
 
 const toDay = (s) => new Date(`${s}T00:00:00.000Z`);
 
-function rosterFilter({ school, className, section }) {
-  const filter = { school, className, deletedAt: null, status: "active" };
-  if (section) filter.section = section.toUpperCase();
-  return filter;
-}
+const roster = ({ school, className, section }) =>
+  db("students").where({ schoolId: school, className, status: "active" }).whereNull("deletedAt").modify((q) => { if (section) q.where({ section: section.toUpperCase() }); });
 
 async function getRegister(q) {
-  const school = await School.findById(q.school).select("name code").lean();
+  const school = await db("schools").where({ id: q.school }).first("id", "name", "code");
   if (!school) throw ApiError.notFound("School not found");
-  const students = await Student.find(rosterFilter(q))
-    .select("admissionNumber firstName middleName lastName rollNumber section className photo school")
-    .sort({ rollNumber: 1, lastName: 1, firstName: 1 })
-    .lean();
-  const marks = await Attendance.find({ student: { $in: students.map((s) => s._id) }, date: toDay(q.date) })
-    .select("student status note")
-    .lean();
-  const byStudent = new Map(marks.map((m) => [String(m.student), m]));
+  const students = await roster(q)
+    .select("id", "admissionNumber", "firstName", "middleName", "lastName", "rollNumber", "section", "className", "photoId", "photoUpdatedAt", "schoolId")
+    .orderByRaw("roll_number nulls last, last_name, first_name, id");
+  const marks = students.length ? await db("attendance").whereIn("studentId", students.map((s) => s.id)).where({ date: toDay(q.date) }).select("studentId", "status", "note") : [];
+  const byStudent = new Map(marks.map((m) => [m.studentId, m]));
   // Tell the teacher when the day is a weekly off or a listed holiday.
   const { getSettings, isSchoolDay, holidayName } = require("./schoolSettings");
-  const settings = await getSettings(school._id);
+  const settings = await getSettings(school.id);
   const offDay = isSchoolDay(settings, toDay(q.date)) ? null : holidayName(settings, toDay(q.date)) || "Weekly off";
   return {
     offDay,
-    school: { id: String(school._id), name: school.name, code: school.code },
+    school: { id: school.id, name: school.name, code: school.code },
     className: q.className,
     section: q.section ? q.section.toUpperCase() : null,
     date: q.date,
     marked: marks.length,
     students: students.map((s) => {
-      const m = byStudent.get(String(s._id));
-      return { ...studentPublic(toPublic(s)), attendance: m ? { status: m.status, note: m.note } : null };
+      const m = byStudent.get(s.id);
+      return { ...studentPublic(s), attendance: m ? { status: m.status, note: m.note || undefined } : null };
     }),
   };
 }
@@ -49,25 +39,18 @@ async function getRegister(q) {
 async function saveRegister({ school, className, section, date, entries }) {
   const ids = entries.map((e) => e.student);
   if (new Set(ids).size !== ids.length) throw ApiError.badRequest("Each student can appear only once");
-  const allowed = await Student.find({ ...rosterFilter({ school, className, section }), _id: { $in: ids } })
-    .select("_id")
-    .lean();
+  const allowed = ids.length ? await roster({ school, className, section }).whereIn("id", ids).select("id") : [];
   if (allowed.length !== ids.length) {
     throw ApiError.badRequest("Some students are not in this class or are no longer active. Reload the register.");
   }
   const day = toDay(date);
-  const schoolId = new mongoose.Types.ObjectId(school);
-  const before = new Map((await Attendance.find({ student: { $in: ids }, date: day }).select("student status").lean()).map((a) => [String(a.student), a.status]));
-  const ops = entries.map((e) => ({
-    updateOne: {
-      filter: { student: new mongoose.Types.ObjectId(e.student), date: day },
-      update: e.note
-        ? { $set: { status: e.status, note: e.note, school: schoolId } }
-        : { $set: { status: e.status, school: schoolId }, $unset: { note: 1 } },
-      upsert: true,
-    },
-  }));
-  await Attendance.bulkWrite(ops, { ordered: false });
+  const before = new Map((await db("attendance").whereIn("studentId", ids).where({ date: day }).select("studentId", "status")).map((a) => [a.studentId, a.status]));
+  if (entries.length) {
+    await db("attendance")
+      .insert(entries.map((e) => ({ studentId: e.student, schoolId: school, date: day, status: e.status, note: e.note || null })))
+      .onConflict(["studentId", "date"])
+      .merge(["status", "note", "schoolId", "updatedAt"]);
+  }
   const newlyAbsent = entries.filter((e) => e.status === "absent" && before.get(e.student) !== "absent").map((e) => e.student);
   if (newlyAbsent.length) await require("./recordsService").notifyAbsent(newlyAbsent, date);
   const counts = {};

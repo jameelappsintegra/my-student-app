@@ -1,8 +1,5 @@
-const mongoose = require("mongoose");
-const Admission = require("../models/Admission");
-const Student = require("../models/Student");
-const Counter = require("../models/Counter");
-const { buildDedupeKey } = require("../models/common");
+const db = require("../db");
+const { buildDedupeKey, personRow, Counter, PERSONAL_FIELDS } = require("../domain");
 const ApiError = require("../utils/ApiError");
 const { buildPagination, parseSort, searchFilter } = require("../utils/query");
 const { toPublic } = require("../utils/serialize");
@@ -13,27 +10,32 @@ const { requireActiveSchool } = require("./schoolService");
 const pad = (n) => String(n).padStart(5, "0");
 const startYear = (academicYear) => academicYear.slice(0, 4);
 
-async function createAdmission(input) {
-  const { saveAsDraft, ...fields } = input;
-  const dedupeKey = buildDedupeKey(fields);
-  await requireActiveSchool(fields.school);
+// Application row → API shape (school as { id, name, code } when known).
+function admissionPublic(row, school) {
+  const out = toPublic(row);
+  delete out.schoolName;
+  delete out.schoolCode;
+  const sc = school || (row.schoolName !== undefined ? { id: row.schoolId, name: row.schoolName, code: row.schoolCode } : null);
+  if (sc) out.school = { id: sc.id, name: sc.name, code: sc.code };
+  if (out.statusHistory) out.statusHistory = out.statusHistory.map((h) => ({ ...h, at: h.at }));
+  return out;
+}
 
-  const existingStudent = await Student.findOne({ dedupeKey, deletedAt: null })
-    .select("admissionNumber")
-    .lean();
+const withSchool = (trx = db) => trx("admissions as a").leftJoin("schools as sc", "sc.id", "a.schoolId");
+
+async function createAdmission(input) {
+  const { saveAsDraft, school, ...fields } = input;
+  const dedupeKey = buildDedupeKey(fields);
+  await requireActiveSchool(school);
+
+  const existingStudent = await db("students").where({ dedupeKey }).whereNull("deletedAt").first("admissionNumber");
   if (existingStudent) {
     throw ApiError.conflict(
       `This child is already enrolled (admission number ${existingStudent.admissionNumber}).`
     );
   }
 
-  const openApplication = await Admission.findOne({
-    dedupeKey,
-    academicYear: fields.academicYear,
-    isActiveApplication: true,
-  })
-    .select("applicationNumber")
-    .lean();
+  const openApplication = await db("admissions").where({ dedupeKey, academicYear: fields.academicYear, isActiveApplication: true }).first("applicationNumber");
   if (openApplication) {
     throw ApiError.conflict(
       `An application for this child is already open (${openApplication.applicationNumber}).`
@@ -45,15 +47,20 @@ async function createAdmission(input) {
   const status = saveAsDraft ? "draft" : "submitted";
 
   try {
-    return await Admission.create({
-      ...fields,
-      applicationNumber: `APP-${year}-${pad(seq)}`,
-      status,
-      statusHistory: [{ status }],
-    });
+    const [row] = await db("admissions")
+      .insert({
+        ...personRow(fields),
+        schoolId: String(school),
+        dedupeKey,
+        applicationNumber: `APP-${year}-${pad(seq)}`,
+        status,
+        statusHistory: JSON.stringify([{ status, at: new Date() }]),
+      })
+      .returning("id");
+    return getAdmission(row.id);
   } catch (err) {
     // Lost a race with a concurrent identical submission.
-    if (err.code === 11000) {
+    if (err.code === "23505") {
       throw ApiError.conflict(
         "An application for this child is already open for this academic year."
       );
@@ -62,45 +69,35 @@ async function createAdmission(input) {
   }
 }
 
-// `scope` limits the result to the schools the caller may see.
-async function listAdmissions(q, scope = {}) {
-  const filter = { ...scope };
-  if (q.school && !scope.school && !scope._id) filter.school = q.school;
-  if (q.status) filter.status = q.status;
-  if (q.classApplied) filter.classApplied = q.classApplied;
-  if (q.academicYear) filter.academicYear = q.academicYear;
-  if (q.search) Object.assign(filter, searchFilter(q.search));
-
-  const [items, total] = await Promise.all([
-    Admission.find(filter)
-      .select(
-        "applicationNumber school firstName middleName lastName dateOfBirth gender classApplied academicYear status createdAt student"
-      )
-      .populate("school", "name code")
-      .sort(parseSort(q.sort))
-      .skip((q.page - 1) * q.limit)
-      .limit(q.limit)
-      .lean(),
-    Admission.countDocuments(filter),
+// `scope` (a where-callback) limits the result to the schools the caller may see.
+async function listAdmissions(q, scope) {
+  const filter = (b) => {
+    if (scope) b.where((w) => scope(w));
+    if (q.school) b.where("a.schoolId", q.school);
+    if (q.status) b.where("a.status", q.status);
+    if (q.classApplied) b.where("a.classApplied", q.classApplied);
+    if (q.academicYear) b.where("a.academicYear", q.academicYear);
+    if (q.search) b.where(searchFilter(q.search, "application_number", "a"));
+  };
+  const cols = ["a.id", "a.applicationNumber", "a.schoolId", "a.firstName", "a.middleName", "a.lastName", "a.dateOfBirth", "a.gender", "a.classApplied", "a.academicYear", "a.status", "a.createdAt", "a.studentId"];
+  const [rows, [{ n: total }]] = await Promise.all([
+    withSchool().where(filter).select(...cols, "sc.name as schoolName", "sc.code as schoolCode").orderBy(parseSort(q.sort, "a")).offset((q.page - 1) * q.limit).limit(q.limit),
+    db("admissions as a").where(filter).count({ n: "*" }),
   ]);
   return {
-    items: items.map((a) => ({ ...toPublic(a), school: schoolRef(a.school) })),
+    items: rows.map((r) => admissionPublic(r)),
     pagination: buildPagination(q.page, q.limit, total),
   };
 }
 
-function schoolRef(s) {
-  return s && s.name ? { id: String(s._id), name: s.name, code: s.code } : s;
-}
-
-async function getAdmission(id) {
-  const admission = await Admission.findById(id).populate("school", "name code");
-  if (!admission) throw ApiError.notFound("Admission not found");
-  return admission;
+async function getAdmission(id, trx = db) {
+  const row = await withSchool(trx).where("a.id", id).first("a.*", "sc.name as schoolName", "sc.code as schoolCode");
+  if (!row) throw ApiError.notFound("Admission not found");
+  return admissionPublic(row);
 }
 
 async function updateStatus(id, { status, note }) {
-  const admission = await Admission.findById(id);
+  const admission = await db("admissions").where({ id }).first();
   if (!admission) throw ApiError.notFound("Admission not found");
   if (status === "enrolled") {
     throw ApiError.badRequest(
@@ -113,84 +110,64 @@ async function updateStatus(id, { status, note }) {
       `Cannot change status from ${admission.status} to ${status}.`
     );
   }
-  admission.status = status;
-  admission.statusHistory.push({ status, note });
-  if (status === "rejected") admission.isActiveApplication = false;
-  await admission.save();
+  const history = [...(admission.statusHistory || []), { status, ...(note ? { note } : {}), at: new Date() }];
+  await db("admissions").where({ id }).update({
+    status,
+    statusHistory: JSON.stringify(history),
+    ...(status === "rejected" ? { isActiveApplication: false } : {}),
+    updatedAt: db.fn.now(),
+  });
   return getAdmission(id);
 }
 
 // Creates the student and marks the admission enrolled atomically.
-// Requires MongoDB running as a replica set (Atlas always is).
 async function enroll(id, { section, rollNumber, admissionDate }) {
-  const session = await mongoose.startSession();
-  try {
-    let result;
-    await session.withTransaction(async () => {
-      const admission = await Admission.findById(id).session(session);
-      if (!admission) throw ApiError.notFound("Admission not found");
-      if (admission.status !== "approved") {
-        throw ApiError.badRequest(
-          `Only approved applications can be enrolled (current status: ${admission.status}).`
-        );
-      }
-
-      const duplicate = await Student.findOne({
-        dedupeKey: admission.dedupeKey,
-        deletedAt: null,
-      }).session(session);
-      if (duplicate) {
-        throw ApiError.conflict(
-          `This child is already enrolled (admission number ${duplicate.admissionNumber}).`
-        );
-      }
-
-      const school = await requireActiveSchool(admission.school, session);
-      const admissionNumber = await nextAdmissionNumber(school, admission.academicYear, session);
-      const personal = admission.toObject();
-      const [student] = await Student.create(
-        [
-          {
-            admissionNumber,
-            school: admission.school,
-            firstName: personal.firstName,
-            middleName: personal.middleName,
-            lastName: personal.lastName,
-            dateOfBirth: personal.dateOfBirth,
-            gender: personal.gender,
-            bloodGroup: personal.bloodGroup,
-            nationality: personal.nationality,
-            address: personal.address,
-            previousSchool: personal.previousSchool,
-            father: personal.father,
-            mother: personal.mother,
-            guardian: personal.guardian,
-            emergencyContact: personal.emergencyContact,
-            academicYear: personal.academicYear,
-            className: personal.classApplied,
-            section,
-            rollNumber,
-            admissionDate: admissionDate || new Date(),
-            admission: admission._id,
-          },
-        ],
-        { session }
+  const studentId = await db.transaction(async (trx) => {
+    const admission = await trx("admissions").where({ id }).forUpdate().first();
+    if (!admission) throw ApiError.notFound("Admission not found");
+    if (admission.status !== "approved") {
+      throw ApiError.badRequest(
+        `Only approved applications can be enrolled (current status: ${admission.status}).`
       );
+    }
 
-      admission.status = "enrolled";
-      admission.student = student._id;
-      admission.isActiveApplication = false;
-      admission.statusHistory.push({
-        status: "enrolled",
-        note: `Enrolled as ${student.admissionNumber}`,
-      });
-      await admission.save({ session });
-      result = { admission, student };
+    const duplicate = await trx("students").where({ dedupeKey: admission.dedupeKey }).whereNull("deletedAt").first("admissionNumber");
+    if (duplicate) {
+      throw ApiError.conflict(
+        `This child is already enrolled (admission number ${duplicate.admissionNumber}).`
+      );
+    }
+
+    const school = await requireActiveSchool(admission.schoolId, trx);
+    const admissionNumber = await nextAdmissionNumber(school, admission.academicYear, trx);
+    const personal = Object.fromEntries(PERSONAL_FIELDS.map((k) => [k, admission[k] ?? undefined]));
+    const [student] = await trx("students")
+      .insert({
+        ...personRow(personal),
+        admissionNumber,
+        schoolId: admission.schoolId,
+        academicYear: admission.academicYear,
+        className: admission.classApplied,
+        section: section ? String(section).trim().toUpperCase() : null,
+        rollNumber: rollNumber || null,
+        admissionDate: admissionDate || new Date(),
+        admissionId: admission.id,
+        dedupeKey: admission.dedupeKey,
+      })
+      .returning("id");
+
+    const history = [...(admission.statusHistory || []), { status: "enrolled", note: `Enrolled as ${admissionNumber}`, at: new Date() }];
+    await trx("admissions").where({ id }).update({
+      status: "enrolled",
+      studentId: student.id,
+      isActiveApplication: false,
+      statusHistory: JSON.stringify(history),
+      updatedAt: db.fn.now(),
     });
-    return result;
-  } finally {
-    await session.endSession();
-  }
+    return student.id;
+  });
+  const { getStudent } = require("./studentService");
+  return { admission: await getAdmission(id), student: await getStudent(studentId) };
 }
 
 module.exports = {

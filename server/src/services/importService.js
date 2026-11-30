@@ -1,10 +1,8 @@
 // Bulk student import from CSV. Every row is checked first; nothing is saved
 // unless the whole file is valid, and then all rows go in one transaction.
-const mongoose = require("mongoose");
 const { parse } = require("csv-parse/sync");
-const Student = require("../models/Student");
-const School = require("../models/School");
-const { buildDedupeKey } = require("../models/common");
+const db = require("../db");
+const { buildDedupeKey } = require("../domain");
 const { createStudent: schema } = require("../validators/student");
 const { nextAdmissionNumber } = require("./admissionNumbers");
 const { canTeach } = require("../middleware/authorize");
@@ -103,7 +101,7 @@ function parseCsv(buffer) {
 
 async function validateRows(records, user) {
   const codes = [...new Set(records.map((r) => String(r.school_code || "").trim().toUpperCase()).filter(Boolean))];
-  const schools = new Map((await School.find({ code: { $in: codes } }).lean()).map((s) => [s.code, s]));
+  const schools = new Map((codes.length ? await db("schools").whereIn("code", codes) : []).map((s) => [s.code, s]));
   const errors = [];
   const rows = [];
   const seenKeys = new Map();
@@ -116,20 +114,20 @@ async function validateRows(records, user) {
     const school = schools.get(code);
     if (!school) return err("school_code", code ? `No school with code ${code}` : "School code is required");
     if (!school.active) return err("school_code", `${school.name} is not accepting new students`);
-    const parsed = schema.safeParse(toInput(raw, String(school._id)));
+    const parsed = schema.safeParse(toInput(raw, school.id));
     if (!parsed.success) {
       for (const issue of parsed.error.issues) err(issue.path.join(".") || "row", issue.message);
       return undefined;
     }
     const s = parsed.data;
-    if (!canTeach(user, { school: String(school._id), className: s.className, section: s.section })) {
+    if (!canTeach(user, { school: school.id, className: s.className, section: s.section })) {
       return err("class", `You can't import into ${code} class ${s.className}${s.section ? ` ${s.section}` : ""}`);
     }
     const key = buildDedupeKey(s);
     if (seenKeys.has(key)) return err("first_name", `Same student as row ${seenKeys.get(key)}`);
     seenKeys.set(key, rowNo);
     if (s.rollNumber) {
-      const rk = `${school._id}|${s.academicYear}|${s.className}|${s.section || ""}|${s.rollNumber}`;
+      const rk = `${school.id}|${s.academicYear}|${s.className}|${s.section || ""}|${s.rollNumber}`;
       if (seenRolls.has(rk)) return err("roll_number", `Roll ${s.rollNumber} is also used in row ${seenRolls.get(rk)}`);
       seenRolls.set(rk, rowNo);
     }
@@ -139,19 +137,22 @@ async function validateRows(records, user) {
 
   // Against the database: existing students and roll numbers.
   if (rows.length) {
-    const existing = await Student.find({ dedupeKey: { $in: rows.map((r) => r.key) }, deletedAt: null }).select("dedupeKey admissionNumber").lean();
+    const existing = await db("students").whereIn("dedupeKey", rows.map((r) => r.key)).whereNull("deletedAt").select("dedupeKey", "admissionNumber");
     const byKey = new Map(existing.map((e) => [e.dedupeKey, e.admissionNumber]));
     const withRoll = rows.filter((r) => r.data.rollNumber);
     const taken = withRoll.length
-      ? await Student.find({ $or: withRoll.map((r) => ({ school: r.school._id, academicYear: r.data.academicYear, className: r.data.className, section: r.data.section || undefined, rollNumber: r.data.rollNumber })), deletedAt: null })
-          .select("school academicYear className section rollNumber admissionNumber")
-          .lean()
+      ? await db("students").whereNull("deletedAt").where((w) => {
+          for (const r of withRoll) {
+            w.orWhere((x) => x.where({ schoolId: r.school.id, academicYear: r.data.academicYear, className: r.data.className, rollNumber: r.data.rollNumber })
+              .whereRaw("coalesce(section, '') = ?", [r.data.section || ""]));
+          }
+        }).select("schoolId", "academicYear", "className", "section", "rollNumber", "admissionNumber")
       : [];
-    const rollKey = (x) => `${x.school._id || x.school}|${x.academicYear}|${x.className}|${x.section || ""}|${x.rollNumber}`;
+    const rollKey = (x) => `${x.schoolId}|${x.academicYear}|${x.className}|${x.section || ""}|${x.rollNumber}`;
     const takenSet = new Map(taken.map((t) => [rollKey(t), t.admissionNumber]));
     for (const r of rows) {
       if (byKey.has(r.key)) errors.push({ row: r.rowNo, field: "first_name", message: `Already enrolled as ${byKey.get(r.key)}` });
-      const rk = r.data.rollNumber && rollKey({ ...r.data, school: r.school._id });
+      const rk = r.data.rollNumber && rollKey({ ...r.data, schoolId: r.school.id });
       if (rk && takenSet.has(rk)) errors.push({ row: r.rowNo, field: "roll_number", message: `Roll ${r.data.rollNumber} belongs to ${takenSet.get(rk)}` });
     }
   }
@@ -171,21 +172,19 @@ async function importStudents(buffer, user, { dryRun }) {
   summary.validRows = records.length - new Set(errors.map((e) => e.row)).size;
   if (dryRun || errors.length) return { ...summary, imported: 0 };
 
-  const session = await mongoose.startSession();
-  try {
-    let created = [];
-    await session.withTransaction(async () => {
-      const docs = [];
-      for (const r of rows) {
-        const admissionNumber = await nextAdmissionNumber(r.school, r.data.academicYear, session);
-        docs.push({ ...r.data, admissionNumber, admissionDate: r.data.admissionDate || new Date() });
-      }
-      created = await Student.create(docs, { session, ordered: true });
-    });
-    return { ...summary, imported: created.length, admissionNumbers: [created[0].admissionNumber, created[created.length - 1].admissionNumber] };
-  } finally {
-    await session.endSession();
-  }
+  const { toColumns } = require("./studentService");
+  const created = await db.transaction(async (trx) => {
+    const docs = [];
+    for (const r of rows) {
+      const admissionNumber = await nextAdmissionNumber(r.school, r.data.academicYear, trx);
+      docs.push({ ...toColumns(r.data), admissionNumber, admissionDate: r.data.admissionDate || new Date(), dedupeKey: r.key });
+    }
+    // In chunks, keeping row order.
+    const out = [];
+    for (let i = 0; i < docs.length; i += 200) out.push(...(await trx("students").insert(docs.slice(i, i + 200)).returning("admissionNumber")));
+    return out;
+  });
+  return { ...summary, imported: created.length, admissionNumbers: [created[0].admissionNumber, created[created.length - 1].admissionNumber] };
 }
 
 function template() {

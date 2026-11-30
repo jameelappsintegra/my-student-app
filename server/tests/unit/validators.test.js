@@ -2,7 +2,7 @@ const v = require("../../src/validators/admission");
 const s = require("../../src/validators/student");
 
 const base = () => ({
-  school: "64b7f0f0f0f0f0f0f0f0f0f0",
+  school: "6b7f0f0f-0f0f-4f0f-8f0f-0f0f0f0f0f0f",
   firstName: "Aisha",
   lastName: "Rahman",
   dateOfBirth: "2018-03-14",
@@ -130,7 +130,7 @@ describe("list validators", () => {
 
 test("impossible calendar dates are rejected instead of rolling over", () => {
   const { createAdmission } = require("../../src/validators/admission");
-  const base = { school: "64b7f0f0f0f0f0f0f0f0f0f0", firstName: "A", lastName: "B", gender: "male", address: "x", classApplied: "2", academicYear: "2026-2027", father: { name: "F", phone: "9876543210" } };
+  const base = { school: "6b7f0f0f-0f0f-4f0f-8f0f-0f0f0f0f0f0f", firstName: "A", lastName: "B", gender: "male", address: "x", classApplied: "2", academicYear: "2026-2027", father: { name: "F", phone: "9876543210" } };
   expect(createAdmission.safeParse({ ...base, dateOfBirth: "2016-02-31" }).success).toBe(false);
   expect(createAdmission.safeParse({ ...base, dateOfBirth: "2016-02-29" }).success).toBe(true);
   expect(createAdmission.safeParse({ ...base, dateOfBirth: "2015-02-29" }).success).toBe(false);

@@ -7,36 +7,14 @@
 // All people, phone numbers and addresses are fictional; emails use the
 // reserved example.com domain. Never run against a live school database:
 // production is refused unless --force is given.
-const mongoose = require("mongoose");
 const sharp = require("sharp");
-const { getMongoUri, isProduction } = require("../src/config/env");
-const { connectDatabase, disconnectDatabase } = require("../src/config/db");
-const School = require("../src/models/School");
-const Student = require("../src/models/Student");
-const Admission = require("../src/models/Admission");
-const Counter = require("../src/models/Counter");
-const Attendance = require("../src/models/Attendance");
-const ExamResult = require("../src/models/ExamResult");
-const FeeInvoice = require("../src/models/FeeInvoice");
+const { getDatabaseUrl, isProduction } = require("../src/config/env");
+const { connectDatabase, disconnectDatabase, getDb } = require("../src/config/db");
 const records = require("../src/services/recordsService");
-const ExamResultModel = require("../src/models/ExamResult");
-const Announcement = require("../src/models/Announcement");
-const Homework = require("../src/models/Homework");
-const TimetableEntry = require("../src/models/TimetableEntry");
-const LeaveRequest = require("../src/models/LeaveRequest");
-const Notification = require("../src/models/Notification");
-const User = require("../src/models/User");
-const Session = require("../src/models/Session");
-const AccessShare = require("../src/models/AccessShare");
-const HomeworkSubmission = require("../src/models/HomeworkSubmission");
-const TransportRoute = require("../src/models/TransportRoute");
-const Book = require("../src/models/Book");
-const BookIssue = require("../src/models/BookIssue");
-const Certificate = require("../src/models/Certificate");
-const BookReservation = require("../src/models/BookReservation");
+const { Counter } = require("../src/domain");
+const userRepo = require("../src/repos/users");
 const { hashPassword } = require("../src/services/authService");
 const { setUserPhoto } = require("../src/services/userPhotoService");
-const { BUCKET } = require("../src/services/photoService");
 const students = require("../src/services/studentService");
 const admissions = require("../src/services/admissionService");
 const schools = require("../src/services/schoolService");
@@ -133,9 +111,9 @@ async function addRecords(studentId, schoolId, className) {
       else if (r > reliability) status = "late";
       else if (r > reliability - 0.02) status = "half_day";
     }
-    return { student: studentId, school: schoolId, date, status, ...(status === "leave" ? { note: "Leave letter from parent" } : {}) };
+    return { studentId, schoolId, date, status, note: status === "leave" ? "Leave letter from parent" : null };
   });
-  await Attendance.insertMany(docs);
+  await getDb()("attendance").insert(docs);
 
   // Exam results: Term 1 for everyone, mid-term for most.
   const ability = 0.45 + rand() * 0.5;
@@ -224,76 +202,63 @@ function family(lastName, city) {
   };
 }
 
+// Removes all school data and the demo accounts (other accounts, such as
+// the super admin, are kept).
 async function reset() {
-  const db = mongoose.connection.db;
-  await Promise.all([
-    School.deleteMany({}),
-    Student.deleteMany({}),
-    Admission.deleteMany({}),
-    Counter.deleteMany({}),
-    Attendance.deleteMany({}),
-    ExamResult.deleteMany({}),
-    FeeInvoice.deleteMany({}),
-    AccessShare.deleteMany({}),
-    Announcement.deleteMany({}),
-    Homework.deleteMany({}),
-    TimetableEntry.deleteMany({}),
-    LeaveRequest.deleteMany({}),
-    Notification.deleteMany({}),
-    HomeworkSubmission.deleteMany({}),
-    TransportRoute.deleteMany({}),
-    Book.deleteMany({}),
-    BookIssue.deleteMany({}),
-    Certificate.deleteMany({}),
-    BookReservation.deleteMany({}),
-    // Demo accounts only; real admins are kept.
-    User.deleteMany({ username: { $in: DEMO_USERS.map((u) => u.username) } }),
-    db.collection("userPhotos.files").deleteMany({ "metadata.demo": true }),
-    db.collection(`${BUCKET}.files`).deleteMany({}),
-    db.collection(`${BUCKET}.chunks`).deleteMany({}),
-  ]);
+  const db = getDb();
+  await db.transaction(async (trx) => {
+    const demo = trx("users").whereIn("username", DEMO_USERS.map((u) => u.username));
+    await trx("photos").whereIn("id", demo.clone().whereNotNull("photoId").select("photoId")).del();
+    await demo.clone().del();
+    await trx.raw(`truncate schools, students, admissions, counters, attendance, exam_results, fee_invoices, fee_payments,
+      access_shares, announcements, homework, homework_submissions, timetable_entries, leave_requests, notifications,
+      transport_routes, books, book_issues, book_reservations, certificates, user_assignments, user_schools, user_children cascade`);
+    await trx("photos").where({ kind: "student" }).del();
+  });
 }
 
 // School settings, homework submissions, buses, library and certificates.
 async function seedCampus({ users, gvps, smms, day }) {
+  const db = getDb();
   const ay = (m, d) => new Date(Date.UTC(m >= 4 ? startYear : startYear + 1, m - 1, d));
-  await School.updateOne({ _id: gvps._id }, { $set: { settings: {
+  await db("schools").where({ id: gvps.id }).update({ settings: JSON.stringify({
     terms: [{ name: "Term 1", start: ay(4, 1), end: ay(9, 30) }, { name: "Term 2", start: ay(10, 1), end: ay(3, 31) }],
     holidays: [
       { date: ay(8, 15), name: "Independence Day" }, { date: ay(10, 2), name: "Gandhi Jayanti" }, { date: ay(12, 25), name: "Christmas" },
       { date: ay(1, 14), name: "Pongal" }, { date: ay(1, 26), name: "Republic Day" }, { date: day(12), name: "School foundation day" },
     ],
     library: { finePerDay: 2, loanDays: 14, maxBooks: 3 },
-  } } });
+  }) });
   // St. Mary's: a different grading scale, pass mark and a five-day week.
-  await School.updateOne({ _id: smms._id }, { $set: { settings: {
+  await db("schools").where({ id: smms.id }).update({ settings: JSON.stringify({
     weeklyOffs: [0, 6], passPercentage: 35,
     gradingScale: [{ min: 90, grade: "A+", remark: "Outstanding" }, { min: 75, grade: "A", remark: "Very good" }, { min: 60, grade: "B", remark: "Good" }, { min: 45, grade: "C", remark: "Fair" }, { min: 35, grade: "D", remark: "Pass" }, { min: 0, grade: "F", remark: "Fail" }],
     holidays: [{ date: ay(12, 25), name: "Christmas" }, { date: ay(1, 1), name: "New Year" }],
     library: { finePerDay: 5, loanDays: 7, maxBooks: 2 },
     homework: { allowLate: false },
-  } } });
+  }) });
 
   // student.gvps handed in the overdue Science homework; the teacher marked it.
   const student = users.get("student.gvps");
-  const sci = await Homework.findOne({ school: gvps._id, title: /renewable/ }).lean();
-  await HomeworkSubmission.create({ homework: sci._id, student: student.student, school: gvps._id, text: "Solar, wind, hydro, biomass and geothermal energy.", submittedBy: student._id, submittedAt: day(-2), status: "graded", marks: 5, feedback: "All correct. Well done!", gradedBy: users.get("teacher.gvps")._id, gradedAt: day(-1) });
+  const sci = await db("homework").where({ schoolId: gvps.id }).where("title", "like", "%renewable%").first();
+  await db("homeworkSubmissions").insert({ homeworkId: sci.id, studentId: student.student, schoolId: gvps.id, text: "Solar, wind, hydro, biomass and geothermal energy.", submittedById: student.id, submittedAt: day(-2), status: "graded", marks: 5, feedback: "All correct. Well done!", gradedById: users.get("teacher.gvps").id, gradedAt: day(-1) });
 
   // Buses.
-  const routes = await TransportRoute.create([
-    { school: gvps._id, name: "Route 1 – Beach Road", vehicleNumber: "TN-31-AB-1201", driverName: "Murugan S", driverPhone: "9443012345", attendantName: "Selvi R", attendantPhone: "9443067890", capacity: 30,
+  const routeDefs = [
+    { school: gvps.id, name: "Route 1 – Beach Road", vehicleNumber: "TN-31-AB-1201", driverName: "Murugan S", driverPhone: "9443012345", attendantName: "Selvi R", attendantPhone: "9443067890", capacity: 30,
       stops: [{ name: "Harbour Lane", pickupTime: "07:20", dropTime: "16:10", fee: 3500 }, { name: "Market Street", pickupTime: "07:35", dropTime: "15:55", fee: 3000 }, { name: "Temple Road", pickupTime: "07:45", dropTime: "15:45", fee: 2500 }] },
-    { school: gvps._id, name: "Route 2 – Station Road", vehicleNumber: "TN-31-AB-1202", driverName: "Joseph A", driverPhone: "9443023456", capacity: 25,
+    { school: gvps.id, name: "Route 2 – Station Road", vehicleNumber: "TN-31-AB-1202", driverName: "Joseph A", driverPhone: "9443023456", capacity: 25,
       stops: [{ name: "Railway Station", pickupTime: "07:15", dropTime: "16:15", fee: 3500 }, { name: "Gandhi Nagar", pickupTime: "07:30", dropTime: "16:00", fee: 3000 }] },
-    { school: smms._id, name: "Chidambaram Town", vehicleNumber: "TN-31-CD-0420", driverName: "Ramesh K", driverPhone: "9443034567", capacity: 20,
+    { school: smms.id, name: "Chidambaram Town", vehicleNumber: "TN-31-CD-0420", driverName: "Ramesh K", driverPhone: "9443034567", capacity: 20,
       stops: [{ name: "East Car Street", pickupTime: "07:40", dropTime: "15:40", fee: 2800 }, { name: "Bus Stand", pickupTime: "07:55", dropTime: "15:25", fee: 2400 }] },
-  ]);
+  ];
+  const routes = await db("transportRoutes").insert(routeDefs.map(({ school, stops, ...x }) => ({ ...x, schoolId: school, stops: JSON.stringify(stops) }))).returning("*");
   for (const r of routes) {
-    const kids = await Student.find({ school: r.school, deletedAt: null, status: "active" }).sort({ admissionNumber: r.name.includes("2") ? -1 : 1 }).limit(r.school.equals(gvps._id) ? 5 : 4).lean();
+    const kids = await db("students").where({ schoolId: r.schoolId, status: "active" }).whereNull("deletedAt").orderBy("admissionNumber", r.name.includes("2") ? "desc" : "asc").limit(r.schoolId === gvps.id ? 5 : 4);
     for (const [i, k] of kids.entries()) {
-      if (k.transportRoute) continue;
+      if (k.transportRouteId) continue;
       const stop = r.stops[i % r.stops.length];
-      await Student.updateOne({ _id: k._id }, { $set: { transportRoute: r._id, transportStop: stop.name, transport: "school_bus", busRoute: r.name } });
+      await db("students").where({ id: k.id }).update({ transportRouteId: r.id, transportStop: stop.name, transport: "school_bus", busRoute: r.name });
     }
   }
 
@@ -306,8 +271,8 @@ async function seedCampus({ users, gvps, smms, day }) {
     ["Charlotte's Web", "E. B. White", "Fiction"], ["NCERT Science Class 7", "NCERT", "Textbook"], ["Oxford Student Atlas", "Oxford", "Reference"],
   ];
   for (const sc of [gvps, smms]) {
-    const books = await Book.insertMany(titles.map(([title, author, category, isbn], i) => ({ school: sc._id, title, author, category, ...(isbn ? { isbn } : {}), shelf: `${String.fromCharCode(65 + (i % 4))}-${1 + (i % 3)}`, copies: 1 + (i % 3) })));
-    const kids = await Student.find({ school: sc._id, deletedAt: null, status: "active" }).sort({ rollNumber: 1, admissionNumber: 1 }).limit(4).lean();
+    const books = await db("books").insert(titles.map(([title, author, category, isbn], i) => ({ schoolId: sc.id, title, author, category, isbn: isbn || null, shelf: `${String.fromCharCode(65 + (i % 4))}-${1 + (i % 3)}`, copies: 1 + (i % 3) }))).returning("*");
+    const kids = await db("students").where({ schoolId: sc.id, status: "active" }).whereNull("deletedAt").orderByRaw("roll_number nulls last, admission_number").limit(4);
     const loans = [
       { book: books[0], kid: kids[0], issued: -5, due: 9 },
       { book: books[1], kid: kids[1], issued: -20, due: -6 }, // overdue
@@ -315,27 +280,27 @@ async function seedCampus({ users, gvps, smms, day }) {
       { book: books[3], kid: kids[3], issued: -12, due: 2 },
     ].filter((l) => l.kid);
     for (const l of loans) {
-      await BookIssue.create({ school: sc._id, book: l.book._id, student: l.kid._id, issuedAt: day(l.issued), dueAt: day(l.due), ...(l.returned ? { returnedAt: day(l.returned), fine: l.fine, fineStatus: l.fineStatus } : {}) });
-      if (!l.returned) await Book.updateOne({ _id: l.book._id }, { $inc: { issued: 1 } });
+      await db("bookIssues").insert({ schoolId: sc.id, bookId: l.book.id, studentId: l.kid.id, issuedAt: day(l.issued), dueAt: day(l.due), ...(l.returned ? { returnedAt: day(l.returned), fine: l.fine, fineStatus: l.fineStatus } : {}) });
+      if (!l.returned) await db("books").where({ id: l.book.id }).increment("issued", 1);
     }
   }
 
   // The demo student is waiting for a book that's out (GVPS).
   const me = users.get("student.gvps");
-  const full = await Book.findOne({ school: gvps._id, $expr: { $gte: ["$issued", "$copies"] } }).lean();
-  const holder = full && (await BookIssue.findOne({ book: full._id, returnedAt: null }).lean());
-  if (full && String(holder?.student) !== String(me.student)) {
-    await BookReservation.create({ school: gvps._id, book: full._id, student: me.student, requestedBy: me._id });
+  const full = await db("books").where({ schoolId: gvps.id }).whereRaw("issued >= copies").orderBy("title").first();
+  const holder = full && (await db("bookIssues").where({ bookId: full.id }).whereNull("returnedAt").first());
+  if (full && String(holder?.studentId) !== String(me.student)) {
+    await db("bookReservations").insert({ schoolId: gvps.id, bookId: full.id, studentId: me.student, requestedById: me.id });
   }
 
   // A bonafide certificate for the demo student.
-  const k = await Student.findById(student.student).lean();
+  const k = await db("students").where({ id: student.student }).first();
   const seq = await Counter.next(`cert:GVPS:BC:${now.getUTCFullYear()}`);
-  await Certificate.create({
-    school: gvps._id, student: k._id, type: "bonafide", serialNumber: `GVPS/BC/${now.getUTCFullYear()}/${String(seq).padStart(4, "0")}`,
+  await db("certificates").insert({
+    schoolId: gvps.id, studentId: k.id, type: "bonafide", serialNumber: `GVPS/BC/${now.getUTCFullYear()}/${String(seq).padStart(4, "0")}`,
     verificationCode: require("crypto").randomBytes(8).toString("hex").slice(0, 12).toUpperCase(),
-    issuedAt: day(-3), issuedBy: users.get("principal.gvps")._id, purpose: "opening a student bank account",
-    snapshot: { name: [k.firstName, k.middleName, k.lastName].filter(Boolean).join(" "), admissionNumber: k.admissionNumber, dateOfBirth: k.dateOfBirth, gender: k.gender, nationality: k.nationality, father: k.father?.name, mother: k.mother?.name, className: k.className, section: k.section, rollNumber: k.rollNumber, academicYear: k.academicYear, admissionDate: k.admissionDate, address: k.address },
+    issuedAt: day(-3), issuedById: users.get("principal.gvps").id, purpose: "opening a student bank account",
+    snapshot: JSON.stringify({ name: [k.firstName, k.middleName, k.lastName].filter(Boolean).join(" "), admissionNumber: k.admissionNumber, dateOfBirth: k.dateOfBirth, gender: k.gender, nationality: k.nationality || undefined, father: k.father?.name, mother: k.mother?.name, className: k.className, section: k.section || undefined, rollNumber: k.rollNumber || undefined, academicYear: k.academicYear, admissionDate: k.admissionDate, address: k.address }),
   });
 }
 
@@ -343,18 +308,18 @@ async function seedCampus({ users, gvps, smms, day }) {
   if (isProduction && !args.has("--force")) {
     throw new Error("Refusing to seed sample data with NODE_ENV=production (pass --force if this really is a demo database).");
   }
-  await connectDatabase(getMongoUri());
-  await Promise.all(Object.values(mongoose.models).map((m) => m.syncIndexes()));
+  await connectDatabase(getDatabaseUrl()); // applies migrations
+  const db = getDb();
 
   if (args.has("--reset")) await reset();
-  else if (await School.exists({})) {
+  else if (await db("schools").first("id")) {
     // --if-incomplete (used on container start): finish a sample load that
     // was interrupted, e.g. when the host restarted mid-way. Only when every
     // school is a sample school and the demo accounts (created last) are
     // missing; a database with any other school is never touched.
-    const codes = (await School.find().select("code").lean()).map((x) => x.code);
+    const codes = (await db("schools").select("code")).map((x) => x.code);
     const onlySamples = codes.every((c) => SCHOOLS.some((x) => x.code === c));
-    const finished = await User.exists({ username: DEMO_USERS[DEMO_USERS.length - 1].username });
+    const finished = await db("users").where({ username: DEMO_USERS[DEMO_USERS.length - 1].username }).first("id");
     if (args.has("--if-incomplete") && onlySamples && !finished && process.env.SEED_USER_PASSWORD) {
       console.log("An earlier sample-data load didn't finish; loading it again.");
       await reset();
@@ -450,62 +415,67 @@ async function seedCampus({ users, gvps, smms, day }) {
   }
   // Term 1 results are published; Mid-term stays as a draft so publishing
   // can be tried.
-  await ExamResultModel.updateMany({ exam: "Term 1" }, { $set: { status: "published", publishedAt: new Date() } });
+  await db("examResults").where({ exam: "Term 1" }).update({ status: "published", publishedAt: new Date() });
   console.log(`Seeded ${SCHOOLS.length} schools, ${studentCount} students and ${admissionCount} admissions for ${YEAR}.`);
 
   const password = process.env.SEED_USER_PASSWORD;
   if (!password) {
     console.log("No SEED_USER_PASSWORD set, so no demo accounts were created.");
   } else {
-    const schoolsByCode = new Map((await School.find().lean()).map((x) => [x.code, x]));
+    const schoolsByCode = new Map((await db("schools")).map((x) => [x.code, { ...x, _id: x.id }]));
     const passwordHash = await hashPassword(password);
     for (const u of DEMO_USERS) {
       const sc = schoolsByCode.get(u.school);
-      const doc = { username: u.username, name: u.name, role: u.role, passwordHash, grants: u.grants };
-      if (["principal", "librarian", "schooladmin"].includes(u.role)) doc.schools = [sc._id];
-      if (u.role === "teacher") doc.assignments = u.classes.map(([className, section]) => ({ school: sc._id, className, ...(section ? { section } : {}) }));
+      const doc = { username: u.username, name: u.name, role: u.role, passwordHash, grants: u.grants || [] };
+      const links = {};
+      if (["principal", "librarian", "schooladmin"].includes(u.role)) links.schools = [sc.id];
+      if (u.role === "teacher") links.assignments = u.classes.map(([className, section]) => ({ school: sc.id, className, ...(section ? { section } : {}) }));
       // Families are linked to the first student of a class (GVPS 7 A unless
       // the account says otherwise).
       const [fc, fs] = u.firstOf || ["7", "A"];
-      const first7A = await Student.findOne({ school: sc._id, className: fc, ...(fs ? { section: fs } : {}), deletedAt: null }).sort({ section: 1, rollNumber: 1 }).lean();
+      const first7A = await db("students").where({ schoolId: sc.id, className: fc }).modify((q) => { if (fs) q.where({ section: fs }); }).whereNull("deletedAt").orderByRaw("section nulls first, roll_number nulls last, id").first();
       if (u.role === "parent" && u.firstOf) {
-        doc.children = [first7A._id];
+        links.children = [first7A.id];
         // Named after the child's recorded mother (or father), so the family matches.
         doc.name = first7A.mother?.name || first7A.father?.name || u.name;
         u.name = doc.name;
       }
       else if (u.role === "parent") {
-        const kids = await Student.find({ school: sc._id, deletedAt: null, _id: { $ne: first7A?._id } }).sort({ admissionNumber: 1 }).limit(1).select("_id").lean();
-        doc.children = [first7A?._id, ...kids.map((k) => k._id)].filter(Boolean);
+        const kids = await db("students").where({ schoolId: sc.id }).whereNull("deletedAt").whereNot({ id: first7A.id }).orderBy("admissionNumber").limit(1).select("id");
+        links.children = [first7A?.id, ...kids.map((k) => k.id)].filter(Boolean);
       }
       if (u.role === "student") {
-        doc.student = first7A._id;
+        doc.studentId = first7A.id;
         doc.name = `${first7A.firstName} ${first7A.lastName}`;
         u.name = doc.name;
       }
-      const created = await User.create(doc);
+      const [created] = await db("users").insert(doc).returning("id");
+      await db.transaction((trx) => userRepo.setLinks(trx, created.id, links));
       const initials = u.name.replace(/^(Dr|Sr|Mr|Ms|Mrs)\.\s*/, "").split(" ").map((w) => w[0]).join("").slice(0, 2);
       const png = await sharp(avatarSvg(initials, u.role === "teacher" ? "#15803d" : u.role === "principal" ? "#0f766e" : u.role === "student" ? "#7c3aed" : u.role === "librarian" ? "#a16207" : u.role === "schooladmin" ? "#1d4ed8" : "#c2410c")).png().toBuffer();
-      await setUserPhoto(created._id, png);
+      await setUserPhoto(created.id, png);
     }
-    await mongoose.connection.db.collection("userPhotos.files").updateMany({}, { $set: { "metadata.demo": true } });
-    await Session.deleteMany({ user: { $in: (await User.find({ username: { $in: DEMO_USERS.map((u) => u.username) } }).select("_id").lean()).map((x) => x._id) } });
+    const demoUsers = db("users").whereIn("username", DEMO_USERS.map((u) => u.username));
+    await db("photos").whereIn("id", demoUsers.clone().whereNotNull("photoId").select("photoId")).update({ demo: true });
+    await db("sessions").whereIn("userId", demoUsers.clone().select("id")).del();
     // Announcements, homework, timetable and a pending leave request.
-    const users = new Map((await User.find({ username: { $in: DEMO_USERS.map((u) => u.username) } }).lean()).map((u) => [u.username, u]));
+    const users = new Map((await userRepo.hydrate(await demoUsers.clone())).map((u) => [u.username, u]));
     const gvps = schoolsByCode.get("GVPS");
     const smms = schoolsByCode.get("SMMS");
     const day = (offset) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + offset));
-    await Announcement.create([
-      { title: "Annual sports day", body: "Sports day is on the main ground. Students wear house colours; parents are welcome from 9 am.", school: gvps._id, eventDate: day(10), pinned: true, author: users.get("principal.gvps")._id },
-      { title: "Parent–teacher meeting", body: "Meet your child's class teacher on Saturday between 10 am and 1 pm.", school: smms._id, audience: "parents", eventDate: day(4), author: users.get("principal.smms")._id },
-      { title: "Staff meeting", body: "All teachers in the staff room at 3:30 pm.", school: gvps._id, audience: "staff", author: users.get("principal.gvps")._id },
+    // Staggered creation times so lists have a stable newest-first order.
+    const ago = (minutes) => new Date(Date.now() - minutes * 60000);
+    await db("announcements").insert([
+      { title: "Annual sports day", body: "Sports day is on the main ground. Students wear house colours; parents are welcome from 9 am.", schoolId: gvps.id, eventDate: day(10), pinned: true, authorId: users.get("principal.gvps").id, createdAt: ago(30) },
+      { title: "Parent–teacher meeting", body: "Meet your child's class teacher on Saturday between 10 am and 1 pm.", schoolId: smms.id, audience: "parents", eventDate: day(4), authorId: users.get("principal.smms").id, createdAt: ago(20) },
+      { title: "Staff meeting", body: "All teachers in the staff room at 3:30 pm.", schoolId: gvps.id, audience: "staff", authorId: users.get("principal.gvps").id, createdAt: ago(10) },
     ]);
-    await Homework.create([
-      { school: gvps._id, className: "7", section: "A", subject: "Mathematics", title: "Exercise 5.3, questions 1–10", details: "Show all working in your notebook.", dueDate: day(2), author: users.get("teacher.gvps")._id },
-      { school: gvps._id, className: "7", section: "A", subject: "English", title: "Write a paragraph: My favourite festival", details: "About 150 words. Type it here or share a Google Doc link.", dueDate: day(4), onlineSubmission: true, maxMarks: 10, author: users.get("teacher.gvps")._id },
-      { school: gvps._id, className: "7", section: "A", subject: "Science", title: "List five sources of renewable energy", dueDate: day(-1), onlineSubmission: true, maxMarks: 5, author: users.get("teacher.gvps")._id },
-      { school: gvps._id, className: "7", section: "B", subject: "Science", title: "Draw and label a plant cell", dueDate: day(3), author: users.get("teacher.gvps")._id },
-      { school: gvps._id, className: "LKG", subject: "Rhymes & Activity", title: "Learn the rhyme 'Twinkle Twinkle'", dueDate: day(1), author: users.get("principal.gvps")._id },
+    await db("homework").insert([
+      { schoolId: gvps.id, className: "7", section: "A", subject: "Mathematics", title: "Exercise 5.3, questions 1–10", details: "Show all working in your notebook.", dueDate: day(2), authorId: users.get("teacher.gvps").id },
+      { schoolId: gvps.id, className: "7", section: "A", subject: "English", title: "Write a paragraph: My favourite festival", details: "About 150 words. Type it here or share a Google Doc link.", dueDate: day(4), onlineSubmission: true, maxMarks: 10, authorId: users.get("teacher.gvps").id },
+      { schoolId: gvps.id, className: "7", section: "A", subject: "Science", title: "List five sources of renewable energy", dueDate: day(-1), onlineSubmission: true, maxMarks: 5, authorId: users.get("teacher.gvps").id },
+      { schoolId: gvps.id, className: "7", section: "B", subject: "Science", title: "Draw and label a plant cell", dueDate: day(3), authorId: users.get("teacher.gvps").id },
+      { schoolId: gvps.id, className: "LKG", subject: "Rhymes & Activity", title: "Learn the rhyme 'Twinkle Twinkle'", dueDate: day(1), authorId: users.get("principal.gvps").id },
     ]);
     const tt = [];
     const plan = { 1: ["English", "Mathematics", "Science", "Tamil", "Social Science", "Computer"], 2: ["Mathematics", "English", "Tamil", "Science", "Games", "Social Science"] };
@@ -513,15 +483,15 @@ async function seedCampus({ users, gvps, smms, day }) {
       for (let d = 1; d <= 5; d++) {
         rows.forEach((subject, i) => {
           const period = ((i + d - 1) % 6) + 1;
-          const teach = section === "A" && subject === "Mathematics" ? users.get("teacher.gvps")._id : undefined;
-          tt.push({ school: gvps._id, className: "7", section, day: d, period, subject, ...(teach ? { teacher: teach } : {}), room: `7${section}` });
+          const teach = section === "A" && subject === "Mathematics" ? users.get("teacher.gvps").id : null;
+          tt.push({ schoolId: gvps.id, className: "7", section, day: d, period, subject, teacherId: teach, room: `7${section}` });
         });
       }
     }
-    await TimetableEntry.insertMany(tt);
+    await db("timetableEntries").insert(tt);
     const parent = users.get("parent.demo");
     if (parent.children?.length) {
-      await LeaveRequest.create({ student: parent.children[0], school: gvps._id, from: day(3), to: day(4), reason: "Family wedding out of town", requestedBy: parent._id });
+      await db("leaveRequests").insert({ studentId: parent.children[0], schoolId: gvps.id, from: day(3), to: day(4), reason: "Family wedding out of town", requestedById: parent.id });
     }
     await seedCampus({ users, gvps, smms, day });
     console.log("Created demo accounts (password from SEED_USER_PASSWORD):");

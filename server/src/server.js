@@ -6,13 +6,13 @@ try {
   console.error(err.message);
   process.exit(1);
 }
-const { port, getMongoUri, shutdownTimeoutMs } = config;
+const { port, getDatabaseUrl, shutdownTimeoutMs } = config;
 const logger = require("./config/logger");
 const { connectDatabase, disconnectDatabase } = require("./config/db");
 const { createApp } = require("./app");
 
 async function start() {
-  await connectDatabase(getMongoUri());
+  await connectDatabase(getDatabaseUrl());
   logger.info("Connected to MongoDB");
 
   const server = createApp().listen(port, () => {

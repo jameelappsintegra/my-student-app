@@ -94,16 +94,14 @@ function authRouter({ loginLimit = loginRateLimitMax } = {}) {
     requireAuth,
     validate(require("../validators/users").changePassword),
     h(async (req, res) => {
-      const User = require("../models/User");
-      const Session = require("../models/Session");
+      const db = require("../db");
       const bcrypt = require("bcryptjs");
-      const user = await User.findById(req.user._id).select("+passwordHash");
+      const user = await db("users").where({ id: req.user.id }).first("id", "passwordHash");
       if (!(await bcrypt.compare(req.valid.body.currentPassword, user.passwordHash))) {
         throw ApiError.badRequest("Validation failed", [{ field: "currentPassword", message: "Your current password is incorrect" }]);
       }
-      user.passwordHash = await auth.hashPassword(req.valid.body.newPassword);
-      await user.save();
-      await Session.deleteMany({ user: user._id, _id: { $ne: req.session._id } });
+      await db("users").where({ id: user.id }).update({ passwordHash: await auth.hashPassword(req.valid.body.newPassword), updatedAt: db.fn.now() });
+      await db("sessions").where({ userId: user.id }).whereNot({ id: req.session.id }).del();
       req.log.info({ event: "auth.password.change", userId: user.id }, "Password changed");
       sendSuccess(res, { message: "Password changed. Other devices have been signed out." });
     })

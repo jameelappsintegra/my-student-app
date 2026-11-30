@@ -1,35 +1,34 @@
-const User = require("../models/User");
-const Session = require("../models/Session");
-const School = require("../models/School");
-const Student = require("../models/Student");
+const db = require("../db");
+const users = require("../repos/users");
 const ApiError = require("../utils/ApiError");
-const { escapeRegex, buildPagination } = require("../utils/query");
+const { escapeLike, buildPagination } = require("../utils/query");
 const { hashPassword } = require("./authService");
 
 const { GRANTABLE } = require("../constants/permissions");
 
 async function checkLinks({ assignments, children, schools, student }, selfId) {
+  const count = async (q) => (await q.count({ n: "*" }))[0].n;
   if (student) {
-    if (!(await Student.exists({ _id: student, deletedAt: null }))) {
+    if (!(await db("students").where({ id: student }).whereNull("deletedAt").first("id"))) {
       throw ApiError.badRequest("Validation failed", [{ field: "student", message: "That student doesn't exist" }]);
     }
-    if (await User.exists({ student, ...(selfId ? { _id: { $ne: selfId } } : {}) })) {
+    if (await db("users").where({ studentId: student }).modify((q) => { if (selfId) q.whereNot({ id: selfId }); }).first("id")) {
       throw ApiError.conflict("This student already has a login.");
     }
   }
-  if (schools?.length && (await School.countDocuments({ _id: { $in: [...new Set(schools)] } })) !== new Set(schools).size) {
+  if (schools?.length && (await count(db("schools").whereIn("id", [...new Set(schools)]))) !== new Set(schools).size) {
     throw ApiError.badRequest("Validation failed", [{ field: "schools", message: "One of the schools doesn't exist" }]);
   }
   if (assignments?.length) {
     const ids = [...new Set(assignments.map((a) => a.school))];
-    if ((await School.countDocuments({ _id: { $in: ids } })) !== ids.length) {
+    if ((await count(db("schools").whereIn("id", ids))) !== ids.length) {
       throw ApiError.badRequest("Validation failed", [{ field: "assignments", message: "One of the schools doesn't exist" }]);
     }
   }
   if (children?.length) {
     const ids = [...new Set(children)];
     if (ids.length !== children.length) throw ApiError.badRequest("Validation failed", [{ field: "children", message: "A child is listed twice" }]);
-    if ((await Student.countDocuments({ _id: { $in: ids }, deletedAt: null })) !== ids.length) {
+    if ((await count(db("students").whereIn("id", ids).whereNull("deletedAt"))) !== ids.length) {
       throw ApiError.badRequest("Validation failed", [{ field: "children", message: "One of the students doesn't exist" }]);
     }
   }
@@ -37,71 +36,87 @@ async function checkLinks({ assignments, children, schools, student }, selfId) {
 
 async function withDetails(user) {
   const out = user.toJSON();
+  const withSchool = () => db("students as s").leftJoin("schools as sc", "sc.id", "s.schoolId").select("s.id", "s.firstName", "s.lastName", "s.admissionNumber", "s.className", "s.section", "sc.code as schoolCode");
   if (user.role === "parent" && user.children?.length) {
-    const kids = await Student.find({ _id: { $in: user.children } })
-      .select("firstName lastName admissionNumber className section school")
-      .populate("school", "name code")
-      .lean();
+    const rows = await withSchool().whereIn("s.id", user.children);
+    const order = new Map(user.children.map((c, i) => [String(c), i]));
+    const kids = rows.sort((a, b) => order.get(a.id) - order.get(b.id)).map((k) => ({ ...k, school: { code: k.schoolCode } }));
     out.childDetails = kids.map((k) => ({
-      id: String(k._id),
+      id: k.id,
       name: `${k.firstName} ${k.lastName}`,
       admissionNumber: k.admissionNumber,
       className: k.className,
-      section: k.section,
+      section: k.section || undefined,
       school: k.school?.code,
     }));
   }
   if (user.role === "student" && user.student) {
-    const k = await Student.findById(user.student).select("firstName lastName admissionNumber className section school").populate("school", "name code").lean();
-    if (k) out.studentDetails = { id: String(k._id), name: `${k.firstName} ${k.lastName}`, admissionNumber: k.admissionNumber, className: k.className, section: k.section, school: k.school?.code };
+    const k = await withSchool().where("s.id", user.student).first();
+    if (k) out.studentDetails = { id: k.id, name: `${k.firstName} ${k.lastName}`, admissionNumber: k.admissionNumber, className: k.className, section: k.section || undefined, school: k.schoolCode };
   }
   if (["principal", "librarian", "schooladmin"].includes(user.role) && user.schools?.length) {
-    const schools = await School.find({ _id: { $in: user.schools } }).select("name code").lean();
-    out.schoolDetails = schools.map((s) => ({ id: String(s._id), name: s.name, code: s.code }));
+    const rows = await db("schools").whereIn("id", user.schools).select("id", "name", "code");
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    out.schoolDetails = user.schools.map((id) => byId.get(String(id))).filter(Boolean).map((s) => ({ id: s.id, name: s.name, code: s.code }));
   }
   if (user.role === "teacher" && user.assignments?.length) {
-    const schools = await School.find({ _id: { $in: user.assignments.map((a) => a.school) } }).select("name code").lean();
-    const byId = new Map(schools.map((s) => [String(s._id), s]));
+    const schools = await db("schools").whereIn("id", user.assignments.map((a) => String(a.school))).select("id", "name", "code");
+    const byId = new Map(schools.map((s) => [s.id, s]));
     out.assignments = out.assignments.map((a) => ({ ...a, schoolName: byId.get(a.school)?.name, schoolCode: byId.get(a.school)?.code }));
   }
   return out;
 }
 
 async function listUsers(q) {
-  const filter = {};
-  if (q.role) filter.role = q.role;
-  if (q.search) {
-    const rx = new RegExp(escapeRegex(q.search), "i");
-    filter.$or = [{ username: rx }, { name: rx }];
-  }
-  const [items, total] = await Promise.all([
-    User.find(filter).sort({ role: 1, name: 1 }).skip((q.page - 1) * q.limit).limit(q.limit),
-    User.countDocuments(filter),
+  const filter = (b) => {
+    if (q.role) b.where({ role: q.role });
+    if (q.search) {
+      const like = `%${escapeLike(q.search)}%`;
+      b.where((w) => w.where("username", "ilike", like).orWhere("name", "ilike", like));
+    }
+  };
+  const [rows, [{ n: total }]] = await Promise.all([
+    db("users").where(filter).orderBy([{ column: "role" }, { column: "name" }, { column: "id" }]).offset((q.page - 1) * q.limit).limit(q.limit),
+    db("users").where(filter).count({ n: "*" }),
   ]);
+  const items = await users.hydrate(rows);
   return { items: await Promise.all(items.map(withDetails)), pagination: buildPagination(q.page, q.limit, total) };
 }
 
 async function getUser(id) {
-  const user = await User.findById(id);
+  const user = await users.findById(id);
   if (!user) throw ApiError.notFound("User not found");
   return user;
 }
 
+// Splits API input into `users` columns and link lists.
+function columns(input) {
+  const { assignments, schools, children, student, ...rest } = input;
+  const row = { ...rest };
+  if (student !== undefined) row.studentId = student || null;
+  return { row, links: { assignments, schools, children } };
+}
+
 async function createUser({ password, ...input }) {
   await checkLinks(input);
+  const { row, links } = columns(input);
   try {
-    const user = await User.create({ ...input, passwordHash: await hashPassword(password) });
-    return withDetails(user);
+    const id = await db.transaction(async (trx) => {
+      const [u] = await trx("users").insert({ ...row, username: row.username.toLowerCase(), grants: row.grants || [], passwordHash: await hashPassword(password) }).returning("id");
+      await users.setLinks(trx, u.id, links);
+      return u.id;
+    });
+    return withDetails(await users.findById(id));
   } catch (err) {
-    if (err.code === 11000) throw ApiError.conflict(`The username ${input.username} is taken.`);
+    if (err.code === "23505") throw ApiError.conflict(`The username ${input.username} is taken.`);
     throw err;
   }
 }
 
 async function assertNotLastAdmin(user, actorId, action) {
-  if (String(user._id) === String(actorId)) throw ApiError.badRequest(`You can't ${action} your own account.`);
+  if (String(user.id) === String(actorId)) throw ApiError.badRequest(`You can't ${action} your own account.`);
   if (user.role === "admin") {
-    const others = await User.countDocuments({ role: "admin", active: true, _id: { $ne: user._id } });
+    const [{ n: others }] = await db("users").where({ role: "admin", active: true }).whereNot({ id: user.id }).count({ n: "*" });
     if (!others) throw ApiError.badRequest(`You can't ${action} the last active admin.`);
   }
 }
@@ -116,28 +131,30 @@ async function updateUser(id, changes, actorId) {
   for (const g of changes.grants || []) {
     if (!GRANTABLE[g].includes(user.role)) throw ApiError.badRequest(`${g} can't be given to a ${user.role}`);
   }
-  await checkLinks(changes, user._id);
-  user.set(changes);
-  await user.save();
-  // Deactivation signs the person out everywhere straight away.
-  if (changes.active === false) await Session.deleteMany({ user: user._id });
-  return withDetails(user);
+  await checkLinks(changes, user.id);
+  const { row, links } = columns(changes);
+  await db.transaction(async (trx) => {
+    if (Object.keys(row).length) await trx("users").where({ id: user.id }).update({ ...row, updatedAt: db.fn.now() });
+    await users.setLinks(trx, user.id, links);
+    // Deactivation signs the person out everywhere straight away.
+    if (changes.active === false) await trx("sessions").where({ userId: user.id }).del();
+  });
+  return withDetails(await users.findById(user.id));
 }
 
 async function resetPassword(id, password) {
   const user = await getUser(id);
-  user.passwordHash = await hashPassword(password);
-  user.failedLogins = 0;
-  user.lockedUntil = undefined;
-  await user.save();
-  await Session.deleteMany({ user: user._id });
+  await db("users").where({ id: user.id }).update({ passwordHash: await hashPassword(password), failedLogins: 0, lockedUntil: null, updatedAt: db.fn.now() });
+  await db("sessions").where({ userId: user.id }).del();
 }
 
 async function deleteUser(id, actorId) {
   const user = await getUser(id);
   await assertNotLastAdmin(user, actorId, "delete");
-  await Session.deleteMany({ user: user._id });
-  await user.deleteOne();
+  await db.transaction(async (trx) => {
+    await trx("users").where({ id: user.id }).del(); // sessions and links go with it
+  });
+  if (user.photoId) await db("photos").where({ id: user.photoId }).del();
 }
 
 // Readable random password: 4 groups of 4 letters/digits (no 0/O/1/l).
@@ -148,18 +165,20 @@ function randomPassword() {
 }
 
 async function createStudentLogins({ school, className, section }) {
-  const kids = await Student.find({ school, className, ...(section ? { section } : {}), deletedAt: null, status: "active" })
-    .select("firstName lastName admissionNumber section rollNumber").sort({ section: 1, rollNumber: 1 }).lean();
-  const have = new Set((await User.find({ student: { $in: kids.map((k) => k._id) } }).select("student").lean()).map((u) => String(u.student)));
+  const kids = await db("students").where({ schoolId: school, className, status: "active" }).whereNull("deletedAt")
+    .modify((q) => { if (section) q.where({ section }); })
+    .orderByRaw("section nulls first, roll_number nulls last, id")
+    .select("id", "firstName", "lastName", "admissionNumber", "section", "rollNumber");
+  const have = new Set((await db("users").whereIn("studentId", kids.map((k) => k.id)).select("studentId")).map((u) => u.studentId));
   const created = [];
-  for (const k of kids.filter((x) => !have.has(String(x._id)))) {
+  for (const k of kids.filter((x) => !have.has(x.id))) {
     const username = k.admissionNumber.toLowerCase().replace(/[^a-z0-9._-]/g, "-").slice(0, 40);
     const password = randomPassword();
     try {
-      await User.create({ username, name: `${k.firstName} ${k.lastName}`, role: "student", student: k._id, passwordHash: await hashPassword(password) });
-      created.push({ student: String(k._id), name: `${k.firstName} ${k.lastName}`, section: k.section, rollNumber: k.rollNumber, username, password });
+      await db("users").insert({ username, name: `${k.firstName} ${k.lastName}`, role: "student", studentId: k.id, passwordHash: await hashPassword(password) });
+      created.push({ student: k.id, name: `${k.firstName} ${k.lastName}`, section: k.section || undefined, rollNumber: k.rollNumber || undefined, username, password });
     } catch (err) {
-      if (err.code !== 11000) throw err;
+      if (err.code !== "23505") throw err;
     }
   }
   return { created, skipped: kids.length - created.length };

@@ -6,8 +6,8 @@ services:
     plan: free
     healthCheckPath: /api/health
     envVars:
-      - key: MONGODB_URI
-        sync: false # paste your MongoDB Atlas connection string
+      - key: DATABASE_URL
+        sync: false # paste your PostgreSQL connection string (for example from Neon)
       - key: ADMIN_PASSWORD
         sync: false # 12+ characters; creates or resets the "admin" login
       - key: SEED_DEMO_DATA

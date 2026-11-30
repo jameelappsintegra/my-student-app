@@ -1,10 +1,8 @@
 const router = require("express").Router();
 const { z } = require("zod");
-const LeaveRequest = require("../models/LeaveRequest");
-const Student = require("../models/Student");
-const Attendance = require("../models/Attendance");
+const db = require("../db");
 const { validate, validateId } = require("../middleware/validate");
-const { requirePermission: perm, scoped } = require("../middleware/authorize");
+const { requirePermission: perm, studentScope } = require("../middleware/authorize");
 const { objectId, optionalText } = require("../validators/common");
 const { notify, staffFor } = require("../services/notificationService");
 const { can } = require("../constants/permissions");
@@ -29,23 +27,27 @@ function schoolDays(from, to, settings) {
   return out;
 }
 
-const present = (r) => ({
+// Leave rows joined with the student and the people involved.
+const leaveRows = () =>
+  db("leaveRequests as l")
+    .leftJoin("students as s", "s.id", "l.studentId")
+    .leftJoin("users as rq", "rq.id", "l.requestedById")
+    .leftJoin("users as dc", "dc.id", "l.decidedById")
+    .select("l.*", "s.firstName as sFirst", "s.lastName as sLast", "s.className as sClass", "s.section as sSection", "rq.name as requestedByName", "dc.name as decidedByName");
+const present = ({ sFirst, sLast, sClass, sSection, requestedByName, decidedByName, ...r }) => ({
   ...toPublic(r),
-  student: r.student?.firstName ? { id: String(r.student._id), name: `${r.student.firstName} ${r.student.lastName}`, className: r.student.className, section: r.student.section } : r.student,
-  requestedBy: r.requestedBy?.name || undefined,
-  decidedBy: r.decidedBy?.name || undefined,
+  student: sFirst ? { id: r.studentId, name: `${sFirst} ${sLast}`, className: sClass, section: sSection || undefined } : r.studentId,
+  requestedBy: requestedByName || undefined,
+  decidedBy: decidedByName || undefined,
 });
 
 router.get("/", validate(z.object({ status: z.enum(["pending", "approved", "rejected", "cancelled"]).optional() }).strict(), "query"), h(async (req, res) => {
-  const filter = { ...(req.valid.query.status ? { status: req.valid.query.status } : {}) };
-  if (req.user.role === "parent") filter.requestedBy = req.user._id;
+  const q = leaveRows();
+  if (req.valid.query.status) q.where("l.status", req.valid.query.status);
+  if (req.user.role === "parent") q.where("l.requestedById", req.user.id);
   else if (!can(req.user, "leave.decide")) throw new ApiError(403, "You don't have permission to do that.");
-  else if (req.user.role !== "admin") {
-    const ids = (await Student.find(scoped(req.user, { deletedAt: null })).select("_id").lean()).map((s) => s._id);
-    filter.student = { $in: ids };
-  }
-  const rows = await LeaveRequest.find(filter).sort({ status: 1, from: -1 }).limit(200)
-    .populate("student", "firstName lastName className section").populate("requestedBy", "name").populate("decidedBy", "name").lean();
+  else if (req.user.role !== "admin") q.whereNull("s.deletedAt").where(studentScope(req.user, "s"));
+  const rows = await q.orderBy([{ column: "l.status" }, { column: "l.from", order: "desc" }, { column: "l.id" }]).limit(200);
   sendSuccess(res, { message: "Leave requests", data: rows.map(present) });
 }));
 
@@ -61,56 +63,56 @@ router.post(
     if (to < from) throw ApiError.badRequest("The last day must be on or after the first day.");
     if ((to - from) / DAY > 30) throw ApiError.badRequest("Ask for at most 31 days at a time.");
     if (from < new Date(Date.now() - 7 * DAY)) throw ApiError.badRequest("Leave can be requested up to 7 days after it was taken.");
-    const student = await Student.findOne({ _id: b.student, deletedAt: null }).select("school className section firstName lastName").lean();
+    const student = await db("students").where({ id: b.student }).whereNull("deletedAt").first("id", "schoolId", "className", "section", "firstName", "lastName");
     if (!student) throw ApiError.notFound("Student not found");
-    const overlap = await LeaveRequest.exists({ student: student._id, status: { $in: ["pending", "approved"] }, from: { $lte: to }, to: { $gte: from } });
+    const overlap = await db("leaveRequests").where({ studentId: student.id }).whereIn("status", ["pending", "approved"]).where("from", "<=", to).where("to", ">=", from).first("id");
     if (overlap) throw ApiError.conflict("There is already a leave request covering some of these days.");
-    const r = await LeaveRequest.create({ student: student._id, school: student.school, from, to, reason: b.reason, requestedBy: req.user._id });
-    await notify(await staffFor(student.school, student.className, student.section), {
+    const [r] = await db("leaveRequests").insert({ studentId: student.id, schoolId: student.schoolId, from, to, reason: b.reason, requestedById: req.user.id }).returning("*");
+    await notify(await staffFor(student.schoolId, student.className, student.section), {
       type: "leave", title: `Leave request: ${student.firstName} ${student.lastName}`, body: `${b.from} to ${b.to}: ${b.reason}`, link: "/leave",
     });
     req.log.info({ event: "leave.request", leaveId: r.id, studentId: b.student }, "Leave requested");
-    sendSuccess(res, { status: 201, message: "Leave request sent to the class teacher.", data: r });
+    sendSuccess(res, { status: 201, message: "Leave request sent to the class teacher.", data: toPublic(r) });
   })
 );
 
 router.post("/:id/decision", validateId, perm("leave.decide"), validate(z.object({ approve: z.boolean(), note: optionalText(300) }).strict()), h(async (req, res) => {
-  const r = await LeaveRequest.findById(req.params.id);
-  if (!r || !(await Student.exists(scoped(req.user, { _id: r.student, deletedAt: null })))) throw ApiError.notFound("Leave request not found");
-  if (r.status !== "pending") throw ApiError.badRequest(`This request was already ${r.status}.`);
-  r.status = req.valid.body.approve ? "approved" : "rejected";
-  r.decidedBy = req.user._id;
-  r.decidedAt = new Date();
-  r.note = req.valid.body.note;
-  await r.save();
+  const found = await db("leaveRequests").where({ id: req.params.id }).first();
+  if (!found || !(await db("students").where({ id: found.studentId }).whereNull("deletedAt").where(studentScope(req.user)).first("id"))) throw ApiError.notFound("Leave request not found");
+  if (found.status !== "pending") throw ApiError.badRequest(`This request was already ${found.status}.`);
+  const status = req.valid.body.approve ? "approved" : "rejected";
   let marked = 0;
-  if (r.status === "approved") {
-    // Mark the days as leave, but never overwrite a holiday.
-    const days = schoolDays(r.from, r.to, await getSettings(r.school));
-    const holidays = new Set((await Attendance.find({ student: r.student, date: { $in: days }, status: "holiday" }).select("date").lean()).map((a) => a.date.getTime()));
-    const ops = days.filter((d) => !holidays.has(d.getTime())).map((d) => ({
-      updateOne: { filter: { student: r.student, date: d }, update: { $set: { status: "leave", note: `Approved leave: ${r.reason}`.slice(0, 200), school: r.school } }, upsert: true },
-    }));
-    if (ops.length) await Attendance.bulkWrite(ops);
-    marked = ops.length;
-  }
-  await notify([r.requestedBy], {
+  const r = await db.transaction(async (trx) => {
+    const [row] = await trx("leaveRequests").where({ id: found.id, status: "pending" })
+      .update({ status, decidedById: req.user.id, decidedAt: new Date(), note: req.valid.body.note || null, updatedAt: db.fn.now() })
+      .returning("*");
+    if (!row) throw ApiError.badRequest("This request was already decided.");
+    if (status === "approved") {
+      // Mark the days as leave, but never overwrite a holiday.
+      const days = schoolDays(row.from, row.to, await getSettings(row.schoolId));
+      const holidays = new Set((await trx("attendance").where({ studentId: row.studentId, status: "holiday" }).whereIn("date", days).select("date")).map((a) => a.date.getTime()));
+      const rows = days.filter((d) => !holidays.has(d.getTime())).map((d) => ({ studentId: row.studentId, schoolId: row.schoolId, date: d, status: "leave", note: `Approved leave: ${row.reason}`.slice(0, 200) }));
+      if (rows.length) await trx("attendance").insert(rows).onConflict(["studentId", "date"]).merge(["status", "note", "schoolId", "updatedAt"]);
+      marked = rows.length;
+    }
+    return row;
+  });
+  if (r.requestedById) await notify([r.requestedById], {
     type: "leave",
     title: `Leave ${r.status}`,
     body: `${r.from.toISOString().slice(0, 10)} to ${r.to.toISOString().slice(0, 10)}${r.note ? `: ${r.note}` : ""}`,
     link: "/leave",
   });
   req.log.info({ event: "leave.decision", leaveId: r.id, status: r.status, days: marked }, "Leave decided");
-  sendSuccess(res, { message: r.status === "approved" ? `Leave approved; ${marked} school days marked as leave.` : "Leave request rejected.", data: r });
+  sendSuccess(res, { message: r.status === "approved" ? `Leave approved; ${marked} school days marked as leave.` : "Leave request rejected.", data: toPublic(r) });
 }));
 
 router.post("/:id/cancel", validateId, h(async (req, res) => {
-  const r = await LeaveRequest.findById(req.params.id);
-  if (!r || String(r.requestedBy) !== String(req.user._id)) throw ApiError.notFound("Leave request not found");
+  const r = await db("leaveRequests").where({ id: req.params.id }).first();
+  if (!r || String(r.requestedById) !== String(req.user.id)) throw ApiError.notFound("Leave request not found");
   if (r.status !== "pending") throw ApiError.badRequest("Only pending requests can be cancelled.");
-  r.status = "cancelled";
-  await r.save();
-  sendSuccess(res, { message: "Leave request cancelled.", data: r });
+  const [row] = await db("leaveRequests").where({ id: r.id }).update({ status: "cancelled", updatedAt: db.fn.now() }).returning("*");
+  sendSuccess(res, { message: "Leave request cancelled.", data: toPublic(row) });
 }));
 
 module.exports = router;

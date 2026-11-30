@@ -12,7 +12,7 @@ exports.list = async (req, res) => {
 const PERSONAL = ["address", "phone", "email", "father", "mother", "guardian", "emergencyContact", "dateOfBirth", "transport", "busRoute", "bloodGroup", "nationality", "previousSchool"];
 
 exports.get = async (req, res) => {
-  const student = (await service.getStudent(req.params.id)).toJSON();
+  const student = await service.getStudent(req.params.id);
   if (req.share) {
     if (!req.share.scopes.includes("personal")) for (const k of PERSONAL) delete student[k];
     student.sharedAccess = req.share;

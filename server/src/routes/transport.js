@@ -1,8 +1,7 @@
 // School bus routes, stops and which students ride them.
 const router = require("express").Router();
 const { z } = require("zod");
-const TransportRoute = require("../models/TransportRoute");
-const Student = require("../models/Student");
+const db = require("../db");
 const { validate, validateId } = require("../middleware/validate");
 const { requirePermission: perm, isFamily } = require("../middleware/authorize");
 const { objectId, optionalText, phone } = require("../validators/common");
@@ -34,54 +33,76 @@ const routeBody = z.object({
 router.use((req, _res, next) => (isFamily(req.user) ? next(new ApiError(403, "You don't have permission to do that.")) : next()));
 
 const riderCounts = async (ids) => {
-  const rows = await Student.aggregate([{ $match: { transportRoute: { $in: ids }, deletedAt: null, status: "active" } }, { $group: { _id: "$transportRoute", n: { $sum: 1 } } }]);
-  return new Map(rows.map((r) => [String(r._id), r.n]));
+  if (!ids.length) return new Map();
+  const rows = await db("students").whereIn("transportRouteId", ids).whereNull("deletedAt").where({ status: "active" }).groupBy("transportRouteId").select("transportRouteId").count({ n: "*" });
+  return new Map(rows.map((r) => [r.transportRouteId, r.n]));
 };
 
+// API body → transport_routes columns.
+const routeColumns = ({ school, stops, vehicleNumber, ...rest }) => ({
+  ...rest,
+  schoolId: school,
+  vehicleNumber: vehicleNumber ? vehicleNumber.toUpperCase() : null,
+  stops: JSON.stringify(stops),
+});
+const routeOut = (r) => toPublic(r);
+
 router.get("/routes", validate(z.object({ school: objectId.optional() }).strict(), "query"), h(async (req, res) => {
-  const rows = await TransportRoute.find(schoolFilter(req.user, req.valid.query.school)).sort({ name: 1 }).populate("school", "name code").lean();
-  const counts = await riderCounts(rows.map((r) => r._id));
-  sendSuccess(res, { message: "Routes", data: rows.map((r) => ({ ...toPublic(r), school: { id: String(r.school._id), name: r.school.name, code: r.school.code }, riders: counts.get(String(r._id)) || 0 })) });
+  const rows = await db("transportRoutes as r").join("schools as s", "s.id", "r.schoolId")
+    .where(schoolFilter(req.user, req.valid.query.school, "r.schoolId"))
+    .orderBy([{ column: "r.name" }, { column: "r.id" }])
+    .select("r.*", "s.name as schoolName", "s.code as schoolCode");
+  const counts = await riderCounts(rows.map((r) => r.id));
+  sendSuccess(res, { message: "Routes", data: rows.map(({ schoolName, schoolCode, ...r }) => ({ ...routeOut(r), school: { id: r.schoolId, name: schoolName, code: schoolCode }, riders: counts.get(r.id) || 0 })) });
 }));
 
 router.post("/routes", perm("transport.manage"), validate(routeBody), h(async (req, res) => {
   assertSchool(req.user, req.valid.body.school);
   try {
-    const r = await TransportRoute.create(req.valid.body);
+    const [r] = await db("transportRoutes").insert(routeColumns(req.valid.body)).returning("*");
     req.log.info({ event: "transport.route.create", routeId: r.id }, "Route created");
-    sendSuccess(res, { status: 201, message: `${r.name} added`, data: r });
+    sendSuccess(res, { status: 201, message: `${r.name} added`, data: routeOut(r) });
   } catch (err) {
-    if (err.code === 11000) throw ApiError.conflict("This school already has a route with that name.");
+    if (err.code === "23505") throw ApiError.conflict("This school already has a route with that name.");
     throw err;
   }
 }));
 
 const loadRoute = async (user, id) => {
-  const r = await TransportRoute.findById(id);
+  const r = await db("transportRoutes").where({ id }).first();
   if (!r) throw ApiError.notFound("Route not found");
-  assertSchool(user, r.school, "route");
+  assertSchool(user, r.schoolId, "route");
   return r;
 };
 
+const riderRows = (routeId) => db("students").where({ transportRouteId: routeId, status: "active" }).whereNull("deletedAt");
+
 router.put("/routes/:id", validateId, perm("transport.manage"), validate(routeBody), h(async (req, res) => {
   const r = await loadRoute(req.user, req.params.id);
-  if (String(req.valid.body.school) !== String(r.school)) throw ApiError.badRequest("A route can't move to another school.");
-  const riders = await Student.find({ transportRoute: r._id, deletedAt: null, status: "active" }).select("transportStop").lean();
+  if (String(req.valid.body.school) !== String(r.schoolId)) throw ApiError.badRequest("A route can't move to another school.");
+  const riders = await riderRows(r.id).select("transportStop");
   if (req.valid.body.capacity < riders.length) throw ApiError.badRequest(`${riders.length} students ride this route; capacity can't be lower.`);
   const stops = new Set(req.valid.body.stops.map((s) => s.name));
   const orphaned = riders.filter((x) => !stops.has(x.transportStop)).length;
   if (orphaned) throw ApiError.badRequest(`${orphaned} students board at a stop you removed. Move them first.`);
-  r.set(req.valid.body);
-  await r.save();
-  req.log.info({ event: "transport.route.update", routeId: r.id }, "Route updated");
-  sendSuccess(res, { message: `${r.name} updated`, data: r });
+  const blank = { driverName: null, driverPhone: null, attendantName: null, attendantPhone: null };
+  try {
+    const [row] = await db("transportRoutes").where({ id: r.id }).update({ ...blank, ...routeColumns(req.valid.body), updatedAt: db.fn.now() }).returning("*");
+    // Riders keep a copy of the route name.
+    if (row.name !== r.name) await db("students").where({ transportRouteId: r.id }).update({ busRoute: row.name });
+    req.log.info({ event: "transport.route.update", routeId: r.id }, "Route updated");
+    sendSuccess(res, { message: `${row.name} updated`, data: routeOut(row) });
+  } catch (err) {
+    if (err.code === "23505") throw ApiError.conflict("This school already has a route with that name.");
+    throw err;
+  }
 }));
 
 router.delete("/routes/:id", validateId, perm("transport.manage"), h(async (req, res) => {
   const r = await loadRoute(req.user, req.params.id);
-  const n = await Student.countDocuments({ transportRoute: r._id, deletedAt: null });
+  const n = (await db("students").where({ transportRouteId: r.id }).whereNull("deletedAt").count({ n: "*" }))[0].n;
   if (n) throw ApiError.conflict(`${n} students are assigned to this route. Move them first.`);
-  await r.deleteOne();
+  await db("transportRoutes").where({ id: r.id }).del();
   req.log.info({ event: "transport.route.delete", routeId: req.params.id }, "Route deleted");
   sendSuccess(res, { message: "Route deleted" });
 }));
@@ -89,15 +110,14 @@ router.delete("/routes/:id", validateId, perm("transport.manage"), h(async (req,
 // Riders by stop, with a parent phone for the driver's list.
 router.get("/routes/:id/riders", validateId, h(async (req, res) => {
   const r = await loadRoute(req.user, req.params.id);
-  const kids = await Student.find({ transportRoute: r._id, deletedAt: null, status: "active" })
-    .select("firstName lastName className section rollNumber transportStop father.phone mother.phone guardian.phone admissionNumber").lean();
+  const kids = await riderRows(r.id).select("id", "firstName", "lastName", "className", "section", "rollNumber", "transportStop", "father", "mother", "guardian", "admissionNumber");
   const order = new Map(r.stops.map((s, i) => [s.name, i]));
   kids.sort((a, b) => (order.get(a.transportStop) ?? 99) - (order.get(b.transportStop) ?? 99) || a.firstName.localeCompare(b.firstName));
   sendSuccess(res, {
     message: "Riders",
     data: {
-      route: r,
-      riders: kids.map((k) => ({ id: String(k._id), name: `${k.firstName} ${k.lastName}`, admissionNumber: k.admissionNumber, className: k.className, section: k.section, stop: k.transportStop, contact: k.father?.phone || k.mother?.phone || k.guardian?.phone || null })),
+      route: routeOut(r),
+      riders: kids.map((k) => ({ id: k.id, name: `${k.firstName} ${k.lastName}`, admissionNumber: k.admissionNumber, className: k.className, section: k.section || undefined, stop: k.transportStop || undefined, contact: k.father?.phone || k.mother?.phone || k.guardian?.phone || null })),
     },
   });
 }));
@@ -105,29 +125,27 @@ router.get("/routes/:id/riders", validateId, h(async (req, res) => {
 // Put a student on a route (or take them off with route: null).
 router.put("/assign", perm("transport.manage"), validate(z.object({ student: objectId, route: objectId.nullable(), stop: optionalText(80) }).strict()), h(async (req, res) => {
   const b = req.valid.body;
-  const student = await Student.findOne({ _id: b.student, deletedAt: null });
+  const student = await db("students").where({ id: b.student }).whereNull("deletedAt").first();
   if (!student) throw ApiError.notFound("Student not found");
-  assertSchool(req.user, student.school, "student");
+  assertSchool(req.user, student.schoolId, "student");
   if (b.route === null) {
-    student.set({ transportRoute: undefined, transportStop: undefined, busRoute: undefined, ...(student.transport === "school_bus" ? { transport: undefined } : {}) });
-    await student.save();
+    await db("students").where({ id: student.id }).update({ transportRouteId: null, transportStop: null, busRoute: null, ...(student.transport === "school_bus" ? { transport: null } : {}), updatedAt: db.fn.now() });
     req.log.info({ event: "transport.unassign", studentId: b.student }, "Taken off route");
     return sendSuccess(res, { message: `${student.firstName} no longer uses the school bus.` });
   }
   const r = await loadRoute(req.user, b.route);
-  if (String(r.school) !== String(student.school)) throw ApiError.badRequest("The route belongs to another school.");
+  if (String(r.schoolId) !== String(student.schoolId)) throw ApiError.badRequest("The route belongs to another school.");
   if (!r.active) throw ApiError.badRequest("This route isn't running.");
   const stopRow = r.stops.find((s) => s.name === b.stop);
   if (!stopRow) throw ApiError.badRequest("Choose one of the route's stops.");
-  if (String(student.transportRoute) !== String(r._id)) {
-    const n = await Student.countDocuments({ transportRoute: r._id, deletedAt: null, status: "active" });
+  if (String(student.transportRouteId) !== String(r.id)) {
+    const n = (await riderRows(r.id).count({ n: "*" }))[0].n;
     if (n >= r.capacity) throw ApiError.conflict(`${r.name} is full (${r.capacity} seats).`);
   }
-  student.set({ transportRoute: r._id, transportStop: stopRow.name, transport: "school_bus", busRoute: r.name });
-  await student.save();
-  const family = await parentsOf([student._id]);
-  await notify(family.map((u) => u._id), { type: "transport", title: `Bus: ${r.name}`, body: `${student.firstName} boards at ${stopRow.name}${stopRow.pickupTime ? ` at ${stopRow.pickupTime}` : ""}.`, link: `/students/${student.id}?tab=services` });
-  req.log.info({ event: "transport.assign", studentId: b.student, routeId: String(r._id), stop: stopRow.name }, "Assigned to route");
+  await db("students").where({ id: student.id }).update({ transportRouteId: r.id, transportStop: stopRow.name, transport: "school_bus", busRoute: r.name, updatedAt: db.fn.now() });
+  const family = await parentsOf([student.id]);
+  await notify(family.map((u) => u.id), { type: "transport", title: `Bus: ${r.name}`, body: `${student.firstName} boards at ${stopRow.name}${stopRow.pickupTime ? ` at ${stopRow.pickupTime}` : ""}.`, link: `/students/${student.id}?tab=services` });
+  req.log.info({ event: "transport.assign", studentId: b.student, routeId: r.id, stop: stopRow.name }, "Assigned to route");
   sendSuccess(res, { message: `${student.firstName} assigned to ${r.name}, ${stopRow.name}.` });
 }));
 

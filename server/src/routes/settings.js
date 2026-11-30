@@ -1,13 +1,11 @@
 // Per-school settings and the school calendar. Mounted at /api/schools/:id.
 const router = require("express").Router({ mergeParams: true });
 const { z } = require("zod");
-const School = require("../models/School");
-const Announcement = require("../models/Announcement");
-const Homework = require("../models/Homework");
+const db = require("../db");
 const { validate, validateId } = require("../middleware/validate");
 const { requirePermission: perm } = require("../middleware/authorize");
 const { inSchool } = require("../services/schoolAccess");
-const { visibleSchoolIds, classFilter, oid } = require("../services/classScope");
+const { visibleSchoolIds, classFilter } = require("../services/classScope");
 const { resolve, isValidTimezone, DEFAULTS } = require("../services/schoolSettings");
 const ApiError = require("../utils/ApiError");
 const h = require("../utils/asyncHandler");
@@ -42,26 +40,26 @@ async function canSee(user, id) {
 
 router.get("/settings", validateId, h(async (req, res) => {
   if (!(await canSee(req.user, req.params.id))) throw ApiError.notFound("School not found");
-  const school = await School.findById(req.params.id).select("name code settings").lean();
+  const school = await db("schools").where({ id: req.params.id }).first("id", "name", "code", "settings");
   if (!school) throw ApiError.notFound("School not found");
-  sendSuccess(res, { message: "Settings", data: { school: { id: String(school._id), name: school.name, code: school.code }, settings: resolve(school.settings), defaults: DEFAULTS } });
+  sendSuccess(res, { message: "Settings", data: { school: { id: school.id, name: school.name, code: school.code }, settings: resolve(school.settings), defaults: DEFAULTS } });
 }));
 
 router.put("/settings", validateId, perm("settings.manage"), validate(settingsBody), h(async (req, res) => {
   if (!inSchool(req.user, req.params.id)) throw ApiError.notFound("School not found");
-  const school = await School.findById(req.params.id);
+  const school = await db("schools").where({ id: req.params.id }).first("id", "name", "settings");
   if (!school) throw ApiError.notFound("School not found");
   const b = req.valid.body;
   const toDate = (s) => new Date(`${s}T00:00:00.000Z`);
-  const next = { ...(school.settings?.toObject?.() || {}) };
+  const next = { ...(school.settings || {}) };
   for (const [k, v] of Object.entries(b)) {
     if (k === "terms") next.terms = v.map((t) => ({ name: t.name, start: toDate(t.start), end: toDate(t.end) }));
     else if (k === "holidays") next.holidays = v.map((x) => ({ date: toDate(x.date), name: x.name }));
     else if (k === "library" || k === "homework") next[k] = { ...(next[k] || {}), ...v };
     else next[k] = v;
   }
-  school.settings = next;
-  await school.save();
+  await db("schools").where({ id: school.id }).update({ settings: JSON.stringify(next), updatedAt: db.fn.now() });
+  school.settings = JSON.parse(JSON.stringify(next));
   req.log.info({ event: "school.settings.update", schoolId: school.id, fields: Object.keys(b) }, "School settings updated");
   sendSuccess(res, { message: `${school.name} settings saved`, data: { settings: resolve(school.settings) } });
 }));
@@ -69,7 +67,7 @@ router.put("/settings", validateId, perm("settings.manage"), validate(settingsBo
 // Holidays, terms, events and homework due dates in a range.
 router.get("/calendar", validateId, validate(z.object({ from: isoDay.optional(), to: isoDay.optional() }).strict(), "query"), h(async (req, res) => {
   if (!(await canSee(req.user, req.params.id))) throw ApiError.notFound("School not found");
-  const school = await School.findById(req.params.id).select("name settings").lean();
+  const school = await db("schools").where({ id: req.params.id }).first("id", "name", "settings");
   if (!school) throw ApiError.notFound("School not found");
   const s = resolve(school.settings);
   const now = new Date();
@@ -77,12 +75,12 @@ router.get("/calendar", validateId, validate(z.object({ from: isoDay.optional(),
   const to = req.valid.query.to || new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0)).toISOString().slice(0, 10);
   if (to < from) throw ApiError.badRequest("The end date must be after the start date.");
   if ((new Date(to) - new Date(from)) / 86400000 > 400) throw ApiError.badRequest("Choose a range of at most 400 days");
-  const range = { $gte: new Date(`${from}T00:00:00.000Z`), $lte: new Date(`${to}T23:59:59.999Z`) };
-  const sid = oid(req.params.id);
-  const events = await Announcement.find({ eventDate: range, $or: [{ school: sid }, { school: null }, { school: { $exists: false } }] }).select("title eventDate audience className").lean();
+  const range = [new Date(`${from}T00:00:00.000Z`), new Date(`${to}T23:59:59.999Z`)];
+  const sid = req.params.id;
+  const events = await db("announcements").whereBetween("eventDate", range).where((w) => w.where("schoolId", sid).orWhereNull("schoolId")).select("id", "title", "eventDate", "audience", "className");
   const scope = await classFilter(req.user);
-  const hwFilter = { school: sid, dueDate: range };
-  const homework = await Homework.find(scope ? { $and: [hwFilter, scope] } : hwFilter).select("title subject className section dueDate").limit(300).lean();
+  const homework = await db("homework").where({ schoolId: sid }).whereBetween("dueDate", range).modify((q) => { if (scope) q.where(scope); })
+    .orderBy([{ column: "dueDate" }, { column: "id" }]).limit(300).select("id", "title", "subject", "className", "section", "dueDate");
   const audienceOk = (a) => a.audience === "everyone" || (["parent"].includes(req.user.role) ? a.audience === "parents" : req.user.role === "student" ? a.audience === "students" : a.audience === "staff");
   sendSuccess(res, {
     message: "Calendar",
@@ -93,8 +91,8 @@ router.get("/calendar", validateId, validate(z.object({ from: isoDay.optional(),
       weeklyOffs: s.weeklyOffs,
       terms: s.terms.filter((t) => t.end >= from && t.start <= to),
       holidays: s.holidays.filter((x) => x.date >= from && x.date <= to),
-      events: events.filter(audienceOk).map((e) => ({ id: String(e._id), title: e.title, date: e.eventDate.toISOString().slice(0, 10) })),
-      homework: homework.map((x) => ({ id: String(x._id), title: x.title, subject: x.subject, className: x.className, section: x.section, date: x.dueDate.toISOString().slice(0, 10) })),
+      events: events.filter(audienceOk).map((e) => ({ id: e.id, title: e.title, date: e.eventDate.toISOString().slice(0, 10) })),
+      homework: homework.map((x) => ({ id: x.id, title: x.title, subject: x.subject, className: x.className, section: x.section || undefined, date: x.dueDate.toISOString().slice(0, 10) })),
     },
   });
 }));

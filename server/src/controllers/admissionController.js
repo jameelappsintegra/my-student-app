@@ -28,14 +28,14 @@ exports.list = async (req, res) => {
 
 exports.get = async (req, res) => {
   const admission = await service.getAdmission(req.params.id);
-  assertSchool(req.user, admission.school?._id || admission.school, "admission");
+  assertSchool(req.user, admission.school?.id || admission.school, "admission");
   sendSuccess(res, { message: "Admission retrieved", data: admission });
 };
 
 // A school admin may only act on their own schools' applications.
 async function ownApplication(req) {
   const a = await service.getAdmission(req.params.id);
-  assertSchool(req.user, a.school?._id || a.school, "admission");
+  assertSchool(req.user, a.school?.id || a.school, "admission");
 }
 
 exports.updateStatus = async (req, res) => {
