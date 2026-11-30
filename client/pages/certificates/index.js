@@ -70,7 +70,7 @@ export default function Certificates() {
   if (!can("certificates.issue")) return <Layout title="Certificates"><NoAccess /></Layout>;
   return (
     <Layout title="Certificates">
-      <PageHeader title="Certificates" subtitle="Transfer, bonafide, character and study certificates, with a verification code on each." actions={<button className="btn btn-primary" onClick={() => setDialog(true)}>Issue certificate</button>} />
+      <PageHeader title="Certificates" actions={<button className="btn btn-primary" onClick={() => setDialog(true)}>Issue certificate</button>} />
       <Notice message={notice} onDismiss={() => setNotice(null)} />
       <div className="flex flex-wrap gap-3 mb-4 items-end">
         <div className="w-64"><SchoolSelect value={school} onChange={setSchool} allowAll /></div>

@@ -1,16 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import Icon from "./Icon";
 import { translate } from "../../lib/i18n";
 import { getPref } from "../../lib/preferences";
 
+// Page title and actions. On phones the app bar already shows the title, so
+// the heading is kept for screen readers only and the subtitle is hidden.
 export function PageHeader({ title, subtitle, actions }) {
   return (
-    <div className="flex flex-wrap items-start justify-between gap-3 mb-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-slate-900">{title}</h1>
-        {subtitle && <p className="text-sm text-slate-500 mt-1">{subtitle}</p>}
+    <div className={`flex flex-wrap items-start justify-between gap-3 ${actions ? "mb-4" : "mb-0"} lg:mb-6`}>
+      <div className="min-w-0">
+        <h1 className="sr-only lg:not-sr-only text-2xl font-semibold text-slate-900">{title}</h1>
+        {subtitle && <p className="hidden lg:block text-sm text-slate-500 mt-1">{subtitle}</p>}
       </div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap gap-2 justify-end ml-auto">{actions}</div>}
     </div>
   );
 }
@@ -18,7 +21,7 @@ export function PageHeader({ title, subtitle, actions }) {
 export function Card({ title, children, className = "" }) {
   return (
     <section
-      className={`bg-white rounded-xl border border-slate-200 p-5 ${className}`}
+      className={`bg-white rounded-xl border border-slate-200 p-4 md:p-5 ${className}`}
     >
       {title && (
         <h2 className="text-base font-semibold text-slate-800 mb-4">{title}</h2>
@@ -51,12 +54,15 @@ export function Loading({ label = "Loading…", rows = 3 }) {
 }
 
 // A summary number with a label and an optional hint or link.
-export function StatTile({ label, value, hint, tone = "", href, as: As = "div" }) {
+export function StatTile({ label, value, hint, tone = "", href, icon, as: As = "div" }) {
   const body = (
-    <As className={`rounded-xl bg-white border border-slate-200 p-4 h-full ${href ? "transition-colors hover:border-primary/50" : ""}`}>
-      <p className="text-xs font-medium text-slate-500">{label}</p>
-      <p className={`text-2xl font-semibold mt-1 tabular-nums ${tone}`}>{value}</p>
-      {hint && <p className="text-xs text-slate-500 mt-1">{hint}</p>}
+    <As className={`rounded-xl bg-white border border-slate-200 p-3 md:p-4 h-full flex gap-3 ${href ? "transition-colors hover:border-primary/50" : ""}`}>
+      {icon && <span className="w-9 h-9 shrink-0 rounded-lg bg-primary/10 text-primary grid place-items-center" aria-hidden="true"><Icon name={icon} className="w-5 h-5" /></span>}
+      <span className="min-w-0 flex-1">
+        <span className="block text-xs font-medium text-slate-500 truncate">{label}</span>
+        <span className={`block text-xl md:text-2xl font-semibold mt-0.5 tabular-nums truncate ${tone}`}>{value}</span>
+        {hint && <span className="block text-xs text-slate-500 mt-0.5 truncate">{hint}</span>}
+      </span>
     </As>
   );
   if (!href) return body;
@@ -78,9 +84,10 @@ export function ErrorState({ error, onRetry }) {
   );
 }
 
-export function EmptyState({ title, message, action }) {
+export function EmptyState({ title, message, action, icon = "inbox" }) {
   return (
-    <div className="text-center py-12 px-4">
+    <div className="text-center py-10 px-4">
+      <Icon name={icon} className="w-10 h-10 mx-auto mb-2 text-slate-300" />
       <p className="font-medium text-slate-700">{title}</p>
       {message && (
         <p className="text-sm text-slate-500 mt-1 max-w-md mx-auto">

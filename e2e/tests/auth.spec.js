@@ -9,13 +9,13 @@ test.describe("signed out", () => {
     await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
 
     await page.getByLabel("Username").fill(ADMIN.username);
-    await page.getByLabel("Password").fill("wrong password");
+    await page.getByLabel("Password", { exact: true }).fill("wrong password");
     await page.getByRole("button", { name: "Sign in" }).click();
     // (Next.js also renders a hidden role="alert" route announcer.)
     await expect(page.locator(".alert-error")).toHaveText("Incorrect username or password.");
-    await expect(page.getByLabel("Password")).toHaveValue("");
+    await expect(page.getByLabel("Password", { exact: true })).toHaveValue("");
 
-    await page.getByLabel("Password").fill(ADMIN.password);
+    await page.getByLabel("Password", { exact: true }).fill(ADMIN.password);
     await page.getByRole("button", { name: "Sign in" }).click();
     await expect(page).toHaveURL(/\/admissions$/);
     await expect(page.getByRole("heading", { level: 1, name: "Admissions" })).toBeVisible();

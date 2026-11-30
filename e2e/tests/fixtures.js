@@ -27,11 +27,15 @@ async function api(request, method, path, data) {
 // to): pick(page, "School", { label: "E2E Test School" }) or pick(page, "Class", "4").
 async function pick(page, name, choice) {
   const group = page.getByRole("radiogroup", { name });
+  const select = page.getByRole("combobox", { name });
+  // A single choice (one school, one child) is picked automatically and not shown.
+  const shown = await group.or(select).first().waitFor({ timeout: 3000 }).then(() => true, () => false);
+  if (!shown) return undefined;
   if (await group.count()) {
     const chip = typeof choice === "object" ? group.getByRole("radio", { name: choice.label, exact: true }) : group.locator(`[data-value="${choice}"]`);
     return chip.first().click();
   }
-  return page.getByRole("combobox", { name }).selectOption(choice);
+  return select.selectOption(choice);
 }
 
 // One shared school for the whole run, created on first use.

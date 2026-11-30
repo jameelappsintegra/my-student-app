@@ -6,6 +6,7 @@ import SchoolSelect from "../../components/forms/SchoolSelect";
 import { useAuth } from "../../context/auth";
 import { api } from "../../services/api";
 import { WEEKDAYS, classLabel, formatDate, todayIso } from "../../constants";
+import Icon from "../../components/common/Icon";
 
 const pad = (n) => String(n).padStart(2, "0");
 const monthRange = (y, m) => ({ from: `${y}-${pad(m + 1)}-01`, to: `${y}-${pad(m + 1)}-${pad(new Date(Date.UTC(y, m + 1, 0)).getUTCDate())}` });
@@ -64,9 +65,9 @@ export default function Calendar() {
           <Chips label="School" className="form-control"  value={school} onChange={(e) => setSchool(e.target.value)}>{kidSchools.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Chips>
         ) : <div className="w-64"><SchoolSelect value={school} onChange={setSchool} /></div>}
         <div className="flex items-center gap-2">
-          <button className="btn btn-sm" aria-label="Previous month" onClick={() => move(-1)}>‹</button>
+          <button className="btn btn-sm" aria-label="Previous month" onClick={() => move(-1)}><Icon name="back" className="w-4 h-4" /></button>
           <span className="font-semibold w-36 text-center" aria-live="polite">{first.toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" })}</span>
-          <button className="btn btn-sm" aria-label="Next month" onClick={() => move(1)}>›</button>
+          <button className="btn btn-sm" aria-label="Next month" onClick={() => move(1)}><Icon name="chevronRight" className="w-4 h-4" /></button>
         </div>
       </div>
       {error ? <ErrorState error={error} /> : !data ? <Loading /> : (

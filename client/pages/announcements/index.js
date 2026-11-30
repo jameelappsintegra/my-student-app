@@ -34,9 +34,9 @@ function NewAnnouncement({ onDone }) {
           {user?.role !== "admin" && <option value="">Choose school…</option>}
           {schools.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </Chips>
-        <Chips max={16} className="select select-bordered select-sm" aria-label="Class" value={f.className} onChange={set("className")}>
+        <Chips className="select select-bordered select-sm" aria-label="Class" value={f.className} onChange={set("className")}>
           <option value="">Whole school</option>
-          {CLASSES.map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}
+          {CLASSES.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
         </Chips>
         <Chips className="select select-bordered select-sm" aria-label="Audience" value={f.audience} onChange={set("audience")}>
           <option value="everyone">Parents and staff</option>
@@ -60,7 +60,7 @@ export default function Announcements() {
   const upcoming = (data || []).filter((a) => a.eventDate && new Date(a.eventDate) >= new Date(Date.now() - 86400000)).sort((a, b) => a.eventDate.localeCompare(b.eventDate));
   return (
     <Layout title="Announcements">
-      <PageHeader title="Announcements" subtitle="Notices and upcoming events from your school." />
+      <PageHeader title="Announcements" />
       <Notice message={notice} onDismiss={() => setNotice(null)} />
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="lg:col-span-2 space-y-3">

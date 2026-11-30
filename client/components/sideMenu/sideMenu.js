@@ -15,15 +15,17 @@ const Sidemenu = () => {
   const t = useT();
 
   return (
-    <nav className="w-64 min-h-full bg-white border-r border-slate-200 p-4 flex flex-col" aria-label="Main">
+    <nav className="w-64 h-screen sticky top-0 bg-white border-r border-slate-200 flex flex-col" aria-label="Main">
       <Link href="/">
-        <a className="block px-3 mb-6 text-2xl font-bold text-primary">EduPro</a>
+        <a className="block px-7 pt-5 pb-3 text-2xl font-bold text-primary">EduPro</a>
       </Link>
-      <ul className="space-y-1 flex-1">
-        {sidebarItems(can, user?.role).map((item) => {
+      <ul className="space-y-0.5 flex-1 overflow-y-auto px-4 pb-4">
+        {sidebarItems(can, user?.role).map((item, i, all) => {
           const active = isActive(router.pathname, item.link);
+          const heading = item.group && item.group !== all[i - 1]?.group ? item.group : null;
           return (
             <li key={item.link}>
+              {heading && <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 px-3 mt-4 mb-1">{heading}</p>}
               <Link href={item.link}>
                 <a
                   aria-current={active ? "page" : undefined}
@@ -40,7 +42,7 @@ const Sidemenu = () => {
         })}
       </ul>
       {user && (
-        <div className="mt-auto pt-6 border-t border-slate-100">
+        <div className="border-t border-slate-100 p-4 bg-white">
           <Link href="/account">
             <a className="flex items-center gap-3 px-3 py-1 rounded-lg hover:bg-slate-100">
               <Avatar person={{ name: user.name || user.username, photoUrl: user.photoUrl }} size="w-9 h-9" text="text-xs" />
@@ -50,7 +52,8 @@ const Sidemenu = () => {
               </span>
             </a>
           </Link>
-          <button className="btn btn-ghost btn-sm w-full justify-start mt-2" onClick={signOut}>
+          <button className="btn btn-ghost btn-sm w-full justify-start gap-2 mt-2 font-normal" onClick={signOut}>
+            <Icon name="logout" className="w-4 h-4" />
             {t("Sign out")}
           </button>
         </div>

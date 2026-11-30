@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import Chips from "../common/Chips";
+import Icon from "../common/Icon";
 import Link from "next/link";
 import { Card, EmptyState, ErrorState, Loading, Notice, PageHeader, StatTile } from "../common";
 import useSchools from "../../hooks/useSchools";
@@ -28,23 +29,23 @@ export default function LibrarianHome() {
   const first = (user?.name || "").split(" ")[0];
   return (
     <>
-      <PageHeader title={`Good day${first ? `, ${first}` : ""}`} subtitle="Your library today"
-        actions={schools.length > 1 && <Chips className="select select-bordered select-sm" aria-label="School" value={school} onChange={(e) => setSchool(e.target.value)}>{schools.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Chips>} />
+      <PageHeader title={`Good day${first ? `, ${first}` : ""}`}
+        actions={<>
+          {schools.length > 1 && <Chips className="select select-bordered select-sm" aria-label="School" value={school} onChange={(e) => setSchool(e.target.value)}>{schools.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Chips>}
+          <Link href="/library?tab=import"><a className="btn btn-ghost btn-square" aria-label="Import books (CSV)" title="Import books (CSV)"><Icon name="upload" className="w-5 h-5" /></a></Link>
+          <Link href="/library"><a className="btn btn-primary gap-1"><Icon name="book" className="w-4 h-4" />Lend a book</a></Link>
+        </>} />
       <Notice message={notice} onDismiss={() => setNotice(null)} />
       {state.error ? <ErrorState error={state.error} onRetry={load} /> : !d ? <Loading /> : (
         <div className="space-y-4">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <StatTile label="Books" value={d.books.titles} hint={`${d.books.copies} copies · ${d.books.onShelf} on the shelf`} href="/library" />
-            <StatTile label="On loan" value={d.loans.onLoan} hint={`${d.loans.dueToday} due back today`} href="/library?tab=loans" />
-            <StatTile label="Overdue" value={d.loans.overdue} tone={d.loans.overdue ? "text-error" : "text-success"} hint={d.loans.overdue ? "Send reminders below" : "Nothing late"} href="/library?tab=loans&status=overdue" />
-            <StatTile label="Reservations" value={d.reservations.ready + d.reservations.waiting} hint={`${d.reservations.ready} ready to collect · ${d.reservations.waiting} waiting`} href="/library?tab=reservations" />
+            <StatTile icon="book" label="Books" value={d.books.titles} hint={`${d.books.copies} copies · ${d.books.onShelf} on the shelf`} href="/library" />
+            <StatTile icon="send" label="On loan" value={d.loans.onLoan} hint={`${d.loans.dueToday} due back today`} href="/library?tab=loans" />
+            <StatTile icon="alert" label="Overdue" value={d.loans.overdue} tone={d.loans.overdue ? "text-error" : "text-success"} hint={d.loans.overdue ? undefined : "Nothing late"} href="/library?tab=loans&status=overdue" />
+            <StatTile icon="pin" label="Reservations" value={d.reservations.ready + d.reservations.waiting} hint={`${d.reservations.ready} ready to collect · ${d.reservations.waiting} waiting`} href="/library?tab=reservations" />
             <StatTile label="Unpaid fines" value={m(d.fines.due)} tone={d.fines.due ? "text-warning" : ""} hint={`Fine is ${m(d.fines.finePerDay)} a day`} href="/library?tab=loans&status=fines" />
             <StatTile label="Fines collected this month" value={m(d.fines.collectedThisMonth)} hint={d.fines.waivedThisMonth ? `${m(d.fines.waivedThisMonth)} waived` : "None waived"} />
             <StatTile label="Lent this month" value={d.loans.thisMonth} hint={`${d.loans.returnsThisMonth} returned`} />
-            <div className="rounded-xl bg-white border border-slate-200 p-4 flex flex-col gap-2 justify-center">
-              <Link href="/library"><a className="btn btn-primary btn-sm">Lend a book</a></Link>
-              <Link href="/library?tab=import"><a className="btn btn-sm">Import books (CSV)</a></Link>
-            </div>
           </div>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
             <Card title={`Overdue (${d.loans.overdue})`} className="lg:col-span-2">
@@ -59,7 +60,7 @@ export default function LibrarianHome() {
                         </span>
                         <span className="flex items-center gap-2">
                           <span className="badge badge-error badge-sm whitespace-nowrap">{x.daysLate} days · {m(x.daysLate * d.fines.finePerDay)}</span>
-                          <button className="btn btn-xs" onClick={() => act(() => api.library.remind(x.id))}>{x.remindedAt ? `Remind again` : "Remind"}</button>
+                          <button className="btn btn-xs gap-1" onClick={() => act(() => api.library.remind(x.id))}><Icon name="bell" className="w-3 h-3" />{x.remindedAt ? `Remind again` : "Remind"}</button>
                         </span>
                       </li>
                     ))}
@@ -68,7 +69,6 @@ export default function LibrarianHome() {
                     <button className="btn btn-sm btn-warning" onClick={() => act(() => api.library.remindOverdue(school))}>Remind all overdue</button>
                     <Link href="/library?tab=loans&status=overdue"><a className="btn btn-sm btn-ghost">See all overdue</a></Link>
                   </div>
-                  <p className="text-xs text-slate-500 mt-2">Reminders go to the student&apos;s and parents&apos; EduPro notifications. &ldquo;Remind all&rdquo; skips loans reminded in the last 2 days.</p>
                 </>
               )}
             </Card>

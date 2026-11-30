@@ -53,7 +53,8 @@ test("add a student, upload a photo, edit, then delete", async ({ page }, testIn
   await expect(page.getByText("Seventh Standard – Section A · Roll 12")).toBeVisible();
 
   // Delete with confirmation; the student disappears from search.
-  await page.getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("button", { name: "More actions" }).click();
+  await page.getByRole("menuitem", { name: "Delete" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
   await expect(page).toHaveURL(/\/students$/);
   const res = await page.request.get(`/api/search?q=${child.firstName}`);
@@ -117,12 +118,14 @@ test("schools: add, edit and the guard on deleting a school with students", asyn
   await d.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText(`Harbour School ${code} added`)).toBeVisible();
   const card = page.locator("section", { hasText: `Harbour School ${code}` });
-  await card.getByRole("button", { name: "Delete" }).click();
+  await card.getByRole("button", { name: /More actions/ }).click();
+  await page.getByRole("menuitem", { name: "Delete" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
   await expect(page.getByText("School deleted")).toBeVisible();
 
   const e2e = page.locator("section", { hasText: "E2E Test School" });
-  await e2e.getByRole("button", { name: "Delete" }).click();
+  await e2e.getByRole("button", { name: /More actions/ }).click();
+  await page.getByRole("menuitem", { name: "Delete" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
   await expect(page.getByRole("dialog").locator(".alert-error")).toContainText("Mark it inactive instead");
 });

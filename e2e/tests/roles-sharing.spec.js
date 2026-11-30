@@ -28,7 +28,7 @@ async function signInAs(browser, username) {
   const page = await ctx.newPage();
   await page.goto("/login");
   await page.getByLabel("Username").fill(username);
-  await page.getByLabel("Password").fill(PW);
+  await page.getByLabel("Password", { exact: true }).fill(PW);
   await page.getByRole("button", { name: "Sign in" }).click();
   // Wait for the redirect to finish and the home page to load.
   await page.waitForURL((u) => !u.pathname.startsWith("/login"));

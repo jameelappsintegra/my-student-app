@@ -94,7 +94,7 @@ const Layout = ({ title, back, children }) => {
             <GlobalSearch autoFocus className="flex-1" onNavigate={() => setSearchOpen(false)} />
             <button className="btn btn-ghost" onClick={() => setSearchOpen(false)}>Cancel</button>
           </div>
-          <p className="p-4 text-sm text-slate-500">Type at least two letters of a name or an admission number.</p>
+          <p className="p-4 text-sm text-slate-500">Name or admission no.</p>
         </div>
       )}
     </>

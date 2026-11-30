@@ -30,7 +30,7 @@ export default function PublishResults() {
   };
   return (
     <Layout title="Publish results">
-      <PageHeader title="Publish results" subtitle="Teachers enter marks as drafts. Parents see them only after you publish." />
+      <PageHeader title="Publish results" subtitle="Parents see marks only after you publish." />
       <Notice message={notice} onDismiss={() => setNotice(null)} />
       <Card className="mb-4">
         <ClassPicker value={cls} onChange={setCls} />

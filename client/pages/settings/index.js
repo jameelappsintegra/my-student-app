@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import Chips from "../../components/common/Chips";
+import Icon from "../../components/common/Icon";
 import Layout from "../../components/layout/layout";
 import { Card, ErrorState, Loading, NoAccess, Notice, PageHeader } from "../../components/common";
 import SchoolSelect from "../../components/forms/SchoolSelect";
@@ -72,7 +73,7 @@ export default function Settings() {
         <div className="space-y-4">
           <Card title="Region and money">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <Chips max={24} label="Currency" className="form-control"  value={f.currency} onChange={(e) => set("currency", e.target.value)}>
+              <Chips label="Currency" className="form-control"  value={f.currency} onChange={(e) => set("currency", e.target.value)}>
                   {[...new Set([f.currency, ...CURRENCIES])].map((c) => <option key={c}>{c}</option>)}
                 </Chips>
               <label className="form-control"><span className="label-text mb-1">Number format (locale)</span>
@@ -82,7 +83,7 @@ export default function Settings() {
                   {[...new Set([f.timezone, ...ZONES])].map((z) => <option key={z}>{z}</option>)}
                 </Chips>
             </div>
-            <p className="text-sm text-slate-500 mt-2">Fees will show like <strong>{money(125000, f.currency, f.locale)}</strong>. &quot;Today&quot; for attendance and late homework follows the school&apos;s time zone.</p>
+            <p className="text-sm text-slate-500 mt-2">Preview: <strong>{money(125000, f.currency, f.locale)}</strong></p>
           </Card>
 
           <Card title="Academic year and school days">
@@ -91,13 +92,17 @@ export default function Settings() {
                   {MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
                 </Chips>
               <fieldset><legend className="label-text mb-1">Weekly off days</legend>
-                <div className="flex flex-wrap gap-2">
-                  {WEEKDAYS.map((d, i) => (
-                    <label key={d} className="label cursor-pointer gap-1 p-0">
-                      <input type="checkbox" className="checkbox checkbox-xs checkbox-primary" checked={f.weeklyOffs.includes(i)} onChange={(e) => set("weeklyOffs", e.target.checked ? [...f.weeklyOffs, i].sort() : f.weeklyOffs.filter((x) => x !== i))} />
-                      <span className="label-text text-sm">{d.slice(0, 3)}</span>
-                    </label>
-                  ))}
+                <div className="flex flex-wrap gap-1.5">
+                  {WEEKDAYS.map((d, i) => {
+                    const on = f.weeklyOffs.includes(i);
+                    return (
+                      <button key={d} type="button" aria-pressed={on} title={d}
+                        className={`btn btn-sm rounded-full px-3 normal-case gap-1 ${on ? "btn-primary" : "btn-ghost bg-slate-100 border border-slate-200 text-slate-700"}`}
+                        onClick={() => set("weeklyOffs", on ? f.weeklyOffs.filter((x) => x !== i) : [...f.weeklyOffs, i].sort())}>
+                        {on && <Icon name="check" className="w-3.5 h-3.5" />}{d.slice(0, 3)}
+                      </button>
+                    );
+                  })}
                 </div>
               </fieldset>
             </div>
@@ -155,7 +160,9 @@ export default function Settings() {
           </Card>
 
           {saveError && <div className="alert alert-error py-2" role="alert"><span>{saveError.message}</span></div>}
-          <div className="flex justify-end"><button className={`btn btn-primary ${busy ? "loading" : ""}`} disabled={busy} onClick={save}>Save settings</button></div>
+          <div className="sticky bottom-20 lg:bottom-4 z-20 flex justify-end">
+            <button className={`btn btn-primary shadow-lg gap-1 ${busy ? "loading" : ""}`} disabled={busy} onClick={save}>{!busy && <Icon name="save" className="w-4 h-4" />}Save settings</button>
+          </div>
         </div>
       )}
     </Layout>

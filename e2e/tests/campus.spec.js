@@ -11,7 +11,7 @@ async function signInAs(browser, username, opts = {}) {
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/login");
   await page.getByLabel("Username").fill(username);
-  await page.getByLabel("Password").fill(PW);
+  await page.getByLabel("Password", { exact: true }).fill(PW);
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.waitForURL((u) => !u.pathname.startsWith("/login"));
   await expect(page.locator("main h1")).toBeVisible();
@@ -44,6 +44,7 @@ test("student hands in homework online; teacher marks it; parent sees the mark",
   const s = await setup(page.request);
   const { ctx: tc, page: teacher } = await signInAs(browser, s.teacher);
   await teacher.goto("/homework");
+  await teacher.getByRole("button", { name: "New homework" }).click();
   await pick(teacher, "School", { label: s.school.name });
   await pick(teacher, "Class", "8");
   await teacher.getByLabel(/Section/).fill("C");

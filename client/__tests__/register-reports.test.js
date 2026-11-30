@@ -38,7 +38,7 @@ describe("attendance register", () => {
     render(<Register />);
     expect(screen.getByText("Choose a class")).toBeInTheDocument();
 
-    await screen.findByRole("radio", { name: "Green Valley" }); // only school is auto-selected
+    await waitFor(() => expect(api.schools.list).toHaveBeenCalled()); // one school: picked automatically
     await pick(user, "Class", "5");
     await user.type(screen.getByLabelText("Section"), "a1");
     await waitFor(() => expect(api.register.get).toHaveBeenLastCalledWith(expect.objectContaining({ school: "s1", className: "5", section: "A" })));

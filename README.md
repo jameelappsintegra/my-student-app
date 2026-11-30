@@ -55,7 +55,10 @@ EduPro is a school management app. This repository holds three parts:
   - Stored codes show as words ("School bus", "Half day", "Active", "Fine ₹12 · unpaid").
   - Lists: on phones the search box stays visible and other filters open from a **Filters** button. Students sort by name, admission number or roll (column headers on desktop, a Sort option on phones). Class insights sorts by attendance, marks or homework, and report cards can be sorted by any column.
   - Returning a book, removing a student from a bus, cancelling a reservation and deleting homework ask first. Returning a late book asks whether the fine was paid, waived or is still due.
-  - A short **Getting started** card on each role's home screen the first time they sign in on a device.
+  - A short **Getting started** card on each role's home screen the first time they sign in on a device. It folds away on phones.
+  - **Less text, clearer actions**: each card shows one main button, and the rest (Edit, Reset password, Change status, Delete) sit behind a **⋯** menu. Page subtitles and helper notes were cut down. The menu is grouped (Daily, Students, Library & transport, Admin). New admission and Import are buttons on their own pages.
+  - A single choice is picked for you: a teacher with one school, or a parent with one child, never sees a one-option picker.
+  - Search boxes search as you type (no Search button). New homework opens in a dialog. The sign-in page has a show/hide password button. Charts use the role's colour. The settings Save button stays on screen while you scroll, and weekly offs are tap-to-toggle chips. Audit entries read as words ("Fee payment removed").
 
 > 🔐 **Sign-in is required.** Every page and every data endpoint needs a session (except the certificate verification page).
 > - Passwords are bcrypt-hashed.

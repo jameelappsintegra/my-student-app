@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import Chips from "../common/Chips";
 import Link from "next/link";
 import { Avatar, ConfirmDialog, Dialog } from "../common";
+import ActionMenu from "../common/ActionMenu";
 import Icon from "../common/Icon";
 import { api } from "../../services/api";
 import { STUDENT_STATUS, ageFrom, classLabel, fullName, money, humanize } from "../../constants";
@@ -96,14 +97,14 @@ export default function ProfileHeader({ student, attendance, results, fees, onCh
             {student.bloodGroup && <span className="badge badge-outline">Blood {student.bloodGroup}</span>}
           </div>
         </div>
-        {canManage && <div className="flex gap-2 justify-center sm:flex-col">
+        {canManage && <div className="flex gap-1 justify-center items-center sm:self-start">
           <Link href={`/students/${student.id}/edit`}>
-            <a className="btn btn-sm gap-1"><Icon name="edit" className="w-4 h-4" />Edit</a>
+            <a className="btn btn-sm btn-primary gap-1"><Icon name="edit" className="w-4 h-4" />Edit</a>
           </Link>
-          <button className="btn btn-sm" onClick={() => { setStatus(student.status); setDialog("status"); }}>Change status</button>
-          <button className="btn btn-sm btn-ghost text-error gap-1" onClick={() => setDialog("delete")}>
-            <Icon name="trash" className="w-4 h-4" />Delete
-          </button>
+          <ActionMenu items={[
+            { label: "Change status", icon: "refresh", onClick: () => { setStatus(student.status); setDialog("status"); } },
+            { label: "Delete", icon: "trash", danger: true, onClick: () => setDialog("delete") },
+          ]} />
         </div>}
       </div>
       {photoError && <div className="alert alert-error mt-4 py-2" role="alert"><span>{photoError}</span></div>}

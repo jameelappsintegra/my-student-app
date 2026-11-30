@@ -1,6 +1,8 @@
 import { useState } from "react";
 import Chips from "../../components/common/Chips";
 import Link from "next/link";
+import ActionMenu from "../../components/common/ActionMenu";
+import Icon from "../../components/common/Icon";
 import Layout from "../../components/layout/layout";
 import { Card, ConfirmDialog, Dialog, EmptyState, ErrorState, Loading, Notice, PageHeader } from "../../components/common";
 import useApi from "../../hooks/useApi";
@@ -77,7 +79,7 @@ export default function Schools() {
 
   return (
     <Layout title="Schools">
-      <PageHeader title="Schools" subtitle="Schools managed in EduPro." actions={<button className="btn btn-primary" onClick={() => setDialog({ kind: "edit" })}>Add school</button>} />
+      <PageHeader title="Schools" actions={<button className="btn btn-primary gap-1" onClick={() => setDialog({ kind: "edit" })}><Icon name="plus" className="w-4 h-4" />Add school</button>} />
       <Notice message={notice} onDismiss={() => setNotice(null)} />
       {loading && !data ? (
         <Loading />
@@ -94,17 +96,19 @@ export default function Schools() {
                   <h2 className="font-semibold text-slate-900">{s.name}</h2>
                   <p className="text-xs text-slate-500">{s.code} · {s.board}{s.city ? ` · ${s.city}` : ""}</p>
                 </div>
-                {!s.active && <span className="badge badge-ghost badge-sm shrink-0">Inactive</span>}
+                <div className="flex items-start gap-1 shrink-0">
+                  {!s.active && <span className="badge badge-ghost badge-sm mt-1">Inactive</span>}
+                  <ActionMenu label={`More actions for ${s.name}`} items={[
+                    { label: "Edit", icon: "edit", onClick: () => setDialog({ kind: "edit", school: s }) },
+                    { label: "Delete", icon: "trash", danger: true, onClick: () => { setDelError(null); setDialog({ kind: "delete", school: s }); } },
+                  ]} />
+                </div>
               </div>
               <p className="text-3xl font-semibold mt-3 tabular-nums">{s.activeStudents}</p>
               <p className="text-xs text-slate-500">active students</p>
               {s.principalName && <p className="text-sm text-slate-600 mt-2">Principal: {s.principalName}</p>}
               {s.phone && <p className="text-sm"><a className="link link-primary" href={`tel:${s.phone.replace(/\s/g, "")}`}>{s.phone}</a></p>}
-              <div className="flex flex-wrap gap-2 mt-4">
-                <Link href={`/students?school=${s.id}`}><a className="btn btn-sm">View students</a></Link>
-                <button className="btn btn-sm btn-ghost" onClick={() => setDialog({ kind: "edit", school: s })}>Edit</button>
-                <button className="btn btn-sm btn-ghost text-error" onClick={() => { setDelError(null); setDialog({ kind: "delete", school: s }); }}>Delete</button>
-              </div>
+              <Link href={`/students?school=${s.id}`}><a className="btn btn-sm btn-outline mt-4 gap-1">Students<Icon name="chevronRight" className="w-4 h-4" /></a></Link>
             </Card>
           ))}
         </div>

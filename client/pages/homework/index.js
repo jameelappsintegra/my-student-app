@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
+import Icon from "../../components/common/Icon";
 import Layout from "../../components/layout/layout";
 import { Card, Dialog, EmptyState, ErrorState, Loading, Notice, PageHeader, useConfirm } from "../../components/common";
 import ClassPicker from "../../components/forms/ClassPicker";
@@ -8,34 +9,37 @@ import { useAuth } from "../../context/auth";
 import { api } from "../../services/api";
 import { classLabel, formatDate, todayIso } from "../../constants";
 
-function PostHomework({ onDone }) {
+function PostHomework({ onDone, onClose }) {
   const [cls, setCls] = useState({ school: "", className: "", section: "" });
   const [f, setF] = useState({ subject: "", title: "", details: "", dueDate: "", online: false, maxMarks: "" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   return (
-    <form className="space-y-2" onSubmit={async (e) => {
+    <Dialog title="New homework" onClose={onClose} footer={<>
+      <button type="button" className="btn btn-ghost" onClick={onClose}>Cancel</button>
+      <button type="submit" form="post-homework" className={`btn btn-primary gap-1 ${busy ? "loading" : ""}`} disabled={busy}>{!busy && <Icon name="send" className="w-4 h-4" />}Post homework</button>
+    </>}>
+    <form id="post-homework" className="space-y-3" onSubmit={async (e) => {
       e.preventDefault(); setBusy(true); setError(null);
       try {
         const r = await api.homework.create({ ...cls, section: cls.section || undefined, subject: f.subject.trim(), title: f.title.trim(), details: f.details.trim() || undefined, dueDate: f.dueDate, onlineSubmission: f.online, ...(f.maxMarks ? { maxMarks: Number(f.maxMarks) } : {}) });
-        setF({ ...f, title: "", details: "", dueDate: "" });
         onDone(r.message);
       } catch (err) { setError(err.errors?.length ? { message: err.errors.map((x) => x.message).join(". ") } : err); } finally { setBusy(false); }
     }}>
       <ClassPicker value={cls} onChange={setCls} />
-      <div className="grid gap-2 sm:grid-cols-3">
-        <input className="input input-bordered input-sm" placeholder="Subject" aria-label="Subject" value={f.subject} onChange={(e) => setF({ ...f, subject: e.target.value })} />
-        <input className="input input-bordered input-sm sm:col-span-2" placeholder="What to do" aria-label="Homework title" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
+      <div className="grid gap-2 grid-cols-3">
+        <input className="input input-bordered" placeholder="Subject" aria-label="Subject" value={f.subject} onChange={(e) => setF({ ...f, subject: e.target.value })} />
+        <input className="input input-bordered col-span-2" placeholder="What to do" aria-label="Homework title" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
       </div>
       <textarea className="textarea textarea-bordered w-full" rows={2} placeholder="Details (optional)" aria-label="Details" value={f.details} onChange={(e) => setF({ ...f, details: e.target.value })} />
-      <div className="flex flex-wrap items-end gap-4">
-        <label className="form-control w-48"><span className="label-text mb-1">Due date</span><input type="date" min={todayIso()} className="input input-bordered input-sm" value={f.dueDate} onChange={(e) => setF({ ...f, dueDate: e.target.value })} /></label>
-        <label className="label cursor-pointer gap-2"><input type="checkbox" className="toggle toggle-sm toggle-primary" checked={f.online} onChange={(e) => setF({ ...f, online: e.target.checked })} /><span className="label-text">Students hand in online</span></label>
-        <label className="form-control w-28"><span className="label-text mb-1">Marks (optional)</span><input type="number" min="1" className="input input-bordered input-sm" placeholder="Out of" value={f.maxMarks} onChange={(e) => setF({ ...f, maxMarks: e.target.value })} /></label>
+      <div className="grid grid-cols-2 gap-2">
+        <label className="form-control"><span className="label-text mb-1">Due date</span><input type="date" min={todayIso()} className="input input-bordered" value={f.dueDate} onChange={(e) => setF({ ...f, dueDate: e.target.value })} /></label>
+        <label className="form-control"><span className="label-text mb-1">Marks (optional)</span><input type="number" min="1" className="input input-bordered" placeholder="Out of" value={f.maxMarks} onChange={(e) => setF({ ...f, maxMarks: e.target.value })} /></label>
       </div>
+      <label className="label cursor-pointer justify-start gap-3"><input type="checkbox" className="toggle toggle-primary" checked={f.online} onChange={(e) => setF({ ...f, online: e.target.checked })} /><span className="label-text">Students hand in online</span></label>
       {error && <div className="alert alert-error py-2" role="alert"><span>{error.message}</span></div>}
-      <button className={`btn btn-primary btn-sm ${busy ? "loading" : ""}`} disabled={busy}>Post homework</button>
     </form>
+    </Dialog>
   );
 }
 
@@ -60,7 +64,7 @@ function SubmitForm({ hw, sub, onDone }) {
       try { const r = await api.homework.submit(hw.id, { ...(text.trim() ? { text: text.trim() } : {}), ...(link.trim() ? { link: link.trim() } : {}) }); onDone(r.message); } catch (err) { setError(err.errors?.length ? err.errors.map((x) => x.message).join(". ") : err.message); } finally { setBusy(false); }
     }}>
       <textarea className="textarea textarea-bordered w-full" rows={3} placeholder="Write your answer" aria-label={`Answer for ${hw.title}`} value={text} onChange={(e) => setText(e.target.value)} />
-      <input className="input input-bordered input-sm w-full" type="url" placeholder="Link to your work (optional), e.g. https://docs.google.com/…" aria-label="Link to your work" value={link} onChange={(e) => setLink(e.target.value)} />
+      <input className="input input-bordered input-sm w-full" type="url" placeholder="Link (optional)" aria-label="Link to your work" value={link} onChange={(e) => setLink(e.target.value)} />
       {error && <p className="text-error text-sm" role="alert">{error}</p>}
       <button className={`btn btn-primary btn-sm ${busy ? "loading" : ""}`} disabled={busy}>{sub ? "Hand in again" : "Hand in"}</button>
     </form>
@@ -122,6 +126,7 @@ export default function Homework() {
   const { data, loading, error, reload } = useApi(() => api.homework.list({ upcoming }), [upcoming]);
   const [notice, setNotice] = useState(null);
   const [reviewing, setReviewing] = useState(null);
+  const [posting, setPosting] = useState(false);
   const [confirm, confirmDialog] = useConfirm();
   const router = useRouter();
   const today = todayIso();
@@ -133,10 +138,13 @@ export default function Homework() {
   }, [router.query.review, data]);
   return (
     <Layout title="Homework">
-      <PageHeader title="Homework" subtitle={user?.role === "parent" ? "Homework for your children's classes." : isStudent ? "Your homework. Hand in online where it says so." : "Homework for your classes."}
-        actions={<label className="label cursor-pointer gap-2"><span className="label-text">Upcoming only</span><input type="checkbox" className="toggle toggle-sm toggle-primary" checked={upcoming} onChange={(e) => setUpcoming(e.target.checked)} /></label>} />
+      <PageHeader title="Homework"
+        actions={<>
+          <label className="label cursor-pointer gap-2"><span className="label-text">Upcoming only</span><input type="checkbox" className="toggle toggle-sm toggle-primary" checked={upcoming} onChange={(e) => setUpcoming(e.target.checked)} /></label>
+          {can("homework.manage") && <button className="btn btn-primary gap-1" onClick={() => setPosting(true)}><Icon name="plus" className="w-4 h-4" />New homework</button>}
+        </>} />
       <Notice message={notice} onDismiss={() => setNotice(null)} />
-      {can("homework.manage") && <Card title="Post homework" className="mb-4"><PostHomework onDone={(m) => { setNotice(m); reload(); }} /></Card>}
+      {posting && <PostHomework onClose={() => setPosting(false)} onDone={(m) => { setPosting(false); setNotice(m); reload(); }} />}
       {loading && !data ? <Loading /> : error ? <ErrorState error={error} onRetry={reload} /> : data.length === 0 ? (
         <Card><EmptyState title="No homework" message={upcoming ? "Nothing due right now." : "No homework has been posted yet."} /></Card>
       ) : (
@@ -167,7 +175,7 @@ export default function Homework() {
                     {can("homework.manage") && <button className="btn btn-ghost btn-xs text-error" onClick={async () => {
                       if (!(await confirm({ title: `Delete "${h.title}"?`, message: h.submissionCounts?.submitted ? `${h.submissionCounts.submitted} students have handed it in; their work is kept but no longer shown.` : "Students and parents will no longer see it.", confirmLabel: "Delete", danger: true }))) return;
                       await api.homework.remove(h.id); setNotice("Homework deleted"); reload();
-                    }}>Delete</button>}
+                    }} aria-label={`Delete ${h.title}`} title="Delete"><Icon name="trash" className="w-4 h-4" /></button>}
                   </div>
                 </div>
               </Card>

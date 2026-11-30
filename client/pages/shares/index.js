@@ -53,7 +53,7 @@ function RequestForm({ onDone }) {
         ))}
       </fieldset>
       <label className="form-control">
-        <span className="label-text mb-1">Reason (the other school sees this)</span>
+        <span className="label-text mb-1">Reason</span>
         <textarea className="textarea textarea-bordered" rows={2} placeholder="e.g. Student is transferring to our school next term" value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} />
       </label>
       <label className="form-control w-40">
@@ -62,7 +62,6 @@ function RequestForm({ onDone }) {
       </label>
       {error && <div className="alert alert-error py-2" role="alert"><span>{error.message}</span></div>}
       <button className={`btn btn-primary ${busy ? "loading" : ""}`} disabled={busy}>Send request</button>
-      <p className="text-xs text-slate-500">Access is read-only, limited to what is approved, and ends automatically.</p>
     </form>
   );
 }
@@ -155,7 +154,7 @@ export default function Shares() {
         )}
         <Card title={tab === "outgoing" ? "Your requests" : "Requests for your school's students"} className={tab === "outgoing" ? "lg:col-span-2" : "lg:col-span-3"}>
           {loading && !data ? <Loading /> : error ? <ErrorState error={error} onRetry={reload} /> : data.length === 0 ? (
-            <EmptyState title="Nothing here yet" message={tab === "outgoing" ? "Requests you send appear here with their status." : "When another school asks to see one of your students, approve or reject it here."} />
+            <EmptyState title="Nothing here yet" message={tab === "outgoing" ? "" : "When another school asks to see one of your students, approve or reject it here."} />
           ) : (
             <ul className="divide-y divide-slate-100">
               {data.map((s) => <ShareRow key={s.id} s={s} incoming={tab === "incoming"} onDecide={(x) => setDialog(x)} onRevoke={async (x) => { const r = await api.shares.revoke(x.id); done(r.message); }} />)}

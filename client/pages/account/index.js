@@ -1,10 +1,11 @@
 import { useRef, useState } from "react";
-import Chips from "../../components/common/Chips";
 import Layout from "../../components/layout/layout";
+import Icon from "../../components/common/Icon";
+import LanguageSelect from "../../components/common/LanguageSelect";
 import { Avatar, Card, Notice, PageHeader } from "../../components/common";
 import { useAuth } from "../../context/auth";
 import { api, ApiError } from "../../services/api";
-import { LANGUAGES, useT } from "../../lib/i18n";
+import { useT } from "../../lib/i18n";
 import { setPref, usePrefs } from "../../lib/preferences";
 
 // Appearance and language for this device.
@@ -13,20 +14,19 @@ function DisplaySettings() {
   const prefs = usePrefs();
   return (
     <Card title={t("Display")}>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <fieldset>
-          <legend className="label-text font-medium mb-2">{t("Appearance")}</legend>
-          <div className="btn-group w-full" role="radiogroup" aria-label={t("Appearance")}>
-            {[["system", t("Follow my phone")], ["light", t("Light")], ["dark", t("Dark")]].map(([k, l]) => (
-              <button key={k} type="button" role="radio" aria-checked={prefs.mode === k} className={`btn btn-sm flex-1 ${prefs.mode === k ? "btn-primary" : "btn-ghost bg-slate-100"}`} onClick={() => setPref("mode", k)}>{l}</button>
+      <div className="grid gap-4 grid-cols-1 sm:grid-cols-2">
+        <div className="min-w-0">
+          <p className="label-text font-medium mb-2" id="appearance-label">{t("Appearance")}</p>
+          <div className="tabs tabs-boxed bg-slate-100 p-1 grid grid-cols-3 w-full" role="radiogroup" aria-labelledby="appearance-label">
+            {[["system", t("Auto"), "settings"], ["light", t("Light"), "sun"], ["dark", t("Dark"), "moon"]].map(([k, l, icon]) => (
+              <button key={k} type="button" role="radio" aria-checked={prefs.mode === k} className={`tab tab-sm h-9 gap-1.5 rounded-md ${prefs.mode === k ? "tab-active" : ""}`} onClick={() => setPref("mode", k)}>
+                <Icon name={icon} className="w-4 h-4" />{l}
+              </button>
             ))}
           </div>
-        </fieldset>
-        <Chips label={<>{t("Language")}</>} className="form-control"  value={prefs.lang} onChange={(e) => setPref("lang", e.target.value)}>
-            {LANGUAGES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-          </Chips>
+        </div>
+        <LanguageSelect />
       </div>
-      <p className="text-xs text-slate-500 mt-3">Saved on this device. The menus, home screen, progress and fees pages follow the language; other pages and messages from the school stay in English for now.</p>
     </Card>
   );
 }
@@ -107,9 +107,6 @@ export default function Account() {
             <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/heic" className="hidden" data-testid="my-photo-input" aria-label="Choose your photo" onChange={(e) => upload(e.target.files?.[0])} />
           </div>
           {photoError && <div className="alert alert-error mt-3 py-2" role="alert"><span>{photoError}</span></div>}
-          <p className="text-xs text-slate-500 mt-3">
-            {["parent", "student"].includes(user.role) ? "Your photo is visible only to you and the school office." : "Your photo is visible to people signed in to EduPro, so parents and colleagues can recognise you."}
-          </p>
         </Card>
         <DisplaySettings />
         <Card title="Change password">

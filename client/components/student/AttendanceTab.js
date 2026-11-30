@@ -3,6 +3,7 @@ import { Card, Dialog, ErrorState, Loading } from "../common";
 import useApi from "../../hooks/useApi";
 import { api } from "../../services/api";
 import { ATTENDANCE, todayIso } from "../../constants";
+import Icon from "../common/Icon";
 
 const pad = (n) => String(n).padStart(2, "0");
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -71,9 +72,9 @@ export default function AttendanceTab({ studentId, yearSummary, onChanged, canEd
 
       <Card>
         <div className="flex items-center justify-between mb-3">
-          <button className="btn btn-sm btn-ghost" onClick={() => shift(-1)} aria-label="Previous month">‹</button>
+          <button className="btn btn-sm btn-ghost" onClick={() => shift(-1)} aria-label="Previous month"><Icon name="back" className="w-4 h-4" /></button>
           <h3 className="font-semibold">{monthLabel}</h3>
-          <button className="btn btn-sm btn-ghost" onClick={() => shift(1)} disabled={atCurrentMonth} aria-label="Next month">›</button>
+          <button className="btn btn-sm btn-ghost" onClick={() => shift(1)} disabled={atCurrentMonth} aria-label="Next month"><Icon name="chevronRight" className="w-4 h-4" /></button>
         </div>
         {loading && !data ? (
           <Loading />

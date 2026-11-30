@@ -8,7 +8,7 @@ async function signInAs(browser, username, opts = {}) {
   const page = await ctx.newPage();
   await page.goto("/login");
   await page.getByLabel("Username").fill(username);
-  await page.getByLabel("Password").fill(PW);
+  await page.getByLabel("Password", { exact: true }).fill(PW);
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.waitForURL((u) => !u.pathname.startsWith("/login"));
   await expect(page.locator("main h1")).toBeVisible();

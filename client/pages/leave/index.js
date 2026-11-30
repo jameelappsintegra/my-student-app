@@ -47,7 +47,7 @@ export default function Leave() {
   if (!isParent && !deciding) return <Layout title="Leave requests"><NoAccess /></Layout>;
   return (
     <Layout title="Leave requests">
-      <PageHeader title="Leave requests" subtitle={isParent ? "Tell the school in advance when your child will be away." : "Approve leave; approved days are marked as leave in attendance."}
+      <PageHeader title="Leave requests" subtitle={isParent ? "Tell the school in advance when your child will be away." : "Approved days count as leave in attendance."}
         actions={<Chips className="select select-bordered select-sm" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
           <option value="">All</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option>
         </Chips>} />
