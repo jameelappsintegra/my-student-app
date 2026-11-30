@@ -9,7 +9,7 @@ const menuItems = [
   { name: "Calendar", group: "Daily", short: "Calendar", link: "/calendar", icon: "calendar" },
   { name: "Announcements", group: "Daily", link: "/announcements", icon: "megaphone" },
   { name: "Leave requests", group: "Daily", short: "Leave", link: "/leave", icon: "leave", perm: ["leave.request", "leave.decide"], mobile: "parent" },
-  { name: "Students", group: "Students", short: "Students", link: "/students", icon: "students", mobile: true, perm: "students.search", roles: ["admin", "principal", "teacher"] },
+  { name: "Students", group: "Students", short: "Students", link: "/students", icon: "students", mobile: true, perm: "students.search", roles: ["admin", "schooladmin", "principal", "teacher"] },
   { name: "Progress", group: "Students", short: "Progress", link: "/progress", icon: "chart", roles: ["parent", "student"], mobile: ["parent", "student"] },
   { name: "Fees & receipts", group: "Students", short: "Fees", link: "/fees", icon: "wallet", perm: "fees.view", roles: ["parent"] },
   { name: "Class insights", group: "Students", short: "Insights", link: "/insights", icon: "trendUp", perm: "reports.view", roles: ["teacher", "principal", "admin"] },

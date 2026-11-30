@@ -2,14 +2,14 @@
 // { school, className, section } documents (homework, announcements, timetable).
 const mongoose = require("mongoose");
 const Student = require("../models/Student");
-const { schoolIds, familyIds, isFamily } = require("../middleware/authorize");
+const { SCHOOL_ROLES, schoolIds, familyIds, isFamily } = require("../middleware/authorize");
 
 const oid = (x) => new mongoose.Types.ObjectId(String(x._id || x));
 
 // Filter over class-level documents the user may see, or null for "all".
 async function classFilter(user) {
   if (user.role === "admin") return null;
-  if (user.role === "principal" || user.role === "librarian") return { school: { $in: schoolIds(user).map(oid) } };
+  if (SCHOOL_ROLES.includes(user.role)) return { school: { $in: schoolIds(user).map(oid) } };
   if (user.role === "teacher") {
     const list = user.assignments || [];
     if (!list.length) return { _id: { $in: [] } };

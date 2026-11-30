@@ -69,7 +69,8 @@ EduPro is a school management app. This repository holds three parts:
 
 | Role | Sees | Can do | Theme |
 | --- | --- | --- | --- |
-| Admin | All schools | Everything, including Users, Schools, admissions and fee collection | Indigo |
+| Super admin | All schools | Everything, including creating schools, user accounts and the audit log | Indigo |
+| School admin (school office / enroller) | Their own school | Admissions (enter, review, approve, enrol), student records, bulk import, fees, attendance, reports, certificates and announcements. No schools, users or audit log | Blue |
 | Principal (head of school or department) | Their own schools | Dashboard, all students, attendance, marks, fees (view), every report; approves sharing requests | Teal |
 | Teacher | Their assigned classes | Attendance register, marks, student photos, class reports; can request records from other schools | Green |
 | Parent | Their own children | Profile, attendance, published results and fees (read-only); can update their child's photo; requests leave | Orange |
@@ -79,7 +80,9 @@ EduPro is a school management app. This repository holds three parts:
 - Permissions live in `server/src/constants/permissions.js` and are checked on every API route. Records outside someone's scope return 404.
 - Admins can switch on extra permissions per person: **Can import students** (teacher or principal; a teacher imports only into their own classes), **Runs the library** and **Manages school buses** (teachers).
 - Principals also manage transport, the library, certificates and their school's settings. They can see their schools' admission applications (read-only; admins decide them).
-- **Admission notices**: a submitted application notifies the admins and that school's principals. When it's enrolled, the class teachers and principals hear that a new student joined. Each notice opens the application or the student.
+- **Admission notices**: a submitted application notifies the super admins, that school's admins and principals, and the teachers of the class applied for (every section). Teachers' notices open that class, since they can't open applications. When it's enrolled, the class teachers and principals hear that a new student joined.
+- **Schools** are records in the database (the `schools` collection), created and edited by the super admin on the Schools page. A new school can take students straight away; its short code starts every admission number and must be unique.
+- **Profile photos** (yours, a student's or a staff member's) open a crop step first: drag to position, zoom with the slider or a pinch, rotate, then *Use photo*. The saved photo is a 512 × 512 square. Photos the browser can't preview (HEIC outside Safari) upload as they are and the server crops them.
 - **Cross-school sharing**: a teacher or principal requests a student by admission number and says which kinds of record they need: academic, attendance, personal or fees. The student's principal (or an admin) approves, possibly narrowing the request, or rejects it. Shared access is read-only, expires automatically (30 days by default) and can be revoked.
 - **Profile photos**: everyone can set their own under My account. Staff photos are visible to signed-in users; a parent's photo is visible only to them and to admins.
 
@@ -108,7 +111,9 @@ EDUPRO_ADMIN_PASSWORD='at least 12 characters' npm run create-admin -- admin "Sc
 npm run seed              # optional: 3 sample schools with ~85 students, photos, marks, attendance, fees
                           # (npm run seed -- --reset replaces them; refused when NODE_ENV=production)
                           # SEED_USER_PASSWORD='…' also creates demo accounts for each role:
-                          # principal.gvps, teacher.gvps, principal.smms, teacher.smms, parent.demo, student.gvps, librarian.gvps
+                          # principal.gvps, teacher.gvps, principal.smms, teacher.smms, parent.demo, student.gvps,
+                          # librarian.gvps, office.gvps, office.smms (school admins), parent.smms, student.smms.
+                          # The super admin is created separately: EDUPRO_ADMIN_PASSWORD='…' npm run create-admin -- admin "Super Admin"
 npm run dev               # http://localhost:5000/api
 
 # 2. Web app (second terminal)

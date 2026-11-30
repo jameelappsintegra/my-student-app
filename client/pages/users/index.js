@@ -8,7 +8,11 @@ import useApi from "../../hooks/useApi";
 import useSchools from "../../hooks/useSchools";
 import { useAuth } from "../../context/auth";
 import { api, ApiError } from "../../services/api";
-import { CLASSES, classLabel, formatDateTime } from "../../constants";
+import { CLASSES, classLabel, formatDateTime, ROLE_LABEL } from "../../constants";
+import PhotoCropper from "../../components/common/PhotoCropper";
+
+// Roles linked to whole schools.
+const SCHOOL_LINKED = ["principal", "librarian", "schooladmin"];
 
 const ROLES = [
   ["teacher", "Teachers"],
@@ -16,10 +20,12 @@ const ROLES = [
   ["parent", "Parents"],
   ["student", "Students"],
   ["librarian", "Librarians"],
-  ["admin", "Admins"],
+  ["schooladmin", "School admins"],
+  ["admin", "Super admins"],
 ];
 const ROLE_HELP = {
-  admin: "Full access to every school.",
+  admin: "Full access to every school: creates schools and user accounts, sees the audit log.",
+  schooladmin: "Runs the school office for their school: admissions and enrolment, student records and fees. Can't create schools or user accounts.",
   principal: "Sees everything in their schools: dashboard, students, attendance, results, fees and reports. Approves record-sharing requests.",
   teacher: "Sees only their assigned classes. Marks attendance and enters marks.",
   parent: "Sees only their own children, read-only. Can update their child's photo.",
@@ -55,7 +61,7 @@ function BulkStudentLogins({ onClose, onSaved }) {
       {!result ? (
         <>
           <p className="text-sm text-slate-500 mb-3">Each student without a login gets one. The username is their admission number; the password is random and shown only once.</p>
-          <div className="grid gap-2 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             <Chips className="select select-bordered select-sm" aria-label="School" value={f.school} onChange={(e) => setF({ ...f, school: e.target.value })}>
               <option value="">School…</option>
               {schools.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
@@ -153,7 +159,7 @@ function UserDialog({ user, role: initialRole, onClose, onSaved }) {
     setError(null);
     const body = { name: f.name.trim(), phone: f.phone.trim(), active: f.active };
     if (f.role === "teacher") body.assignments = f.assignments.filter((a) => a.school && a.className).map((a) => ({ ...a, section: a.section.trim() }));
-    if (f.role === "principal" || f.role === "librarian") body.schools = f.schools;
+    if (SCHOOL_LINKED.includes(f.role)) body.schools = f.schools;
     if (f.role === "parent") body.children = f.children.map((c) => c.id);
     if (f.role === "student" && isNew) body.student = f.student[0]?.id;
     if (f.role === "teacher" || f.role === "principal") {
@@ -181,12 +187,12 @@ function UserDialog({ user, role: initialRole, onClose, onSaved }) {
 
   return (
     <Dialog
-      title={isNew ? `New ${f.role}` : `Edit ${user.name}`}
+      title={isNew ? `New ${ROLE_LABEL[f.role].toLowerCase()}` : `Edit ${user.name}`}
       onClose={onClose}
       footer={<><button className="btn btn-ghost" onClick={onClose}>Cancel</button><button className={`btn btn-primary ${busy ? "loading" : ""}`} onClick={save} disabled={busy}>Save</button></>}
     >
       <p className="text-sm text-slate-500 mb-3">{ROLE_HELP[f.role]}</p>
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {field("name", "Full name")}
         {field("phone", "Phone", { type: "tel" })}
         {isNew && field("username", "Username", { autoCapitalize: "none", placeholder: "e.g. meera.k" })}
@@ -214,9 +220,9 @@ function UserDialog({ user, role: initialRole, onClose, onSaved }) {
           {errors.assignments && <p className="text-error text-xs">{errors.assignments}</p>}
         </div>
       )}
-      {(f.role === "principal" || f.role === "librarian") && (
+      {SCHOOL_LINKED.includes(f.role) && (
         <div className="mt-4">
-          <p className="font-medium text-sm mb-2">{f.role === "librarian" ? "Library of" : "Schools they head"}</p>
+          <p className="font-medium text-sm mb-2">{{ librarian: "Library of", schooladmin: "School office of" }[f.role] || "Schools they head"}</p>
           {schools.map((s) => (
             <label key={s.id} className="label cursor-pointer justify-start gap-3 py-1">
               <input type="checkbox" className="checkbox checkbox-sm checkbox-primary" checked={f.schools.includes(s.id)} onChange={(e) => set("schools", e.target.checked ? [...f.schools, s.id] : f.schools.filter((x) => x !== s.id))} />
@@ -301,12 +307,13 @@ export default function Users() {
   const [delError, setDelError] = useState(null);
   const fileRef = useRef(null);
   const [photoFor, setPhotoFor] = useState(null);
+  const [cropping, setCropping] = useState(null);
   const done = (msg) => { setDialog(null); setNotice(msg); reload(); };
 
   if (!can("users.manage")) return <Layout title="Users"><NoAccess /></Layout>;
   return (
     <Layout title="Users">
-      <PageHeader title="Users" actions={<>{role === "student" && <button className="btn btn-outline gap-1" onClick={() => setDialog({ kind: "bulk" })}><Icon name="users" className="w-4 h-4" />Logins for a class</button>}<button className="btn btn-primary gap-1" onClick={() => setDialog({ kind: "edit" })}><Icon name="userPlus" className="w-4 h-4" />New {role}</button></>} />
+      <PageHeader title="Users" actions={<>{role === "student" && <button className="btn btn-outline gap-1" onClick={() => setDialog({ kind: "bulk" })}><Icon name="users" className="w-4 h-4" />Logins for a class</button>}<button className="btn btn-primary gap-1" onClick={() => setDialog({ kind: "edit" })}><Icon name="userPlus" className="w-4 h-4" />New {ROLE_LABEL[role].toLowerCase()}</button></>} />
       <Notice message={notice} onDismiss={() => setNotice(null)} />
       <div className="mb-4">
         <div className="tabs tabs-boxed bg-white border border-slate-200 flex flex-wrap gap-1 sm:inline-flex" role="tablist">
@@ -315,20 +322,25 @@ export default function Users() {
           ))}
         </div>
       </div>
-      <input ref={fileRef} type="file" accept="image/*" className="hidden" aria-label="Choose photo" onChange={async (e) => {
+      <input ref={fileRef} type="file" accept="image/*" className="hidden" aria-label="Choose photo" onChange={(e) => {
         const file = e.target.files?.[0];
-        if (!file || !photoFor) return;
-        try { await api.users.uploadPhoto(photoFor.id, file); setNotice(`Photo updated for ${photoFor.name}`); reload(); } catch (err) { setNotice({ tone: "error", text: err.message }); }
         e.target.value = "";
+        if (!file || !photoFor) return;
+        if (file.size > 5 * 1024 * 1024) { setNotice({ tone: "error", text: "Photos must be 5 MB or smaller." }); return; }
+        setCropping(file);
       }} />
+      {cropping && photoFor && <PhotoCropper file={cropping} title={`Photo of ${photoFor.name}`} onCancel={() => setCropping(null)} onDone={async (file) => {
+        setCropping(null);
+        try { await api.users.uploadPhoto(photoFor.id, file); setNotice(`Photo updated for ${photoFor.name}`); reload(); } catch (err) { setNotice({ tone: "error", text: err.message }); }
+      }} />}
       {loading && !data ? (
         <Loading />
       ) : error ? (
         <ErrorState error={error} onRetry={reload} />
       ) : data.length === 0 ? (
-        <Card><EmptyState title={`No ${role}s yet`} message={ROLE_HELP[role]} /></Card>
+        <Card><EmptyState title={`No ${ROLE_LABEL[role].toLowerCase()}s yet`} message={ROLE_HELP[role]} /></Card>
       ) : (
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {data.map((u) => (
             <Card key={u.id}>
               <div className="flex items-start gap-3">

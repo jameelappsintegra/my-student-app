@@ -28,10 +28,13 @@ beforeEach(async () => {
   await admin.post("/api/users").send({ username: "head.oth", password: PW, role: "principal", name: "Dr Other", schools: [other] });
   await admin.post("/api/users").send({ username: "teach.2a", password: PW, role: "teacher", name: "Ms Two A", assignments: [{ school: schoolId(), className: "2", section: "A" }] });
   await admin.post("/api/users").send({ username: "teach.2b", password: PW, role: "teacher", name: "Ms Two B", assignments: [{ school: schoolId(), className: "2", section: "B" }] });
+  await admin.post("/api/users").send({ username: "teach.5", password: PW, role: "teacher", name: "Mr Five", assignments: [{ school: schoolId(), className: "5" }] });
+  await admin.post("/api/users").send({ username: "office.ts", password: PW, role: "schooladmin", name: "TS Office", schools: [schoolId()] });
+  await admin.post("/api/users").send({ username: "office.oth", password: PW, role: "schooladmin", name: "OTH Office", schools: [other] });
   await admin.post("/api/users").send({ username: "admin2", password: PW, role: "admin", name: "Second Admin" });
 });
 
-test("a submitted application notifies admins and that school's principal; drafts don't", async () => {
+test("a submitted application notifies admins, the school's principal and admin, and the class teachers; drafts don't", async () => {
   await admin.post("/api/admissions").send({ ...validApplication({ firstName: "Draft" }), saveAsDraft: true });
   const res = await admin.post("/api/admissions").send(validApplication());
   expect(res.status).toBe(201);
@@ -41,10 +44,17 @@ test("a submitted application notifies admins and that school's principal; draft
   expect(note).toMatchObject({ type: "admission", title: "New application: Aisha Rahman", link: `/admissions?search=${res.body.data.applicationNumber}` });
   expect(await titles(head)).toHaveLength(1);
   expect(await titles(await as("admin2"))).toEqual(["New application: Aisha Rahman"]);
-  // Not the admin who entered it, not another school's principal, not teachers.
+  expect(await titles(await as("office.ts"))).toEqual(["New application: Aisha Rahman"]);
+  // Teachers of the class applied for (every section) hear too; their link
+  // opens that class, as they can't open applications.
+  for (const t of ["teach.2a", "teach.2b"]) {
+    const [n] = (await (await as(t)).get("/api/notifications")).body.data.items;
+    expect(n).toMatchObject({ title: "New application: Aisha Rahman", link: `/students?school=${schoolId()}&className=2` });
+  }
+  // Not the admin who entered it, another school's staff, or other classes' teachers.
   expect(await titles(admin)).toEqual([]);
   expect(await titles(await as("head.oth"))).toEqual([]);
-  expect(await titles(await as("teach.2a"))).toEqual([]);
+  expect(await titles(await as("teach.5"))).toEqual([]);
 
   // The principal can open it, read-only, and only in their own school.
   expect((await head.get(`/api/admissions?search=${res.body.data.applicationNumber}`)).body.data).toHaveLength(1);
@@ -69,6 +79,54 @@ test("enrolling tells the class teacher and the principal", async () => {
   expect(note).toMatchObject({ type: "admission", title: "New student: Aisha Rahman", link: `/students/${student.id}` });
   expect(note.body).toContain(student.admissionNumber);
   expect(await titles(await as("head.ts"))).toContain("New student: Aisha Rahman");
-  expect(await titles(await as("teach.2b"))).toEqual([]);
+  // 2B's teacher heard about the application, but the student joined 2A.
+  expect(await titles(await as("teach.2b"))).toEqual(["New application: Aisha Rahman"]);
   expect(await titles(await as("head.oth"))).toEqual([]);
+});
+
+test("a school admin runs admissions and records for their own school only", async () => {
+  const office = await as("office.ts");
+  const otherOffice = await as("office.oth");
+  // Enters an application for their school; the super admins and the
+  // principal hear about it.
+  const mine = await office.post("/api/admissions").send(validApplication());
+  expect(mine.status).toBe(201);
+  expect(await titles(admin)).toEqual(["New application: Aisha Rahman"]);
+  expect(await titles(await as("head.ts"))).toEqual(["New application: Aisha Rahman"]);
+  // Not for another school.
+  expect((await office.post("/api/admissions").send(validApplication({ school: other, firstName: "Zed" }))).status).toBe(404);
+  // Decides and enrols it.
+  const id = mine.body.data.id;
+  expect((await office.patch(`/api/admissions/${id}/status`).send({ status: "under_review" })).status).toBe(200);
+  expect((await office.patch(`/api/admissions/${id}/status`).send({ status: "approved" })).status).toBe(200);
+  // The other school's office can't see or touch it.
+  expect((await otherOffice.get("/api/admissions")).body.data).toEqual([]);
+  expect((await otherOffice.patch(`/api/admissions/${id}/status`).send({ status: "rejected" })).status).toBe(404);
+  expect((await otherOffice.post(`/api/admissions/${id}/enroll`).send({ section: "A" })).status).toBe(404);
+  const enrolled = await office.post(`/api/admissions/${id}/enroll`).send({ section: "A" });
+  expect(enrolled.status).toBe(201);
+  const sid = enrolled.body.data.student.id;
+
+  // Student records and fees in their school; nothing in the other one.
+  expect((await office.get("/api/students")).body.data.map((s) => s.id)).toEqual([sid]);
+  expect((await otherOffice.get("/api/students")).body.data).toEqual([]);
+  expect((await otherOffice.get(`/api/students/${sid}`)).status).toBe(404);
+  const fee = await office.post(`/api/students/${sid}/fees`).send({ academicYear: "2026-2027", title: "Term 1", amount: 5000, dueDate: "2026-12-31" });
+  expect(fee.status).toBe(201);
+  const direct = { school: other, firstName: "Ravi", lastName: "K", dateOfBirth: "2016-01-01", gender: "male", address: "1 Road", className: "5", academicYear: "2026-2027", father: { name: "F", phone: "9876543210" } };
+  expect((await office.post("/api/students").send(direct)).status).toBe(404);
+  expect((await office.post("/api/students").send({ ...direct, school: schoolId() })).status).toBe(201);
+
+  // Super-admin-only areas stay closed.
+  for (const [m, url] of [["get", "/api/users"], ["post", "/api/schools"], ["get", "/api/audit"]]) {
+    expect([url, (await office[m](url).send({})).status]).toEqual([url, 403]);
+  }
+  // Only their own school is listed.
+  expect((await office.get("/api/schools")).body.data.map((s) => s.code)).toEqual(["TS"]);
+});
+
+test("a school admin must be linked to a school", async () => {
+  const res = await admin.post("/api/users").send({ username: "office.none", password: PW, role: "schooladmin", name: "Nobody" });
+  expect(res.status).toBe(400);
+  expect(res.body.errors.map((e) => e.message)).toContain("Choose the school they work for");
 });

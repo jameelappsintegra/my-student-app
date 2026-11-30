@@ -124,8 +124,15 @@ describe("ProfileHeader photo", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("5 MB or smaller");
     expect(api.students.uploadPhoto).not.toHaveBeenCalled();
 
+    // A chosen photo opens the crop dialog first.
+    URL.createObjectURL = jest.fn(() => "blob:photo");
+    URL.revokeObjectURL = jest.fn();
     const ok = new File(["img"], "me.jpg", { type: "image/jpeg" });
     await user.upload(input, ok);
+    const crop = screen.getByRole("dialog", { name: "Student photo" });
+    expect(within(crop).getByLabelText("Zoom")).toBeInTheDocument();
+    expect(api.students.uploadPhoto).not.toHaveBeenCalled();
+    await user.click(within(crop).getByRole("button", { name: "Use photo" }));
     await waitFor(() => expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ photoUrl: "/api/students/st1/photo?v=1" }), "Photo updated"));
     expect(api.students.uploadPhoto).toHaveBeenCalledWith("st1", ok);
   });

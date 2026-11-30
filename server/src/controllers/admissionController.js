@@ -4,6 +4,7 @@ const service = require("../services/admissionService");
 const { sendSuccess } = require("../utils/response");
 
 exports.create = async (req, res) => {
+  assertSchool(req.user, req.valid.body.school);
   const admission = await service.createAdmission(req.valid.body);
   if (admission.status !== "draft") await notifyNewApplication(admission, req.user);
   sendSuccess(res, {
@@ -31,7 +32,14 @@ exports.get = async (req, res) => {
   sendSuccess(res, { message: "Admission retrieved", data: admission });
 };
 
+// A school admin may only act on their own schools' applications.
+async function ownApplication(req) {
+  const a = await service.getAdmission(req.params.id);
+  assertSchool(req.user, a.school?._id || a.school, "admission");
+}
+
 exports.updateStatus = async (req, res) => {
+  await ownApplication(req);
   const admission = await service.updateStatus(req.params.id, req.valid.body);
   sendSuccess(res, {
     message: `Application marked ${admission.status.replace("_", " ")}`,
@@ -40,6 +48,7 @@ exports.updateStatus = async (req, res) => {
 };
 
 exports.enroll = async (req, res) => {
+  await ownApplication(req);
   const { admission, student } = await service.enroll(
     req.params.id,
     req.valid.body

@@ -148,7 +148,7 @@ export default function Shares() {
         {canRequest && <button role="tab" aria-selected={tab === "outgoing"} className={`tab ${tab === "outgoing" ? "tab-active" : ""}`} onClick={() => setTab("outgoing")}>My requests</button>}
         {canApprove && <button role="tab" aria-selected={tab === "incoming"} className={`tab ${tab === "incoming" ? "tab-active" : ""}`} onClick={() => setTab("incoming")}>To approve{tab === "incoming" && pending ? ` (${pending})` : ""}</button>}
       </div>
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {tab === "outgoing" && canRequest && (
           <Card title="Ask another school" className="lg:col-span-1"><RequestForm onDone={done} /></Card>
         )}

@@ -49,6 +49,14 @@ const ROLE_PERMISSIONS = {
     "timetable.manage", "results.publish", "leave.decide", "students.promote",
     "settings.manage", "transport.manage", "library.manage", "certificates.issue",
   ],
+  // School admin (school office / enroller): runs admissions, enrolment,
+  // student records and fees for the schools linked to them. Unlike the
+  // super admin they can't manage schools, user accounts or the audit log.
+  schooladmin: [
+    "dashboard.view", "students.view", "students.search", "students.manage", "students.photo", "students.import",
+    "attendance.mark", "fees.view", "fees.manage", "admissions.manage", "admissions.view", "schools.view",
+    "reports.view", "announcements.manage", "certificates.issue",
+  ],
   // Teachers work with the classes assigned to them.
   teacher: ["students.view", "students.search", "students.photo", "attendance.mark", "results.manage", "schools.view", "reports.view", "shares.request", "homework.manage", "leave.decide"],
   // Parents see their own children, read-only, but may update their photo.

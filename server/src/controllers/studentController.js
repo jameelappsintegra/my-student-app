@@ -1,3 +1,4 @@
+const { assertSchool } = require("../services/schoolAccess");
 const service = require("../services/studentService");
 const { sendPhoto } = require("../services/photoService");
 const { sendSuccess } = require("../utils/response");
@@ -20,6 +21,7 @@ exports.get = async (req, res) => {
 };
 
 exports.create = async (req, res) => {
+  assertSchool(req.user, req.valid.body.school);
   const student = await service.createStudent(req.valid.body);
   req.log.info({ event: "student.create", studentId: student.id }, "Student created");
   sendSuccess(res, {

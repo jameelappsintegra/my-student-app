@@ -110,7 +110,7 @@ export default function AdminDashboard() {
             </Card>
           )}
 
-          <div className="grid gap-6 lg:grid-cols-5">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
             <Card title="Students by class" className="lg:col-span-3">
               {data.totalStudents === 0 ? (
                 <EmptyState

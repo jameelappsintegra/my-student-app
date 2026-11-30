@@ -9,7 +9,7 @@ export PORT_API=5000
 # One-time setup, safe to repeat: indexes and the admin account.
 node scripts/db-maintenance.js
 if [ -n "$ADMIN_PASSWORD" ]; then
-  EDUPRO_ADMIN_PASSWORD="$ADMIN_PASSWORD" node scripts/create-admin.js "${ADMIN_USERNAME:-admin}" "School Admin" || true
+  EDUPRO_ADMIN_PASSWORD="$ADMIN_PASSWORD" node scripts/create-admin.js "${ADMIN_USERNAME:-admin}" "Super Admin" || true
 fi
 PORT=$PORT_API node src/server.js &
 API=$!

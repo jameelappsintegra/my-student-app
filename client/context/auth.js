@@ -42,7 +42,8 @@ export function AuthProvider({ children }) {
   }, [isPublic]);
 
   // Role colour theme (admin indigo, principal teal, teacher green, parent
-  // orange, student violet, librarian amber), light or dark, and language.
+  // orange, student violet, librarian amber, school admin blue), light or
+  // dark, and language.
   const prefs = usePrefs();
   const dark = isDark(prefs.mode);
   useEffect(() => {
@@ -52,7 +53,7 @@ export function AuthProvider({ children }) {
     html.setAttribute("data-theme", dark ? `${name}-dark` : name);
     html.classList.toggle("dark", dark);
     html.setAttribute("lang", prefs.lang || "en");
-    const colors = { edupro: "#4f46e5", "edupro-principal": "#0f766e", "edupro-teacher": "#15803d", "edupro-parent": "#c2410c", "edupro-student": "#7c3aed", "edupro-librarian": "#a16207" };
+    const colors = { edupro: "#4f46e5", "edupro-principal": "#0f766e", "edupro-teacher": "#15803d", "edupro-parent": "#c2410c", "edupro-student": "#7c3aed", "edupro-librarian": "#a16207", "edupro-schooladmin": "#1d4ed8" };
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#0f172a" : colors[name]);
   }, [state.user?.role, dark, prefs.lang]);
 

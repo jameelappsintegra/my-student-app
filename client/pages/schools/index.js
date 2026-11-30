@@ -4,7 +4,8 @@ import Link from "next/link";
 import ActionMenu from "../../components/common/ActionMenu";
 import Icon from "../../components/common/Icon";
 import Layout from "../../components/layout/layout";
-import { Card, ConfirmDialog, Dialog, EmptyState, ErrorState, Loading, Notice, PageHeader } from "../../components/common";
+import { Card, ConfirmDialog, Dialog, EmptyState, ErrorState, Loading, NoAccess, Notice, PageHeader } from "../../components/common";
+import { useAuth } from "../../context/auth";
 import useApi from "../../hooks/useApi";
 import { api, ApiError } from "../../services/api";
 import { SCHOOL_BOARDS } from "../../constants";
@@ -47,7 +48,7 @@ function SchoolDialog({ school, onClose, onSaved }) {
       onClose={onClose}
       footer={<><button className="btn btn-ghost" onClick={onClose}>Cancel</button><button className={`btn btn-primary ${busy ? "loading" : ""}`} onClick={save} disabled={busy}>Save</button></>}
     >
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <div className="sm:col-span-2">{input("name", { label: "School name *" })}</div>
         {input("code", { label: "Short code *", props: { maxLength: 8, autoCapitalize: "characters", placeholder: "GVPS" } })}
         <Chips label="Board" className="form-control"  value={f.board} onChange={(e) => setF({ ...f, board: e.target.value })}>
@@ -70,13 +71,16 @@ function SchoolDialog({ school, onClose, onSaved }) {
 }
 
 export default function Schools() {
-  const { data, loading, error, reload } = useApi(() => api.schools.list({ limit: 100 }), []);
+  const { can } = useAuth();
+  const allowed = can("schools.manage");
+  const { data, loading, error, reload } = useApi(() => (allowed ? api.schools.list({ limit: 100 }) : Promise.resolve({ data: [] })), [allowed]);
   const [dialog, setDialog] = useState(null);
   const [notice, setNotice] = useState(null);
   const [busy, setBusy] = useState(false);
   const [delError, setDelError] = useState(null);
   const done = (msg) => { setDialog(null); setNotice(msg); reload(); };
 
+  if (!allowed) return <Layout title="Schools"><NoAccess /></Layout>;
   return (
     <Layout title="Schools">
       <PageHeader title="Schools" actions={<button className="btn btn-primary gap-1" onClick={() => setDialog({ kind: "edit" })}><Icon name="plus" className="w-4 h-4" />Add school</button>} />
@@ -88,7 +92,7 @@ export default function Schools() {
       ) : data.length === 0 ? (
         <Card><EmptyState title="No schools yet" message="Add your first school, then add students to it." /></Card>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {data.map((s) => (
             <Card key={s.id}>
               <div className="flex justify-between gap-2">

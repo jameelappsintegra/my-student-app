@@ -19,7 +19,7 @@ export default function ParentHome() {
       ) : data.length === 0 ? (
         <Card><EmptyState title="No children linked to your account" message="Contact the school office to link your children." /></Card>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {data.map((k) => (
             <Card key={k.id}>
               <div className="flex items-center gap-4">

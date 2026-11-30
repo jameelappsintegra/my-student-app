@@ -7,6 +7,9 @@ const ApiError = require("../utils/ApiError");
 const { can } = require("../constants/permissions");
 
 const NOTHING = { _id: { $in: [] } };
+// Roles linked to whole schools through user.schools.
+const SCHOOL_ROLES = ["principal", "librarian", "schooladmin"];
+const linkedSchools = (user) => (user.schools || []).map((s) => String(s._id || s));
 
 function requirePermission(permission) {
   return (req, _res, next) => {
@@ -38,8 +41,8 @@ function studentScope(user) {
       })),
     };
   }
-  if (user.role === "principal" || user.role === "librarian") {
-    const list = (user.schools || []).map((s) => new mongoose.Types.ObjectId(String(s._id || s)));
+  if (SCHOOL_ROLES.includes(user.role)) {
+    const list = linkedSchools(user).map((s) => new mongoose.Types.ObjectId(s));
     return list.length ? { school: { $in: list } } : NOTHING;
   }
   if (isFamily(user)) {
@@ -83,7 +86,7 @@ const shareAllows = (scope) => (req, _res, next) =>
 // Teachers may only run the register for a class they are assigned to.
 function canTeach(user, { school, className, section }) {
   if (user.role === "admin") return true;
-  if (user.role === "principal") return (user.schools || []).some((s) => String(s._id || s) === String(school));
+  if (user.role === "principal" || user.role === "schooladmin") return linkedSchools(user).includes(String(school));
   if (user.role !== "teacher") return false;
   return (user.assignments || []).some(
     (a) =>
@@ -96,8 +99,8 @@ function canTeach(user, { school, className, section }) {
 // Schools a user can see (for teachers: those in their assignments).
 function schoolScope(user) {
   if (user.role === "admin") return {};
-  if (user.role === "principal" || user.role === "librarian") {
-    return { _id: { $in: (user.schools || []).map((s) => new mongoose.Types.ObjectId(String(s._id || s))) } };
+  if (SCHOOL_ROLES.includes(user.role)) {
+    return { _id: { $in: linkedSchools(user).map((s) => new mongoose.Types.ObjectId(s)) } };
   }
   if (user.role === "teacher") {
     return { _id: { $in: [...new Set((user.assignments || []).map((a) => String(a.school)))].map((s) => new mongoose.Types.ObjectId(s)) } };
@@ -108,9 +111,9 @@ function schoolScope(user) {
 // School ids a user may see, or null for all (admin).
 function schoolIds(user) {
   if (user.role === "admin") return null;
-  if (user.role === "principal" || user.role === "librarian") return (user.schools || []).map((s) => String(s._id || s));
+  if (SCHOOL_ROLES.includes(user.role)) return linkedSchools(user);
   if (user.role === "teacher") return [...new Set((user.assignments || []).map((a) => String(a.school)))];
   return [];
 }
 
-module.exports = { familyIds, isFamily, requirePermission, studentScope, scoped, requireStudentAccess, shareAllows, canTeach, schoolScope, schoolIds };
+module.exports = { SCHOOL_ROLES, familyIds, isFamily, requirePermission, studentScope, scoped, requireStudentAccess, shareAllows, canTeach, schoolScope, schoolIds };

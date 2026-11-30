@@ -1,6 +1,6 @@
 import { useState } from "react";
 import Chips from "../common/Chips";
-import { Card } from "../common";
+import { Card, StickyActions } from "../common";
 import AadhaarFill from "./AadhaarFill";
 import useSchools from "../../hooks/useSchools";
 import { ApiError } from "../../services/api";
@@ -184,7 +184,7 @@ export default function StudentForm({ initial, isNew, onSubmit, submitLabel, onA
       )}
 
       <Card title="School and class">
-        <div className="grid gap-x-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2 lg:grid-cols-3">
           {isNew ? (
             <Field errors={errors} path="school" label="School" required>{select("school", schools.filter((s) => s.active).map((s) => [s.id, s.name]), "Select…")}</Field>
           ) : null}
@@ -197,7 +197,7 @@ export default function StudentForm({ initial, isNew, onSubmit, submitLabel, onA
       </Card>
 
       <Card title="Personal details">
-        <div className="grid gap-x-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2 lg:grid-cols-3">
           <Field errors={errors} path="firstName" label="First name" required><input {...props("firstName", { autoComplete: "off" })} /></Field>
           <Field errors={errors} path="middleName" label="Middle name"><input {...props("middleName", { autoComplete: "off" })} /></Field>
           <Field errors={errors} path="lastName" label="Last name" required><input {...props("lastName", { autoComplete: "off" })} /></Field>
@@ -210,7 +210,7 @@ export default function StudentForm({ initial, isNew, onSubmit, submitLabel, onA
       </Card>
 
       <Card title="Address, contact and transport">
-        <div className="grid gap-x-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2 lg:grid-cols-3">
           <Field errors={errors} path="address" label="Home address" required className="sm:col-span-2 lg:col-span-3">
             <textarea {...props("address")} rows={2} className={`textarea textarea-bordered w-full ${errors.address ? "textarea-error" : ""}`} />
           </Field>
@@ -223,14 +223,14 @@ export default function StudentForm({ initial, isNew, onSubmit, submitLabel, onA
 
       <Card title="Parents and guardian">
         {[["father", "Father"], ["mother", "Mother"]].map(([k, label]) => (
-          <div key={k} className="grid gap-x-4 sm:grid-cols-2 lg:grid-cols-4 mb-3">
+          <div key={k} className="grid grid-cols-1 gap-x-4 sm:grid-cols-2 lg:grid-cols-4 mb-3">
             <Field errors={errors} path={`${k}.name`} label={`${label}'s name`}><input {...props(`${k}.name`)} /></Field>
             <Field errors={errors} path={`${k}.phone`} label="Phone"><input {...props(`${k}.phone`, { type: "tel", inputMode: "tel" })} /></Field>
             <Field errors={errors} path={`${k}.email`} label="Email"><input {...props(`${k}.email`, { type: "email", inputMode: "email" })} /></Field>
             <Field errors={errors} path={`${k}.occupation`} label="Occupation"><input {...props(`${k}.occupation`)} /></Field>
           </div>
         ))}
-        <div className="grid gap-x-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2 lg:grid-cols-4">
           <Field errors={errors} path="guardian.name" label="Guardian's name"><input {...props("guardian.name")} /></Field>
           <Field errors={errors} path="guardian.relation" label="Relation"><input {...props("guardian.relation")} /></Field>
           <Field errors={errors} path="guardian.phone" label="Phone"><input {...props("guardian.phone", { type: "tel", inputMode: "tel" })} /></Field>
@@ -239,7 +239,7 @@ export default function StudentForm({ initial, isNew, onSubmit, submitLabel, onA
       </Card>
 
       <Card title="Emergency and medical">
-        <div className="grid gap-x-4 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-3">
           <Field errors={errors} path="emergencyContact.name" label="Emergency contact"><input {...props("emergencyContact.name")} /></Field>
           <Field errors={errors} path="emergencyContact.relation" label="Relation"><input {...props("emergencyContact.relation")} /></Field>
           <Field errors={errors} path="emergencyContact.phone" label="Phone"><input {...props("emergencyContact.phone", { type: "tel", inputMode: "tel" })} /></Field>
@@ -250,11 +250,11 @@ export default function StudentForm({ initial, isNew, onSubmit, submitLabel, onA
         </div>
       </Card>
 
-      <div className="flex justify-end gap-2 sticky bottom-20 lg:bottom-4 z-10">
-        <button type="submit" className={`btn btn-primary shadow-md ${busy ? "loading" : ""}`} disabled={busy}>
+      <StickyActions>
+        <button type="submit" className={`btn btn-primary ${busy ? "loading" : ""}`} disabled={busy}>
           {busy ? "Saving…" : submitLabel}
         </button>
-      </div>
+      </StickyActions>
     </form>
   );
 }

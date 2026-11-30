@@ -83,8 +83,8 @@ router.post(
       }
       if (b.audience !== "parents") {
         const staffFilter = b.school
-          ? { active: true, $or: [{ role: "principal", schools: oid(b.school) }, { role: "teacher", "assignments.school": oid(b.school) }, { role: "admin" }] }
-          : { active: true, role: { $in: ["admin", "principal", "teacher"] } };
+          ? { active: true, $or: [{ role: { $in: ["principal", "schooladmin"] }, schools: oid(b.school) }, { role: "teacher", "assignments.school": oid(b.school) }, { role: "admin" }] }
+          : { active: true, role: { $in: ["admin", "principal", "schooladmin", "teacher"] } };
         users.push(...(await User.find(staffFilter).select("_id").lean()).map((u) => u._id));
       }
       sent = await notify(users.filter((u) => String(u) !== String(req.user._id)), { type: "announcement", title: b.title, body: b.body.slice(0, 300), link: "/announcements" });

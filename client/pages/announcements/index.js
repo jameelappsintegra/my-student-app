@@ -62,7 +62,7 @@ export default function Announcements() {
     <Layout title="Announcements">
       <PageHeader title="Announcements" />
       <Notice message={notice} onDismiss={() => setNotice(null)} />
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="lg:col-span-2 space-y-3">
           {can("announcements.manage") && <Card title="New announcement"><NewAnnouncement onDone={(m) => { setNotice(m); reload(); }} /></Card>}
           {loading && !data ? <Loading /> : error ? <ErrorState error={error} onRetry={reload} /> : data.length === 0 ? (

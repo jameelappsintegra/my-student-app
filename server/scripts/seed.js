@@ -84,7 +84,18 @@ const DEMO_USERS = [
   // Linked to the first student of GVPS class 7 A (also parent.demo's child).
   { username: "student.gvps", name: "", role: "student", school: "GVPS" },
   { username: "librarian.gvps", name: "Saraswathi Iyer", role: "librarian", school: "GVPS" },
+  // School office (school admin): admissions, enrolment, records and fees
+  // for one school only.
+  { username: "office.gvps", name: "Priya Raman", role: "schooladmin", school: "GVPS" },
+  { username: "office.smms", name: "Thomas Mathew", role: "schooladmin", school: "SMMS" },
+  // A family at the second school.
+  { username: "parent.smms", name: "Parent", role: "parent", school: "SMMS", firstOf: ["5", null] },
+  // Kept last: --if-incomplete checks it to see whether a load finished.
+  { username: "student.smms", name: "", role: "student", school: "SMMS", firstOf: ["5", null] },
 ];
+// The super admin (every school, schools and user accounts) is not a demo
+// account: it is created separately with its own password
+// (scripts/create-admin.js, or ADMIN_PASSWORD on Render).
 
 const SUBJECTS = {
   pre: ["English", "Tamil", "Numbers", "Rhymes & Activity"],
@@ -451,10 +462,19 @@ async function seedCampus({ users, gvps, smms, day }) {
     for (const u of DEMO_USERS) {
       const sc = schoolsByCode.get(u.school);
       const doc = { username: u.username, name: u.name, role: u.role, passwordHash, grants: u.grants };
-      if (u.role === "principal" || u.role === "librarian") doc.schools = [sc._id];
+      if (["principal", "librarian", "schooladmin"].includes(u.role)) doc.schools = [sc._id];
       if (u.role === "teacher") doc.assignments = u.classes.map(([className, section]) => ({ school: sc._id, className, ...(section ? { section } : {}) }));
-      const first7A = await Student.findOne({ school: sc._id, className: "7", section: "A", deletedAt: null }).sort({ rollNumber: 1 }).lean();
-      if (u.role === "parent") {
+      // Families are linked to the first student of a class (GVPS 7 A unless
+      // the account says otherwise).
+      const [fc, fs] = u.firstOf || ["7", "A"];
+      const first7A = await Student.findOne({ school: sc._id, className: fc, ...(fs ? { section: fs } : {}), deletedAt: null }).sort({ section: 1, rollNumber: 1 }).lean();
+      if (u.role === "parent" && u.firstOf) {
+        doc.children = [first7A._id];
+        // Named after the child's recorded mother (or father), so the family matches.
+        doc.name = first7A.mother?.name || first7A.father?.name || u.name;
+        u.name = doc.name;
+      }
+      else if (u.role === "parent") {
         const kids = await Student.find({ school: sc._id, deletedAt: null, _id: { $ne: first7A?._id } }).sort({ admissionNumber: 1 }).limit(1).select("_id").lean();
         doc.children = [first7A?._id, ...kids.map((k) => k._id)].filter(Boolean);
       }
@@ -465,7 +485,7 @@ async function seedCampus({ users, gvps, smms, day }) {
       }
       const created = await User.create(doc);
       const initials = u.name.replace(/^(Dr|Sr|Mr|Ms|Mrs)\.\s*/, "").split(" ").map((w) => w[0]).join("").slice(0, 2);
-      const png = await sharp(avatarSvg(initials, u.role === "teacher" ? "#15803d" : u.role === "principal" ? "#0f766e" : u.role === "student" ? "#7c3aed" : u.role === "librarian" ? "#a16207" : "#c2410c")).png().toBuffer();
+      const png = await sharp(avatarSvg(initials, u.role === "teacher" ? "#15803d" : u.role === "principal" ? "#0f766e" : u.role === "student" ? "#7c3aed" : u.role === "librarian" ? "#a16207" : u.role === "schooladmin" ? "#1d4ed8" : "#c2410c")).png().toBuffer();
       await setUserPhoto(created._id, png);
     }
     await mongoose.connection.db.collection("userPhotos.files").updateMany({}, { $set: { "metadata.demo": true } });
@@ -504,7 +524,8 @@ async function seedCampus({ users, gvps, smms, day }) {
       await LeaveRequest.create({ student: parent.children[0], school: gvps._id, from: day(3), to: day(4), reason: "Family wedding out of town", requestedBy: parent._id });
     }
     await seedCampus({ users, gvps, smms, day });
-    console.log(`Created demo accounts: ${DEMO_USERS.map((u) => u.username).join(", ")} (password from SEED_USER_PASSWORD).`);
+    console.log("Created demo accounts (password from SEED_USER_PASSWORD):");
+    console.table(DEMO_USERS.map((u) => ({ username: u.username, role: u.role, school: u.school, name: u.name })));
   }
   await disconnectDatabase();
 })().catch(async (err) => {

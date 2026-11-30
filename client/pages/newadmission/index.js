@@ -232,7 +232,7 @@ const NewAdmission = () => {
         </div>
 
         <Card title="Student details">
-          <div className="grid gap-x-4 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-x-4 md:grid-cols-3">
             <Field label="First name" required error={errors.firstName}>
               <input {...input("firstName")} autoComplete="off" />
             </Field>
@@ -316,7 +316,7 @@ const NewAdmission = () => {
         </Card>
 
         <Card title="School and class">
-          <div className="grid gap-x-4 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-x-4 md:grid-cols-3">
             <Field label="School" required error={errors.school}>
               <Chips
                 {...input("school")}
@@ -364,7 +364,7 @@ const NewAdmission = () => {
             ["father", "Father"],
             ["mother", "Mother"],
           ].map(([key, label]) => (
-            <div key={key} className="grid gap-x-4 md:grid-cols-4 mb-4">
+            <div key={key} className="grid grid-cols-1 gap-x-4 md:grid-cols-4 mb-4">
               <Field label={`${label}'s name`} error={errors[`${key}.name`]}>
                 <input {...input(`${key}.name`)} />
               </Field>
@@ -379,7 +379,7 @@ const NewAdmission = () => {
               </Field>
             </div>
           ))}
-          <div className="grid gap-x-4 md:grid-cols-4">
+          <div className="grid grid-cols-1 gap-x-4 md:grid-cols-4">
             <Field label="Guardian's name" error={errors["guardian.name"]}>
               <input {...input("guardian.name")} />
             </Field>
@@ -396,7 +396,7 @@ const NewAdmission = () => {
         </Card>
 
         <Card title="Emergency contact">
-          <div className="grid gap-x-4 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-x-4 md:grid-cols-3">
             <Field label="Name" error={errors["emergencyContact.name"]}>
               <input {...input("emergencyContact.name")} />
             </Field>

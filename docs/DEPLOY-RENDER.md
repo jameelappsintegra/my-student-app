@@ -24,14 +24,18 @@ You get a permanent link like `https://edupro-xxxx.onrender.com`. Everything run
 
 | Username | Role |
 | --- | --- |
-| `admin` | Admin, all schools (`ADMIN_PASSWORD`) |
+| `admin` | **Super admin**: every school; creates schools and user accounts, sees the audit log (`ADMIN_PASSWORD`) |
+| `office.gvps` / `office.smms` | **School admins** (school office): admissions, enrolment, student records and fees for their one school |
 | `principal.gvps` / `principal.smms` | Principals of Green Valley / St. Mary's |
 | `teacher.gvps` / `teacher.smms` | Teachers at those schools (`teacher.gvps` can import CSV and also runs the library) |
 | `parent.demo` | Parent of two Green Valley children |
 | `student.gvps` | A Class 7 A student at Green Valley (one of `parent.demo`'s children) |
 | `librarian.gvps` | Green Valley's librarian |
+| `parent.smms` / `student.smms` | A parent and their child (Class 5) at St. Mary's |
 
-All the demo accounts use `SEED_USER_PASSWORD`.
+All the demo accounts use `SEED_USER_PASSWORD`. The super admin is separate and uses `ADMIN_PASSWORD`, so the shared demo password never gives full access.
+
+If the sample data was loaded before these accounts existed, the next restart reloads it (the start script sees the newest demo account is missing). That replaces the sample schools' students, admissions and records; your own schools, and the super admin, are never touched.
 
 ## Notes
 

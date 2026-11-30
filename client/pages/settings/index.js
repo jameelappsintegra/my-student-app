@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import Chips from "../../components/common/Chips";
 import Icon from "../../components/common/Icon";
 import Layout from "../../components/layout/layout";
-import { Card, ErrorState, Loading, NoAccess, Notice, PageHeader } from "../../components/common";
+import { Card, ErrorState, Loading, NoAccess, Notice, PageHeader, StickyActions } from "../../components/common";
 import SchoolSelect from "../../components/forms/SchoolSelect";
 import { useAuth } from "../../context/auth";
 import { api } from "../../services/api";
@@ -160,9 +160,9 @@ export default function Settings() {
           </Card>
 
           {saveError && <div className="alert alert-error py-2" role="alert"><span>{saveError.message}</span></div>}
-          <div className="sticky bottom-20 lg:bottom-4 z-20 flex justify-end">
-            <button className={`btn btn-primary shadow-lg gap-1 ${busy ? "loading" : ""}`} disabled={busy} onClick={save}>{!busy && <Icon name="save" className="w-4 h-4" />}Save settings</button>
-          </div>
+          <StickyActions>
+            <button className={`btn btn-primary gap-1 ${busy ? "loading" : ""}`} disabled={busy} onClick={save}>{!busy && <Icon name="save" className="w-4 h-4" />}Save settings</button>
+          </StickyActions>
         </div>
       )}
     </Layout>

@@ -52,7 +52,7 @@ export default function Leave() {
           <option value="">All</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option>
         </Chips>} />
       <Notice message={notice} onDismiss={() => setNotice(null)} />
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {isParent && <Card title="Request leave"><RequestLeave onDone={(m) => { setNotice(m); reload(); }} /></Card>}
         <Card className={isParent ? "lg:col-span-2" : "lg:col-span-3"}>
           {loading && !data ? <Loading /> : error ? <ErrorState error={error} onRetry={reload} /> : data.length === 0 ? <EmptyState title="No leave requests" message={status === "pending" ? "Nothing waiting for a decision." : ""} /> : (
