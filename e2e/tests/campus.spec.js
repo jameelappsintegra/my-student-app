@@ -1,6 +1,6 @@
 // Student logins and online homework; school settings; bus, library and
 // certificates, end to end in the browser.
-const { test, expect, uniqueChild, api } = require("./fixtures");
+const { pick, test, expect, uniqueChild, api } = require("./fixtures");
 
 const PW = "e2e-campus-password-123";
 
@@ -44,8 +44,8 @@ test("student hands in homework online; teacher marks it; parent sees the mark",
   const s = await setup(page.request);
   const { ctx: tc, page: teacher } = await signInAs(browser, s.teacher);
   await teacher.goto("/homework");
-  await teacher.getByLabel("School").selectOption({ label: s.school.name });
-  await teacher.getByLabel("Class").selectOption("8");
+  await pick(teacher, "School", { label: s.school.name });
+  await pick(teacher, "Class", "8");
   await teacher.getByLabel(/Section/).fill("C");
   await teacher.getByLabel("Subject").fill("History");
   await teacher.getByLabel("Homework title").fill(`Mughal empire summary ${s.tag}`);
@@ -99,7 +99,7 @@ test("principal sets currency and holidays, runs a bus route, the library and ce
   // Settings: dollars and a holiday.
   await head.goto("/settings");
   await expect(head.getByText("Region and money")).toBeVisible();
-  await head.getByLabel("Currency").selectOption("USD");
+  await pick(head, "Currency", "USD");
   await head.getByLabel("Number format (locale)").fill("en-US");
   await head.getByRole("button", { name: "Add holiday" }).click();
   // The 25th of next month, so the calendar check works whenever this runs.
@@ -136,7 +136,7 @@ test("principal sets currency and holidays, runs a bus route, the library and ce
   // Library (teacher who runs it): add a book and lend it.
   const { ctx: tc, page: librarian } = await signInAs(browser, s.teacher);
   await librarian.goto("/library");
-  await librarian.getByLabel("School").selectOption({ label: s.school.name });
+  await pick(librarian, "School", { label: s.school.name });
   await librarian.getByRole("button", { name: "Add book" }).click();
   await librarian.getByLabel("Title").fill(`Discovery of India ${s.tag}`);
   await librarian.getByLabel("Author").fill("Jawaharlal Nehru");
@@ -160,7 +160,7 @@ test("principal sets currency and holidays, runs a bus route, the library and ce
   await head.getByRole("button", { name: "Issue certificate" }).click();
   await head.getByLabel("Find student").fill(s.a.firstName);
   await head.getByRole("button", { name: new RegExp(s.a.firstName) }).click();
-  await head.getByRole("combobox", { name: "Certificate", exact: true }).selectOption("transfer");
+  await pick(head, "Certificate", "transfer");
   await head.getByLabel("Reason for leaving").fill("Family moving abroad");
   await head.getByRole("button", { name: "Issue", exact: true }).click();
   await expect(head.getByText("$1,500 in fees is still due. Collect it, or confirm to issue the TC anyway.")).toBeVisible();

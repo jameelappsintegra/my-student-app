@@ -1,6 +1,6 @@
 // Day-to-day flows across roles: announcements, homework, results
 // publishing, report card, leave, notifications and the audit log.
-const { test, expect, uniqueChild, ensureSchool, api } = require("./fixtures");
+const { pick, test, expect, uniqueChild, ensureSchool, api } = require("./fixtures");
 
 const PW = "e2e-life-password-123";
 
@@ -42,14 +42,14 @@ test("a school week: homework, marks, publishing, report card, leave and notific
   await principal.goto("/announcements");
   await principal.getByLabel("Title").fill(`Science fair ${s.tag}`);
   await principal.getByLabel("Message").fill("Projects on display in the hall from 10 am.");
-  await principal.getByLabel("School").selectOption({ label: "E2E Test School" });
+  await pick(principal, "School", { label: "E2E Test School" });
   await principal.getByRole("button", { name: "Post and notify" }).click();
   await expect(principal.getByText(/Announcement posted and sent to \d+ people/)).toBeVisible();
 
   // Teacher posts homework to their class.
   await teacher.goto("/homework");
-  await teacher.getByLabel("School").selectOption({ label: "E2E Test School" });
-  await teacher.getByLabel("Class").selectOption("4");
+  await pick(teacher, "School", { label: "E2E Test School" });
+  await pick(teacher, "Class", "4");
   await teacher.getByLabel(/Section/).fill(s.section);
   await teacher.getByLabel("Subject").fill("English");
   await teacher.getByLabel("Homework title").fill(`Read chapter 3 ${s.tag}`);
@@ -71,8 +71,8 @@ test("a school week: homework, marks, publishing, report card, leave and notific
 
   // Principal publishes; the parent can now see the marks and the report card.
   await principal.goto("/results");
-  await principal.getByLabel("School").selectOption({ label: "E2E Test School" });
-  await principal.getByLabel("Class").selectOption("4");
+  await pick(principal, "School", { label: "E2E Test School" });
+  await pick(principal, "Class", "4");
   await principal.getByLabel(/Section/).fill(s.section);
   const row = principal.locator("tr", { hasText: "Term 1" });
   await row.getByRole("button", { name: "Publish" }).click();
@@ -129,7 +129,7 @@ test("new pages fit a phone screen", async ({ page, browser }) => {
   const { ctx, page: parent } = await signInAs(browser, s.parent, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await parent.goto("/");
   const tabs = parent.getByRole("navigation", { name: "Tabs" });
-  await expect(tabs.getByRole("link")).toHaveText(["Home", "Homework", "Leave", "Account"]);
+  await expect(tabs.getByRole("link")).toHaveText(["Home", "Homework", "Progress", "Leave", "Account"]);
   for (const path of ["/", "/homework", "/leave", "/announcements", "/timetable", "/account", `/students/${s.student.id}/report-card`]) {
     await parent.goto(path);
     await parent.waitForLoadState("networkidle");

@@ -1,4 +1,5 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
+import { pick } from "./chips-helper";
 import userEvent from "@testing-library/user-event";
 import { useRouter } from "next/router";
 import Homework from "../pages/homework";
@@ -25,7 +26,7 @@ jest.mock("../services/api", () => {
       me: { children: jest.fn(() => Promise.resolve({ data: [{ id: "k1", firstName: "Asha", lastName: "Iyer", admissionNumber: "GVPS-2026-00001", className: "7", section: "A", school: { id: "s1", name: "Green Valley" }, attendance: { percentage: 92 }, latestResult: null, fees: { balance: 0 } }] })) },
       homework: { list: jest.fn(), create: jest.fn(), remove: jest.fn(), submit: jest.fn(), submissions: jest.fn(), review: jest.fn() },
       settings: { get: jest.fn(), save: jest.fn(), calendar: jest.fn() },
-      library: { books: jest.fn(), issues: jest.fn(), issue: jest.fn() },
+      library: { books: jest.fn(), issues: jest.fn(), issue: jest.fn(), reservations: jest.fn(() => Promise.resolve({ data: [] })) },
       certificates: { list: jest.fn(), issue: jest.fn(), verify: jest.fn() },
     },
   };
@@ -92,7 +93,7 @@ test("principal changes currency and adds a holiday", async () => {
   await screen.findByText("Region and money");
   await waitFor(() => expect(api.settings.get).toHaveBeenCalledWith("s1"));
   expect(screen.getByText("₹1,25,000")).toBeInTheDocument();
-  await user.selectOptions(screen.getByLabelText("Currency"), "USD");
+  await pick(user, "Currency", "USD");
   await user.clear(screen.getByLabelText("Number format (locale)"));
   await user.type(screen.getByLabelText("Number format (locale)"), "en-US");
   expect(screen.getByText("$125,000")).toBeInTheDocument();
@@ -144,7 +145,7 @@ test("TC with unpaid fees asks before issuing", async () => {
   await user.click(await screen.findByRole("button", { name: "Issue certificate" }));
   await user.type(screen.getByLabelText("Find student"), "As");
   await user.click(await screen.findByRole("button", { name: /Asha Iyer/ }));
-  await user.selectOptions(screen.getByLabelText("Certificate"), "transfer");
+  await pick(user, "Certificate", "transfer");
   await user.type(screen.getByLabelText("Reason for leaving"), "Moving to Chennai");
   await user.click(screen.getByRole("button", { name: "Issue" }));
   expect(await screen.findByText(/in fees is still due/)).toBeInTheDocument();

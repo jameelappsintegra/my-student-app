@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useForceLight } from "../../lib/preferences";
 import { useRouter } from "next/router";
 import Head from "next/head";
 import Link from "next/link";
@@ -23,7 +24,7 @@ function Body({ c }) {
     ].filter(([, v]) => v);
     return (
       <table className="w-full text-sm border-collapse">
-        <tbody>{rows.map(([k, v], i) => <tr key={k} className="border-b border-slate-200"><td className="py-2 pr-4 w-8 text-slate-400">{i + 1}.</td><td className="py-2 pr-4 w-1/2">{k}</td><td className="py-2 font-medium">{v}</td></tr>)}</tbody>
+        <tbody>{rows.map(([k, v], i) => <tr key={k} className="border-b border-slate-200"><td className="py-2 pr-4 w-8 text-slate-500">{i + 1}.</td><td className="py-2 pr-4 w-1/2">{k}</td><td className="py-2 font-medium">{v}</td></tr>)}</tbody>
       </table>
     );
   }
@@ -38,6 +39,7 @@ function Body({ c }) {
 
 // Printable certificate with the school's letterhead and verification code.
 export default function CertificatePage() {
+  useForceLight();
   const { query } = useRouter();
   const { can } = useAuth();
   const { data: c, loading, error, reload } = useApi(() => (query.id ? api.certificates.get(query.id) : new Promise(() => {})), [query.id]);

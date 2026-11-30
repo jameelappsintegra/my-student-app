@@ -136,6 +136,7 @@ export const api = {
     submissions: (id) => request("GET", `/homework/${id}/submissions`),
     review: (id, subId, body) => request("POST", `/homework/${id}/submissions/${subId}/review`, { body }),
   },
+  insights: { forClass: (params) => request("GET", "/insights/class", { params }) },
   settings: {
     get: (school) => request("GET", `/schools/${school}/settings`),
     save: (school, body) => request("PUT", `/schools/${school}/settings`, { body }),
@@ -158,6 +159,20 @@ export const api = {
     issue: (body) => request("POST", "/library/issues", { body }),
     returnBook: (id, fine) => request("POST", `/library/issues/${id}/return`, { body: fine ? { fine } : {} }),
     settleFine: (id, action) => request("POST", `/library/issues/${id}/fine`, { body: { action } }),
+    renew: (id) => request("POST", `/library/issues/${id}/renew`, { body: {} }),
+    remind: (id) => request("POST", `/library/issues/${id}/remind`, { body: {} }),
+    remindOverdue: (school) => request("POST", "/library/remind-overdue", { body: { school } }),
+    reserve: (bookId, student) => request("POST", `/library/books/${bookId}/reserve`, { body: student ? { student } : {} }),
+    reservations: (params) => request("GET", "/library/reservations", { params }),
+    cancelReservation: (id) => request("DELETE", `/library/reservations/${id}`),
+    dashboard: (school) => request("GET", "/library/dashboard", { params: { school } }),
+    importBooks: (school, file, dryRun) => {
+      const form = new FormData();
+      form.append("school", school);
+      form.append("file", file);
+      return request("POST", "/library/books/import", { form, params: { dryRun } });
+    },
+    importTemplateUrl: () => `${BASE_URL}/library/books/import/template`,
   },
   certificates: {
     list: (params) => request("GET", "/certificates", { params }),
@@ -237,5 +252,7 @@ export const api = {
     recordPayment: (id, fid, body) => request("POST", `/students/${id}/fees/${fid}/payments`, { body }),
     removePayment: (id, fid, pid) => request("DELETE", `/students/${id}/fees/${fid}/payments/${pid}`),
     services: (id) => request("GET", `/students/${id}/services`),
+    progress: (id) => request("GET", `/students/${id}/progress`),
+    receipt: (id, invoiceId, paymentId) => request("GET", `/students/${id}/fees/${invoiceId}/payments/${paymentId}/receipt`),
   },
 };

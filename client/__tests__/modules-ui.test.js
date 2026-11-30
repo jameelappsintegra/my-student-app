@@ -1,4 +1,5 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
+import { pick } from "./chips-helper";
 import userEvent from "@testing-library/user-event";
 import NotificationBell from "../components/common/NotificationBell";
 import Leave from "../pages/leave";
@@ -58,7 +59,7 @@ test("parent requests leave for their child", async () => {
   api.leave.request.mockResolvedValue({ message: "Leave request sent to the class teacher." });
   const user = userEvent.setup();
   await renderAs(<Leave />, "parent");
-  await screen.findByRole("option", { name: /Asha Iyer/ });
+  await screen.findByRole("radio", { name: /Asha Iyer/ });
   await user.clear(screen.getByLabelText("From"));
   await user.type(screen.getByLabelText("From"), "2026-12-01");
   await user.clear(screen.getByLabelText("To"));
@@ -86,9 +87,9 @@ test("principal publishes an exam that is still in draft", async () => {
   api.results.publish.mockResolvedValue({ message: "28 results published; 25 parents notified." });
   const user = userEvent.setup();
   await renderAs(<PublishResults />, "principal");
-  await screen.findByRole("option", { name: "Green Valley" });
-  await user.selectOptions(screen.getByLabelText("School"), "s1");
-  await user.selectOptions(screen.getByLabelText("Class"), "7");
+  await screen.findByRole("radio", { name: "Green Valley" });
+  await pick(user, "School", "s1");
+  await pick(user, "Class", "7");
   const row = (await screen.findByText("Mid-term")).closest("tr");
   expect(within(row).getByText("Draft")).toBeInTheDocument();
   expect(within(screen.getByText("Term 1").closest("tr")).queryByRole("button", { name: "Publish" })).not.toBeInTheDocument();
@@ -103,9 +104,9 @@ test("promotion: preview, untick a repeating student, then promote", async () =>
     .mockResolvedValueOnce({ message: "Done: 1 promoted to class 6, 0 graduated, 1 repeating.", data: {} });
   const user = userEvent.setup();
   await renderAs(<Promote />, "principal");
-  await screen.findByRole("option", { name: "Green Valley" });
-  await user.selectOptions(screen.getByLabelText("School"), "s1");
-  await user.selectOptions(screen.getByLabelText("Class"), "5");
+  await screen.findByRole("radio", { name: "Green Valley" });
+  await pick(user, "School", "s1");
+  await pick(user, "Class", "5");
   await user.click(screen.getByRole("button", { name: "Preview" }));
   await user.click(await screen.findByRole("checkbox", { name: /Bala/ }));
   expect(screen.getByText("Repeats")).toBeInTheDocument();
@@ -119,13 +120,15 @@ test("timetable: principal sets a period; a clash message is shown", async () =>
   api.timetable.set.mockRejectedValue(new (jest.requireActual("../services/api").ApiError)("That teacher already has Class 5 B in this period.", { status: 409 }));
   const user = userEvent.setup();
   await renderAs(<Timetable />, "principal");
-  await screen.findByRole("option", { name: "Green Valley" });
-  await user.selectOptions(screen.getByLabelText("School"), "s1");
-  await user.selectOptions(screen.getByLabelText("Class"), "5");
-  await user.click(await screen.findByRole("button", { name: "Mon period 1: free" }));
+  await screen.findByRole("radio", { name: "Green Valley" });
+  await pick(user, "School", "s1");
+  await pick(user, "Class", "5");
+  // The phone list and the desktop grid both render in tests (CSS hides one
+  // in a browser); on Mondays the phone list shows Monday too. Use the grid.
+  await user.click((await screen.findAllByRole("button", { name: "Mon period 1: free" })).at(-1));
   const d = screen.getByRole("dialog");
   await user.type(within(d).getByLabelText("Subject"), "English");
-  await user.selectOptions(within(d).getByLabelText("Teacher"), "t1");
+  await pick(user, "Teacher", "t1", within(d));
   await user.click(within(d).getByRole("button", { name: "Save" }));
   expect(await within(d).findByText("That teacher already has Class 5 B in this period.")).toBeInTheDocument();
 });

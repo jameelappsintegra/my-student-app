@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Chips from "../../components/common/Chips";
 import Layout from "../../components/layout/layout";
 import { Card, EmptyState, NoAccess, Notice, PageHeader } from "../../components/common";
 import ClassPicker from "../../components/forms/ClassPicker";
@@ -18,8 +19,8 @@ export default function Promote() {
   const [notice, setNotice] = useState(null);
   if (!can("students.promote")) return <Layout title="Promote students" back><NoAccess /></Layout>;
   const body = (dryRun) => ({ ...cls, section: cls.section || undefined, fromYear, toYear: nextYear(fromYear), keep, dryRun });
-  const preview = async () => { setBusy(true); setNotice(null); try { const r = await api.promotion.run(body(true)); setPlan(r.data); if (!r.data.plan.length) setNotice(r.message); } catch (err) { setNotice(err.message); } finally { setBusy(false); } };
-  const run = async () => { setBusy(true); try { const r = await api.promotion.run(body(false)); setNotice(r.message); setPlan(null); setKeep([]); } catch (err) { setNotice(err.message); } finally { setBusy(false); } };
+  const preview = async () => { setBusy(true); setNotice(null); try { const r = await api.promotion.run(body(true)); setPlan(r.data); if (!r.data.plan.length) setNotice(r.message); } catch (err) { setNotice({ tone: "error", text: err.message }); } finally { setBusy(false); } };
+  const run = async () => { setBusy(true); try { const r = await api.promotion.run(body(false)); setNotice(r.message); setPlan(null); setKeep([]); } catch (err) { setNotice({ tone: "error", text: err.message }); } finally { setBusy(false); } };
   return (
     <Layout title="Promote students" back>
       <PageHeader title="Year-end promotion" subtitle="Move a class up for the new academic year. Class 12 students are marked graduated." />
@@ -27,9 +28,7 @@ export default function Promote() {
       <Card className="mb-4">
         <ClassPicker value={cls} onChange={(v) => { setCls(v); setPlan(null); }} />
         <div className="flex flex-wrap items-end gap-3 mt-2">
-          <label className="form-control w-40"><span className="label-text mb-1">Current year</span>
-            <select className="select select-bordered select-sm" value={fromYear} onChange={(e) => { setFromYear(e.target.value); setPlan(null); }}>{academicYearOptions().map((y) => <option key={y}>{y}</option>)}</select>
-          </label>
+          <Chips label="Current year" className="form-control w-40"  value={fromYear} onChange={(e) => { setFromYear(e.target.value); setPlan(null); }}>{academicYearOptions().map((y) => <option key={y}>{y}</option>)}</Chips>
           <span className="text-sm text-slate-500 pb-2">→ {nextYear(fromYear)}</span>
           <button className={`btn btn-primary btn-sm ${busy ? "loading" : ""}`} disabled={!cls.school || !cls.className || busy} onClick={preview}>Preview</button>
         </div>

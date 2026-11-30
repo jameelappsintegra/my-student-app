@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Chips from "../../components/common/Chips";
 import Link from "next/link";
 import Layout from "../../components/layout/layout";
 import { Card, Dialog, EmptyState, ErrorState, Loading, NoAccess, Notice, PageHeader } from "../../components/common";
@@ -38,11 +39,9 @@ function IssueDialog({ onClose, onSaved }) {
         : <button className={`btn btn-primary ${busy ? "loading" : ""}`} disabled={busy || !student} onClick={() => submit(false)}>Issue</button>}</>}>
       <div className="grid gap-3">
         <StudentPicker value={student} onChange={(s) => { setStudent(s); setDues(null); }} />
-        <label className="form-control"><span className="label-text mb-1">Certificate</span>
-          <select className="select select-bordered select-sm" value={f.type} onChange={(e) => { setF({ ...f, type: e.target.value }); setDues(null); }}>
+        <Chips label="Certificate" className="form-control"  value={f.type} onChange={(e) => { setF({ ...f, type: e.target.value }); setDues(null); }}>
             {Object.entries(CERTIFICATE_TYPES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-          </select>
-        </label>
+          </Chips>
         {(f.type === "bonafide" || f.type === "study") && <label className="form-control"><span className="label-text mb-1">Purpose</span><input className="input input-bordered input-sm" value={f.purpose} onChange={set("purpose")} placeholder="Passport, scholarship, bank account…" /></label>}
         {f.type === "transfer" && (
           <div className="grid gap-2 sm:grid-cols-2">
@@ -75,12 +74,10 @@ export default function Certificates() {
       <Notice message={notice} onDismiss={() => setNotice(null)} />
       <div className="flex flex-wrap gap-3 mb-4 items-end">
         <div className="w-64"><SchoolSelect value={school} onChange={setSchool} allowAll /></div>
-        <label className="form-control"><span className="label-text mb-1">Type</span>
-          <select className="select select-bordered select-sm" value={type} onChange={(e) => setType(e.target.value)}>
+        <Chips label="Type" className="form-control"  value={type} onChange={(e) => setType(e.target.value)}>
             <option value="">All</option>
             {Object.entries(CERTIFICATE_TYPES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-          </select>
-        </label>
+          </Chips>
       </div>
       {loading && !data ? <Loading /> : error ? <ErrorState error={error} onRetry={reload} /> : data.length === 0 ? <Card><EmptyState title="No certificates yet" /></Card> : (
         <Card className="p-0 sm:p-0 xl:overflow-x-auto stack-wrap">
@@ -90,9 +87,9 @@ export default function Certificates() {
               {data.map((c) => (
                 <tr key={c.id}>
                   <td data-label="Serial" className="font-mono text-sm">{c.serialNumber}</td>
-                  <td data-primary>{c.snapshot?.name}<p className="text-xs font-normal text-slate-400">{c.snapshot?.admissionNumber}</p></td>
+                  <td data-primary>{c.snapshot?.name}<p className="text-xs font-normal text-slate-500">{c.snapshot?.admissionNumber}</p></td>
                   <td data-label="Type">{c.label}{c.status === "cancelled" && <span className="badge badge-error badge-sm ml-2">Cancelled</span>}</td>
-                  <td data-label="Issued">{formatDate(c.issuedAt)}<p className="text-xs text-slate-400">{c.issuedBy}</p></td>
+                  <td data-label="Issued">{formatDate(c.issuedAt)}<p className="text-xs text-slate-500">{c.issuedBy}</p></td>
                   <td data-actions className="text-right"><Link href={`/certificates/${c.id}`}><a className="btn btn-sm">Open</a></Link></td>
                 </tr>
               ))}

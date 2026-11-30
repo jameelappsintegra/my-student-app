@@ -33,6 +33,7 @@ const TransportRoute = require("../src/models/TransportRoute");
 const Book = require("../src/models/Book");
 const BookIssue = require("../src/models/BookIssue");
 const Certificate = require("../src/models/Certificate");
+const BookReservation = require("../src/models/BookReservation");
 const { hashPassword } = require("../src/services/authService");
 const { setUserPhoto } = require("../src/services/userPhotoService");
 const { BUCKET } = require("../src/services/photoService");
@@ -82,6 +83,7 @@ const DEMO_USERS = [
   { username: "parent.demo", name: "Imran Rahman", role: "parent", school: "GVPS" },
   // Linked to the first student of GVPS class 7 A (also parent.demo's child).
   { username: "student.gvps", name: "", role: "student", school: "GVPS" },
+  { username: "librarian.gvps", name: "Saraswathi Iyer", role: "librarian", school: "GVPS" },
 ];
 
 const SUBJECTS = {
@@ -183,12 +185,14 @@ function dob(className) {
 const phone = () => `9${Math.floor(100000000 + rand() * 899999999)}`;
 
 // A simple illustrated avatar (head and shoulders) standing in for a photo.
+// A silhouette on a colour. No text, so it renders without fonts (slim
+// containers have none). `initials` is kept for callers.
+// eslint-disable-next-line no-unused-vars
 function avatarSvg(initials, bg) {
   return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
     <rect width="512" height="512" fill="${bg}"/>
     <circle cx="256" cy="200" r="96" fill="#ffffff" fill-opacity="0.85"/>
     <path d="M86 512c12-110 84-176 170-176s158 66 170 176z" fill="#ffffff" fill-opacity="0.85"/>
-    <text x="256" y="222" font-family="Arial, Helvetica, sans-serif" font-size="68" font-weight="700" fill="${bg}" text-anchor="middle">${initials}</text>
   </svg>`);
 }
 
@@ -230,6 +234,7 @@ async function reset() {
     Book.deleteMany({}),
     BookIssue.deleteMany({}),
     Certificate.deleteMany({}),
+    BookReservation.deleteMany({}),
     // Demo accounts only; real admins are kept.
     User.deleteMany({ username: { $in: DEMO_USERS.map((u) => u.username) } }),
     db.collection("userPhotos.files").deleteMany({ "metadata.demo": true }),
@@ -304,6 +309,14 @@ async function seedCampus({ users, gvps, smms, day }) {
     }
   }
 
+  // The demo student is waiting for a book that's out (GVPS).
+  const me = users.get("student.gvps");
+  const full = await Book.findOne({ school: gvps._id, $expr: { $gte: ["$issued", "$copies"] } }).lean();
+  const holder = full && (await BookIssue.findOne({ book: full._id, returnedAt: null }).lean());
+  if (full && String(holder?.student) !== String(me.student)) {
+    await BookReservation.create({ school: gvps._id, book: full._id, student: me.student, requestedBy: me._id });
+  }
+
   // A bonafide certificate for the demo student.
   const k = await Student.findById(student.student).lean();
   const seq = await Counter.next(`cert:GVPS:BC:${now.getUTCFullYear()}`);
@@ -324,7 +337,19 @@ async function seedCampus({ users, gvps, smms, day }) {
 
   if (args.has("--reset")) await reset();
   else if (await School.exists({})) {
-    throw new Error("Schools already exist. Run with --reset to replace all schools, students, admissions and photos.");
+    // --if-incomplete (used on container start): finish a sample load that
+    // was interrupted, e.g. when the host restarted mid-way. Only when every
+    // school is a sample school and the demo accounts (created last) are
+    // missing; a database with any other school is never touched.
+    const codes = (await School.find().select("code").lean()).map((x) => x.code);
+    const onlySamples = codes.every((c) => SCHOOLS.some((x) => x.code === c));
+    const finished = await User.exists({ username: DEMO_USERS[DEMO_USERS.length - 1].username });
+    if (args.has("--if-incomplete") && onlySamples && !finished && process.env.SEED_USER_PASSWORD) {
+      console.log("An earlier sample-data load didn't finish; loading it again.");
+      await reset();
+    } else {
+      throw new Error("Schools already exist. Run with --reset to replace all schools, students, admissions and photos.");
+    }
   }
 
   const used = new Set();
@@ -426,7 +451,7 @@ async function seedCampus({ users, gvps, smms, day }) {
     for (const u of DEMO_USERS) {
       const sc = schoolsByCode.get(u.school);
       const doc = { username: u.username, name: u.name, role: u.role, passwordHash, grants: u.grants };
-      if (u.role === "principal") doc.schools = [sc._id];
+      if (u.role === "principal" || u.role === "librarian") doc.schools = [sc._id];
       if (u.role === "teacher") doc.assignments = u.classes.map(([className, section]) => ({ school: sc._id, className, ...(section ? { section } : {}) }));
       const first7A = await Student.findOne({ school: sc._id, className: "7", section: "A", deletedAt: null }).sort({ rollNumber: 1 }).lean();
       if (u.role === "parent") {
@@ -440,7 +465,7 @@ async function seedCampus({ users, gvps, smms, day }) {
       }
       const created = await User.create(doc);
       const initials = u.name.replace(/^(Dr|Sr|Mr|Ms|Mrs)\.\s*/, "").split(" ").map((w) => w[0]).join("").slice(0, 2);
-      const png = await sharp(avatarSvg(initials, u.role === "teacher" ? "#15803d" : u.role === "principal" ? "#0f766e" : u.role === "student" ? "#7c3aed" : "#c2410c")).png().toBuffer();
+      const png = await sharp(avatarSvg(initials, u.role === "teacher" ? "#15803d" : u.role === "principal" ? "#0f766e" : u.role === "student" ? "#7c3aed" : u.role === "librarian" ? "#a16207" : "#c2410c")).png().toBuffer();
       await setUserPhoto(created._id, png);
     }
     await mongoose.connection.db.collection("userPhotos.files").updateMany({}, { $set: { "metadata.demo": true } });

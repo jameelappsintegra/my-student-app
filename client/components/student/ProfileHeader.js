@@ -1,9 +1,10 @@
 import { useRef, useState } from "react";
+import Chips from "../common/Chips";
 import Link from "next/link";
 import { Avatar, ConfirmDialog, Dialog } from "../common";
 import Icon from "../common/Icon";
 import { api } from "../../services/api";
-import { STUDENT_STATUS, ageFrom, classLabel, fullName, money } from "../../constants";
+import { STUDENT_STATUS, ageFrom, classLabel, fullName, money, humanize } from "../../constants";
 import { useAuth } from "../../context/auth";
 
 const STATUSES = ["active", "inactive", "transferred", "withdrawn", "graduated"];
@@ -91,7 +92,7 @@ export default function ProfileHeader({ student, attendance, results, fees, onCh
             {age !== null ? ` · ${age} years` : ""}
           </p>
           <div className="mt-2 flex flex-wrap gap-2 justify-center sm:justify-start">
-            <span className={`badge ${STUDENT_STATUS[student.status] || ""}`}>{student.status}</span>
+            <span className={`badge ${STUDENT_STATUS[student.status] || ""}`}>{humanize(student.status)}</span>
             {student.bloodGroup && <span className="badge badge-outline">Blood {student.bloodGroup}</span>}
           </div>
         </div>
@@ -156,12 +157,9 @@ export default function ProfileHeader({ student, attendance, results, fees, onCh
             </>
           }
         >
-          <label className="form-control">
-            <span className="label-text mb-1">Status</span>
-            <select className="select select-bordered" value={status} onChange={(e) => setStatus(e.target.value)}>
+          <Chips label="Status" className="form-control"  value={status} onChange={(e) => setStatus(e.target.value)}>
               {STATUSES.map((s) => <option key={s} value={s}>{s[0].toUpperCase() + s.slice(1)}</option>)}
-            </select>
-          </label>
+            </Chips>
           {error && <div className="alert alert-error mt-3 py-2"><span>{error.message}</span></div>}
         </Dialog>
       )}

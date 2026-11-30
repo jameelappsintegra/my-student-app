@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
 import Layout from "../../components/layout/layout";
-import { Card, Dialog, EmptyState, ErrorState, Loading, Notice, PageHeader } from "../../components/common";
+import { Card, Dialog, EmptyState, ErrorState, Loading, Notice, PageHeader, useConfirm } from "../../components/common";
 import ClassPicker from "../../components/forms/ClassPicker";
 import useApi from "../../hooks/useApi";
 import { useAuth } from "../../context/auth";
@@ -122,6 +122,7 @@ export default function Homework() {
   const { data, loading, error, reload } = useApi(() => api.homework.list({ upcoming }), [upcoming]);
   const [notice, setNotice] = useState(null);
   const [reviewing, setReviewing] = useState(null);
+  const [confirm, confirmDialog] = useConfirm();
   const router = useRouter();
   const today = todayIso();
   const isStudent = user?.role === "student";
@@ -158,12 +159,15 @@ export default function Homework() {
                   </div>
                 )}
                 {isStudent && h.onlineSubmission && <SubmitForm hw={h} sub={h.submissions?.[0]} onDone={(m) => { setNotice(m); reload(); }} />}
-                {!h.onlineSubmission && h.submissions && <p className="text-xs text-slate-400 mt-2">Hand in on paper in class.</p>}
+                {!h.onlineSubmission && h.submissions && <p className="text-xs text-slate-500 mt-2">Hand in on paper in class.</p>}
                 <div className="flex justify-between items-center mt-2">
-                  <p className="text-xs text-slate-400">Posted by {h.author}{h.maxMarks ? ` · out of ${h.maxMarks}` : ""}</p>
+                  <p className="text-xs text-slate-500">Posted by {h.author}{h.maxMarks ? ` · out of ${h.maxMarks}` : ""}</p>
                   <div className="flex gap-1">
                     {can("homework.manage") && h.onlineSubmission && <button className="btn btn-xs" onClick={() => setReviewing(h)}>Submissions{h.submissionCounts ? ` (${h.submissionCounts.submitted})` : ""}</button>}
-                    {can("homework.manage") && <button className="btn btn-ghost btn-xs text-error" onClick={async () => { await api.homework.remove(h.id); setNotice("Homework deleted"); reload(); }}>Delete</button>}
+                    {can("homework.manage") && <button className="btn btn-ghost btn-xs text-error" onClick={async () => {
+                      if (!(await confirm({ title: `Delete "${h.title}"?`, message: h.submissionCounts?.submitted ? `${h.submissionCounts.submitted} students have handed it in; their work is kept but no longer shown.` : "Students and parents will no longer see it.", confirmLabel: "Delete", danger: true }))) return;
+                      await api.homework.remove(h.id); setNotice("Homework deleted"); reload();
+                    }}>Delete</button>}
                   </div>
                 </div>
               </Card>
@@ -171,6 +175,7 @@ export default function Homework() {
           })}
         </div>
       )}
+      {confirmDialog}
       {reviewing && <Review hw={reviewing} onClose={() => { setReviewing(null); reload(); }} />}
     </Layout>
   );

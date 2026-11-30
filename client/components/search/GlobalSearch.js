@@ -1,12 +1,14 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/router";
 import { api } from "../../services/api";
+import { useT } from "../../lib/i18n";
 import { Avatar } from "../common";
 import { classLabel, fullName } from "../../constants";
 
 // Type-ahead search for students across every school. Arrow keys move,
 // Enter opens the student, Escape closes the list.
 export default function GlobalSearch({ autoFocus = false, onNavigate, className = "" }) {
+  const t = useT();
   const router = useRouter();
   const listId = useId();
   const [q, setQ] = useState("");
@@ -83,7 +85,7 @@ export default function GlobalSearch({ autoFocus = false, onNavigate, className 
         aria-autocomplete="list"
         aria-activedescendant={showList && items[active] ? `${listId}-opt-${active}` : undefined}
         autoComplete="off"
-        placeholder="Search students by name or admission no."
+        placeholder={t("Search students by name or admission no.")}
         className="input input-bordered w-full"
         value={q}
         onChange={(e) => {

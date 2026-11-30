@@ -1,4 +1,5 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
+import { pick } from "./chips-helper";
 import userEvent from "@testing-library/user-event";
 import Register from "../pages/attendance";
 import Reports from "../pages/reports";
@@ -37,8 +38,8 @@ describe("attendance register", () => {
     render(<Register />);
     expect(screen.getByText("Choose a class")).toBeInTheDocument();
 
-    await screen.findByRole("option", { name: "Green Valley" }); // only school is auto-selected
-    await user.selectOptions(screen.getByLabelText("Class"), "5");
+    await screen.findByRole("radio", { name: "Green Valley" }); // only school is auto-selected
+    await pick(user, "Class", "5");
     await user.type(screen.getByLabelText("Section"), "a1");
     await waitFor(() => expect(api.register.get).toHaveBeenLastCalledWith(expect.objectContaining({ school: "s1", className: "5", section: "A" })));
     expect(await screen.findByText("3 students · 0 present · 1 absent · 2 not marked")).toBeInTheDocument();
@@ -97,12 +98,12 @@ describe("reports", () => {
     expect(screen.getByText("Fifth Standard", { selector: "td" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Download CSV/ })).toHaveAttribute("href", "/api/reports/fee-defaulters?format=csv");
 
-    await screen.findAllByRole("option", { name: "Green Valley" }).catch(() => null);
-    await user.selectOptions(screen.getByLabelText("Class"), "5");
+    await screen.findAllByRole("radio", { name: "Green Valley" }).catch(() => null);
+    await pick(user, "Class", "5");
     expect(api.reports.get).toHaveBeenLastCalledWith("fee-defaulters", { school: "", className: "5" });
 
     await user.click(screen.getAllByRole("button", { name: "Low attendance" })[0]);
-    await user.selectOptions(screen.getByLabelText("Below"), "85");
+    await pick(user, "Below", "85");
     expect(api.reports.get).toHaveBeenLastCalledWith("low-attendance", { school: "", className: "5", threshold: "85" });
     expect(await screen.findByText("Nothing to report")).toBeInTheDocument();
   });

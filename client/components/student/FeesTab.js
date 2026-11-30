@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Chips from "../common/Chips";
 import { Card, ConfirmDialog, Dialog, EmptyState } from "../common";
 import { api } from "../../services/api";
 import { FEE_STATUS, PAYMENT_METHODS, academicYearOptions, formatDate, money, todayIso } from "../../constants";
@@ -32,7 +33,7 @@ function PaymentDialog({ studentId, invoice, onClose, onSaved, cur }) {
       <p className="text-sm text-slate-500 mb-3">Still due: {money(invoice.balance, cur.currency, cur.locale)} of {money(invoice.amount, cur.currency, cur.locale)}. Record only money actually received.</p>
       <div className="grid grid-cols-2 gap-2">
         <label className="form-control"><span className="label-text mb-1">Amount (₹)</span><input className="input input-bordered" type="number" inputMode="numeric" min={1} max={invoice.balance} value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} /></label>
-        <label className="form-control"><span className="label-text mb-1">Paid by</span><select className="select select-bordered" value={f.method} onChange={(e) => setF({ ...f, method: e.target.value })}>{Object.entries(PAYMENT_METHODS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+        <Chips label="Paid by" className="form-control"  value={f.method} onChange={(e) => setF({ ...f, method: e.target.value })}>{Object.entries(PAYMENT_METHODS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Chips>
         <label className="form-control"><span className="label-text mb-1">Date</span><input className="input input-bordered" type="date" max={todayIso()} value={f.paidAt} onChange={(e) => setF({ ...f, paidAt: e.target.value })} /></label>
         <label className="form-control"><span className="label-text mb-1">Reference</span><input className="input input-bordered" placeholder="UPI ref / cheque no." value={f.reference} onChange={(e) => setF({ ...f, reference: e.target.value })} /></label>
       </div>
@@ -66,7 +67,7 @@ function FeeDialog({ studentId, onClose, onSaved }) {
         <label className="form-control col-span-2"><span className="label-text mb-1">For</span><input className="input input-bordered" placeholder="Term 2 tuition fee" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></label>
         <label className="form-control"><span className="label-text mb-1">Amount (₹)</span><input className="input input-bordered" type="number" inputMode="numeric" min={1} value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} /></label>
         <label className="form-control"><span className="label-text mb-1">Due date</span><input className="input input-bordered" type="date" value={f.dueDate} onChange={(e) => setF({ ...f, dueDate: e.target.value })} /></label>
-        <label className="form-control"><span className="label-text mb-1">Year</span><select className="select select-bordered" value={f.academicYear} onChange={(e) => setF({ ...f, academicYear: e.target.value })}>{academicYearOptions().map((y) => <option key={y}>{y}</option>)}</select></label>
+        <Chips label="Year" className="form-control"  value={f.academicYear} onChange={(e) => setF({ ...f, academicYear: e.target.value })}>{academicYearOptions().map((y) => <option key={y}>{y}</option>)}</Chips>
       </div>
       {error && <div className="alert alert-error mt-3 py-2" role="alert"><span>{error.message}</span></div>}
     </Dialog>

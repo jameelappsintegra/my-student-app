@@ -26,13 +26,16 @@ You get a permanent link like `https://edupro-xxxx.onrender.com`. Everything run
 | --- | --- |
 | `admin` | Admin, all schools (`ADMIN_PASSWORD`) |
 | `principal.gvps` / `principal.smms` | Principals of Green Valley / St. Mary's |
-| `teacher.gvps` / `teacher.smms` | Teachers at those schools (`teacher.gvps` can import CSV) |
+| `teacher.gvps` / `teacher.smms` | Teachers at those schools (`teacher.gvps` can import CSV and also runs the library) |
 | `parent.demo` | Parent of two Green Valley children |
+| `student.gvps` | A Class 7 A student at Green Valley (one of `parent.demo`'s children) |
+| `librarian.gvps` | Green Valley's librarian |
 
 All the demo accounts use `SEED_USER_PASSWORD`.
 
 ## Notes
 
+- **Sample data loads in the background** after the app starts. The site is usable within seconds; the sample schools, students and demo logins appear a minute or two later (watch for "Sample data loaded." in the Logs). If a start is interrupted part-way, the next start finishes the job.
 - **Free tier sleeps** after about 15 idle minutes. The first visit after that takes 30–60 seconds to wake it up.
 - **Sample data** is added only when the database has no schools yet. For real use, set `SEED_DEMO_DATA` to `false` in the Render dashboard and start with an empty database, or delete the sample schools.
 - **Changing the admin password**: update `ADMIN_PASSWORD` and redeploy. This resets the password and signs the admin out everywhere.

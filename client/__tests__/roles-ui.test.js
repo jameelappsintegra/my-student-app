@@ -1,4 +1,5 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
+import { pick } from "./chips-helper";
 import userEvent from "@testing-library/user-event";
 import { sidebarItems, tabItems } from "../data/data";
 import { permissionsFor } from "./permissions-helper";
@@ -42,26 +43,31 @@ beforeEach(() => jest.clearAllMocks());
 test("each role gets its own menu, tabs and colour theme", async () => {
   const items = (role, extra = []) => {
     const perms = [...permissionsFor(role), ...extra];
-    return sidebarItems((p) => perms.includes(p)).map((i) => i.name);
+    return sidebarItems((p) => perms.includes(p), role).map((i) => i.name);
   };
   expect(items("admin")).toEqual(expect.arrayContaining(["Users", "Schools", "Import students", "Reports", "Shared records"]));
-  expect(items("teacher")).toEqual(["Home", "Students", "Attendance", "Homework", "Timetable", "Calendar", "Announcements", "Leave requests", "Reports", "Library", "Shared records"]);
+  expect(items("teacher")).toEqual(["Home", "Students", "Attendance", "Homework", "Class insights", "Timetable", "Calendar", "Announcements", "Leave requests", "Reports", "Library", "Shared records"]);
   expect(items("teacher", ["library.manage", "transport.manage"])).toEqual(expect.arrayContaining(["Library", "Transport"]));
   expect(items("principal")).toEqual(expect.arrayContaining(["Transport", "Certificates", "School settings"]));
-  expect(items("student")).toEqual(["Home", "Homework", "Timetable", "Calendar", "Announcements", "Library"]);
+  expect(items("student")).toEqual(["Home", "Homework", "Progress", "Timetable", "Calendar", "Announcements", "Library"]);
   const studentPerms = permissionsFor("student");
-  expect(tabItems((p) => studentPerms.includes(p), "student").map((i) => i.short)).toEqual(["Home", "Homework", "Timetable", "Calendar", "Account"]);
+  expect(tabItems((p) => studentPerms.includes(p), "student").map((i) => i.short)).toEqual(["Home", "Homework", "Progress", "Timetable", "Account"]);
   expect(items("principal")).toEqual(expect.arrayContaining(["Publish results", "Promote students", "Leave requests"]));
   expect(items("principal")).not.toContain("Audit log");
   expect(items("admin")).toContain("Audit log");
   expect(items("teacher", ["students.import"])).toContain("Import students");
-  expect(items("parent")).toEqual(["Home", "Homework", "Timetable", "Calendar", "Announcements", "Leave requests", "Library"]);
+  expect(items("parent")).toEqual(["Home", "Homework", "Progress", "Fees & receipts", "Timetable", "Calendar", "Announcements", "Leave requests", "Library"]);
+  expect(items("admin")).not.toContain("Fees & receipts");
+  expect(items("admin")).toContain("Class insights");
+  expect(items("librarian")).toEqual(["Home", "Timetable", "Calendar", "Announcements", "Library"]);
+  const libPerms = permissionsFor("librarian");
+  expect(tabItems((p) => libPerms.includes(p), "librarian").map((i) => i.short)).toEqual(["Home", "Library", "Account"]);
   const parentPerms = permissionsFor("parent");
-  expect(tabItems((p) => parentPerms.includes(p), "parent").map((i) => i.short)).toEqual(["Home", "Homework", "Leave", "Account"]);
+  expect(tabItems((p) => parentPerms.includes(p), "parent").map((i) => i.short)).toEqual(["Home", "Homework", "Progress", "Leave", "Account"]);
   const teacherPerms = permissionsFor("teacher");
   expect(tabItems((p) => teacherPerms.includes(p), "teacher").map((i) => i.short)).toEqual(["Home", "Students", "Attendance", "Homework"]);
 
-  for (const [role, theme] of [["teacher", "edupro-teacher"], ["parent", "edupro-parent"], ["principal", "edupro-principal"], ["student", "edupro-student"], ["admin", "edupro"]]) {
+  for (const [role, theme] of [["teacher", "edupro-teacher"], ["parent", "edupro-parent"], ["principal", "edupro-principal"], ["student", "edupro-student"], ["librarian", "edupro-librarian"], ["admin", "edupro"]]) {
     asRole(role);
     const { unmount } = render(<AuthProvider><p>page</p></AuthProvider>);
     await screen.findByText("page");
@@ -87,7 +93,7 @@ test("admin creates a teacher with a class and the import permission", async () 
   await user.type(within(d).getByLabelText("Username"), "meera.k");
   await user.type(within(d).getByLabelText("Temporary password"), "a long enough passphrase");
   await user.click(within(d).getByRole("button", { name: "+ Add class" }));
-  await user.selectOptions(within(d).getByLabelText("Class"), "5");
+  await pick(user, "Class", "5", within(d));
   await user.type(within(d).getByLabelText("Section"), "b");
   await user.click(within(d).getByLabelText(/Can import students/));
   await user.click(within(d).getByRole("button", { name: "Save" }));

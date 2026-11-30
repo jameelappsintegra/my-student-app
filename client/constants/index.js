@@ -133,6 +133,18 @@ export const CERTIFICATE_TYPES = {
   study: "Study certificate",
 };
 
+// Stored codes ("school_bus", "half_day", "active") as words people read.
+const WORDS = { school_bus: "School bus", bank_transfer: "Bank transfer", upi: "UPI", half_day: "Half day", under_review: "Under review", documents_required: "Documents required" };
+export function humanize(v) {
+  if (typeof v !== "string" || !/^[a-z][a-z_]*$/.test(v)) return v;
+  if (WORDS[v]) return WORDS[v];
+  const s = v.replace(/_/g, " ");
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+const FINE_STATUS = { due: "unpaid", paid: "paid", waived: "waived", none: "" };
+export const fineText = (fine, status, currency, locale) => (fine > 0 ? `Fine ${money(fine, currency, locale)}${FINE_STATUS[status] ? ` · ${FINE_STATUS[status]}` : ""}` : "");
+
 export const fullName = (s) => [s.firstName, s.middleName, s.lastName].filter(Boolean).join(" ");
 
 // Age in whole years from an ISO date of birth.

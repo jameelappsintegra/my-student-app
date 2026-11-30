@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import Chips from "../../components/common/Chips";
 import Layout from "../../components/layout/layout";
 import { Card, EmptyState, ErrorState, Loading, PageHeader } from "../../components/common";
 import SchoolSelect from "../../components/forms/SchoolSelect";
@@ -60,9 +61,7 @@ export default function Calendar() {
       <PageHeader title="School calendar" subtitle="Holidays, events and homework due dates." />
       <div className="flex flex-wrap items-end gap-3 mb-4">
         {family ? kidSchools.length > 1 && (
-          <label className="form-control"><span className="label-text mb-1">School</span>
-            <select className="select select-bordered select-sm" value={school} onChange={(e) => setSchool(e.target.value)}>{kidSchools.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
-          </label>
+          <Chips label="School" className="form-control"  value={school} onChange={(e) => setSchool(e.target.value)}>{kidSchools.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Chips>
         ) : <div className="w-64"><SchoolSelect value={school} onChange={setSchool} /></div>}
         <div className="flex items-center gap-2">
           <button className="btn btn-sm" aria-label="Previous month" onClick={() => move(-1)}>‹</button>
@@ -86,10 +85,10 @@ export default function Calendar() {
                 const holiday = items.some((x) => x.kind === "holiday");
                 return (
                   <div key={date} className={`min-h-[3.5rem] sm:min-h-[5rem] rounded-lg border p-1 text-left ${date === today ? "border-primary ring-1 ring-primary" : "border-slate-100"} ${holiday ? "bg-error/5" : off ? "bg-slate-50" : "bg-white"}`} aria-label={`${formatDate(date)}${items.length ? `: ${items.map((x) => x.label).join(", ")}` : ""}`}>
-                    <span className={`text-xs font-semibold ${holiday ? "text-error" : off ? "text-slate-400" : "text-slate-700"}`}>{d}</span>
+                    <span className={`text-xs font-semibold ${holiday ? "text-error" : off ? "text-slate-500" : "text-slate-700"}`}>{d}</span>
                     <div className="hidden sm:block space-y-0.5 mt-0.5">
                       {items.slice(0, 2).map((x, j) => <p key={j} className={`text-[10px] leading-tight rounded px-1 truncate ${tone[x.kind]}`}>{x.label}</p>)}
-                      {items.length > 2 && <p className="text-[10px] text-slate-400">+{items.length - 2} more</p>}
+                      {items.length > 2 && <p className="text-[10px] text-slate-500">+{items.length - 2} more</p>}
                     </div>
                     {items.length > 0 && <div className="sm:hidden flex gap-0.5 mt-1">{items.slice(0, 3).map((x, j) => <span key={j} className={`w-1.5 h-1.5 rounded-full ${x.kind === "holiday" ? "bg-error" : x.kind === "event" ? "bg-info" : "bg-warning"}`} />)}</div>}
                   </div>
@@ -109,7 +108,7 @@ export default function Calendar() {
                 {listed.map(([date, items]) => (
                   <li key={date}>
                     <p className="text-xs font-semibold text-slate-500">{formatDate(date)}</p>
-                    {items.map((x, j) => <p key={j} className="text-sm"><span className={`badge badge-xs mr-1 ${x.kind === "holiday" ? "badge-error" : x.kind === "event" ? "badge-info" : "badge-warning"}`} />{x.label}{x.sub ? <span className="text-xs text-slate-400"> · {x.sub}</span> : null}</p>)}
+                    {items.map((x, j) => <p key={j} className="text-sm"><span className={`badge badge-xs mr-1 ${x.kind === "holiday" ? "badge-error" : x.kind === "event" ? "badge-info" : "badge-warning"}`} />{x.label}{x.sub ? <span className="text-xs text-slate-500"> · {x.sub}</span> : null}</p>)}
                   </li>
                 ))}
               </ul>

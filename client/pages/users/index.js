@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import Chips from "../../components/common/Chips";
 import Layout from "../../components/layout/layout";
 import { Avatar, Card, ConfirmDialog, Dialog, EmptyState, ErrorState, Loading, NoAccess, Notice, PageHeader } from "../../components/common";
 import useApi from "../../hooks/useApi";
@@ -12,6 +13,7 @@ const ROLES = [
   ["principal", "Principals"],
   ["parent", "Parents"],
   ["student", "Students"],
+  ["librarian", "Librarians"],
   ["admin", "Admins"],
 ];
 const ROLE_HELP = {
@@ -19,6 +21,7 @@ const ROLE_HELP = {
   principal: "Sees everything in their schools: dashboard, students, attendance, results, fees and reports. Approves record-sharing requests.",
   teacher: "Sees only their assigned classes. Marks attendance and enters marks.",
   parent: "Sees only their own children, read-only. Can update their child's photo.",
+  librarian: "Runs the library of their school: catalogue, lending, returns, fines, reservations and reminders. Can find students to lend books but can't open their records.",
   student: "Sees their own record, published results, timetable and calendar. Hands in homework online.",
 };
 
@@ -51,14 +54,14 @@ function BulkStudentLogins({ onClose, onSaved }) {
         <>
           <p className="text-sm text-slate-500 mb-3">Each student without a login gets one. The username is their admission number; the password is random and shown only once.</p>
           <div className="grid gap-2 sm:grid-cols-3">
-            <select className="select select-bordered select-sm" aria-label="School" value={f.school} onChange={(e) => setF({ ...f, school: e.target.value })}>
+            <Chips className="select select-bordered select-sm" aria-label="School" value={f.school} onChange={(e) => setF({ ...f, school: e.target.value })}>
               <option value="">School…</option>
               {schools.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </select>
-            <select className="select select-bordered select-sm" aria-label="Class" value={f.className} onChange={(e) => setF({ ...f, className: e.target.value })}>
+            </Chips>
+            <Chips max={16} className="select select-bordered select-sm" aria-label="Class" value={f.className} onChange={(e) => setF({ ...f, className: e.target.value })}>
               <option value="">Class…</option>
-              {CLASSES.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
-            </select>
+              {CLASSES.map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}
+            </Chips>
             <input className="input input-bordered input-sm" placeholder="Section (optional)" aria-label="Section" value={f.section} onChange={(e) => setF({ ...f, section: e.target.value })} />
           </div>
           {error && <div className="alert alert-error mt-3 py-2" role="alert"><span>{error.message}</span></div>}
@@ -148,7 +151,7 @@ function UserDialog({ user, role: initialRole, onClose, onSaved }) {
     setError(null);
     const body = { name: f.name.trim(), phone: f.phone.trim(), active: f.active };
     if (f.role === "teacher") body.assignments = f.assignments.filter((a) => a.school && a.className).map((a) => ({ ...a, section: a.section.trim() }));
-    if (f.role === "principal") body.schools = f.schools;
+    if (f.role === "principal" || f.role === "librarian") body.schools = f.schools;
     if (f.role === "parent") body.children = f.children.map((c) => c.id);
     if (f.role === "student" && isNew) body.student = f.student[0]?.id;
     if (f.role === "teacher" || f.role === "principal") {
@@ -193,14 +196,14 @@ function UserDialog({ user, role: initialRole, onClose, onSaved }) {
           <p className="font-medium text-sm mb-2">Classes taught</p>
           {f.assignments.map((a, i) => (
             <div key={i} className="grid grid-cols-[1fr_7rem_4rem_2rem] gap-2 mb-2">
-              <select className="select select-bordered select-sm" aria-label="School" value={a.school} onChange={(e) => set("assignments", f.assignments.map((x, j) => (j === i ? { ...x, school: e.target.value } : x)))}>
+              <Chips className="select select-bordered select-sm" aria-label="School" value={a.school} onChange={(e) => set("assignments", f.assignments.map((x, j) => (j === i ? { ...x, school: e.target.value } : x)))}>
                 <option value="">School…</option>
                 {schools.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-              </select>
-              <select className="select select-bordered select-sm" aria-label="Class" value={a.className} onChange={(e) => set("assignments", f.assignments.map((x, j) => (j === i ? { ...x, className: e.target.value } : x)))}>
+              </Chips>
+              <Chips max={16} className="select select-bordered select-sm" aria-label="Class" value={a.className} onChange={(e) => set("assignments", f.assignments.map((x, j) => (j === i ? { ...x, className: e.target.value } : x)))}>
                 <option value="">Class…</option>
-                {CLASSES.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
-              </select>
+                {CLASSES.map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}
+              </Chips>
               <input className="input input-bordered input-sm" aria-label="Section" placeholder="All" maxLength={5} value={a.section} onChange={(e) => set("assignments", f.assignments.map((x, j) => (j === i ? { ...x, section: e.target.value.replace(/[^A-Za-z]/g, "").toUpperCase() } : x)))} />
               <button type="button" className="btn btn-ghost btn-sm" aria-label="Remove class" onClick={() => set("assignments", f.assignments.filter((_, j) => j !== i))}>✕</button>
             </div>
@@ -209,9 +212,9 @@ function UserDialog({ user, role: initialRole, onClose, onSaved }) {
           {errors.assignments && <p className="text-error text-xs">{errors.assignments}</p>}
         </div>
       )}
-      {f.role === "principal" && (
+      {(f.role === "principal" || f.role === "librarian") && (
         <div className="mt-4">
-          <p className="font-medium text-sm mb-2">Schools they head</p>
+          <p className="font-medium text-sm mb-2">{f.role === "librarian" ? "Library of" : "Schools they head"}</p>
           {schools.map((s) => (
             <label key={s.id} className="label cursor-pointer justify-start gap-3 py-1">
               <input type="checkbox" className="checkbox checkbox-sm checkbox-primary" checked={f.schools.includes(s.id)} onChange={(e) => set("schools", e.target.checked ? [...f.schools, s.id] : f.schools.filter((x) => x !== s.id))} />
@@ -313,7 +316,7 @@ export default function Users() {
       <input ref={fileRef} type="file" accept="image/*" className="hidden" aria-label="Choose photo" onChange={async (e) => {
         const file = e.target.files?.[0];
         if (!file || !photoFor) return;
-        try { await api.users.uploadPhoto(photoFor.id, file); setNotice(`Photo updated for ${photoFor.name}`); reload(); } catch (err) { setNotice(err.message); }
+        try { await api.users.uploadPhoto(photoFor.id, file); setNotice(`Photo updated for ${photoFor.name}`); reload(); } catch (err) { setNotice({ tone: "error", text: err.message }); }
         e.target.value = "";
       }} />
       {loading && !data ? (
@@ -342,7 +345,7 @@ export default function Users() {
                     {u.grants?.includes("library.manage") && <span className="badge badge-primary badge-outline badge-sm mt-1">Librarian</span>}
                     {u.grants?.includes("transport.manage") && <span className="badge badge-primary badge-outline badge-sm mt-1">Transport</span>}
                   </div>
-                  {u.lastLoginAt && <p className="text-xs text-slate-400 mt-1">Last sign-in {new Date(u.lastLoginAt).toLocaleString()}</p>}
+                  {u.lastLoginAt && <p className="text-xs text-slate-500 mt-1">Last sign-in {new Date(u.lastLoginAt).toLocaleString()}</p>}
                 </div>
               </div>
               <div className="flex flex-wrap gap-2 mt-3 justify-end">

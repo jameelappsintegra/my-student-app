@@ -1,4 +1,5 @@
 import { render, screen, waitFor } from "@testing-library/react";
+import { pick } from "./chips-helper";
 import userEvent from "@testing-library/user-event";
 import NewAdmission from "../pages/newadmission";
 import { api, ApiError } from "../services/api";
@@ -15,15 +16,15 @@ jest.mock("../services/api", () => {
 });
 
 async function fillValid(user) {
-  await screen.findByRole("option", { name: "Green Valley" });
-  await user.selectOptions(screen.getByLabelText(/^school/i), "s1");
+  await screen.findByRole("radio", { name: "Green Valley" });
+  await pick(user, /^school/i, "s1");
   await user.type(screen.getByLabelText(/^first name/i), "Aisha");
   await user.type(screen.getByLabelText(/^last name/i), "Rahman");
   await user.type(screen.getByLabelText(/date of birth/i), "14/03/2018");
   await user.keyboard("{Escape}");
-  await user.selectOptions(screen.getByLabelText(/^gender/i), "female");
+  await pick(user, /^gender/i, "female");
   await user.type(screen.getByLabelText(/^address/i), "12 Main Street");
-  await user.selectOptions(screen.getByLabelText(/class applied for/i), "2");
+  await pick(user, /class applied for/i, "2");
   await user.type(screen.getByLabelText(/father's name/i), "Imran");
   await user.type(document.getElementById("father.phone"), "9876543210");
 }
@@ -45,8 +46,8 @@ test("shows required-field errors and does not call the API", async () => {
 
 test("only schools accepting students are offered", async () => {
   render(<NewAdmission />);
-  expect(await screen.findByRole("option", { name: "Green Valley" })).toBeInTheDocument();
-  expect(screen.queryByRole("option", { name: "Closed School" })).not.toBeInTheDocument();
+  expect(await screen.findByRole("radio", { name: "Green Valley" })).toBeInTheDocument();
+  expect(screen.queryByRole("radio", { name: "Closed School" })).not.toBeInTheDocument();
 });
 
 test("validates phone and email format", async () => {

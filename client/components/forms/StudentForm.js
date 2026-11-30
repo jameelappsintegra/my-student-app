@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Chips from "../common/Chips";
 import { Card } from "../common";
 import AadhaarFill from "./AadhaarFill";
 import useSchools from "../../hooks/useSchools";
@@ -92,7 +93,7 @@ function toBody(f, isNew) {
 function Field({ path, label, required, children, className = "", errors }) {
   return (
     <div className={`form-control w-full ${className}`}>
-      <label className="label py-1" htmlFor={`s-${path.replace(".", "-")}`}>
+      <label className="label py-1" htmlFor={`s-${path.replace(".", "-")}`} id={`s-${path.replace(".", "-")}-label`}>
         <span className="label-text font-medium">
           {label}
           {required && <span className="text-error"> *</span>}
@@ -129,12 +130,12 @@ export default function StudentForm({ initial, isNew, onSubmit, submitLabel, onA
     ...extra,
   });
   const select = (path, options, placeholder) => (
-    <select {...props(path)} className={`select select-bordered w-full ${errors[path] ? "select-error" : ""}`}>
+    <Chips {...props(path)} aria-labelledby={`s-${path.replace(".", "-")}-label`} max={16} className={`select select-bordered w-full ${errors[path] ? "select-error" : ""}`}>
       {placeholder !== undefined && <option value="">{placeholder}</option>}
       {options.map(([v, l]) => (
         <option key={v} value={v}>{l}</option>
       ))}
-    </select>
+    </Chips>
   );
 
   const submit = async (e) => {
@@ -187,7 +188,7 @@ export default function StudentForm({ initial, isNew, onSubmit, submitLabel, onA
           {isNew ? (
             <Field errors={errors} path="school" label="School" required>{select("school", schools.filter((s) => s.active).map((s) => [s.id, s.name]), "Select…")}</Field>
           ) : null}
-          <Field errors={errors} path="className" label="Class" required>{select("className", CLASSES.map((c) => [c.code, c.label]), "Select…")}</Field>
+          <Field errors={errors} path="className" label="Class" required>{select("className", CLASSES.map((c) => [c.code, c.code]), "Select…")}</Field>
           <Field errors={errors} path="section" label="Section"><input {...props("section", { maxLength: 5, autoCapitalize: "characters" })} /></Field>
           <Field errors={errors} path="rollNumber" label="Roll number"><input {...props("rollNumber", { type: "number", inputMode: "numeric", min: 1 })} /></Field>
           <Field errors={errors} path="academicYear" label="Academic year" required>{select("academicYear", academicYearOptions().map((y) => [y, y]))}</Field>

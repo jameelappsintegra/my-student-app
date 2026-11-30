@@ -4,6 +4,7 @@ import { sidebarItems } from "../../data/data";
 import { Avatar } from "../common";
 import { useAuth } from "../../context/auth";
 import Icon from "../common/Icon";
+import { useT } from "../../lib/i18n";
 
 export const isActive = (pathname, link) =>
   link === "/" ? pathname === "/" : pathname === link || pathname.startsWith(`${link}/`);
@@ -11,6 +12,7 @@ export const isActive = (pathname, link) =>
 const Sidemenu = () => {
   const router = useRouter();
   const { user, signOut, can } = useAuth();
+  const t = useT();
 
   return (
     <nav className="w-64 min-h-full bg-white border-r border-slate-200 p-4 flex flex-col" aria-label="Main">
@@ -18,7 +20,7 @@ const Sidemenu = () => {
         <a className="block px-3 mb-6 text-2xl font-bold text-primary">EduPro</a>
       </Link>
       <ul className="space-y-1 flex-1">
-        {sidebarItems(can).map((item) => {
+        {sidebarItems(can, user?.role).map((item) => {
           const active = isActive(router.pathname, item.link);
           return (
             <li key={item.link}>
@@ -30,7 +32,7 @@ const Sidemenu = () => {
                   }`}
                 >
                   <Icon name={item.icon} />
-                  {item.name}
+                  {t(`nav.${item.name}`)}
                 </a>
               </Link>
             </li>
@@ -49,7 +51,7 @@ const Sidemenu = () => {
             </a>
           </Link>
           <button className="btn btn-ghost btn-sm w-full justify-start mt-2" onClick={signOut}>
-            Sign out
+            {t("Sign out")}
           </button>
         </div>
       )}

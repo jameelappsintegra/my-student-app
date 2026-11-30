@@ -1,14 +1,14 @@
-const { test, expect, uniqueChild, seedApplication, ensureSchool } = require("./fixtures");
+const { pick, test, expect, uniqueChild, seedApplication, ensureSchool } = require("./fixtures");
 
 async function fillForm(page, child) {
-  await page.getByLabel("School *").selectOption({ label: "E2E Test School" });
+  await pick(page, "School *", { label: "E2E Test School" });
   await page.getByLabel("First name *").fill(child.firstName);
   await page.getByLabel("Last name *").fill(child.lastName);
   await page.getByLabel("Date of birth *").fill(child.dobInput);
   await page.keyboard.press("Escape");
-  await page.getByLabel("Gender *").selectOption("female");
+  await pick(page, "Gender *", "female");
   await page.getByLabel("Address *").fill("12 Main Street, Parangipettai");
-  await page.getByLabel("Class applied for *").selectOption("2");
+  await pick(page, "Class applied for *", "2");
   await page.getByLabel("Father's name").fill("Imran Rahman");
   await page.locator("#father\\.phone").fill("+91 98765 43210");
 }
@@ -103,7 +103,7 @@ test("enrolment conflict is shown in the dialog and nothing changes", async ({ p
   await page.request.post(`/api/admissions/${a.id}/enroll`, { data: { section: "Z", rollNumber: 1 } });
 
   await page.goto("/admissions?");
-  await page.getByLabel("Filter by status").selectOption("approved");
+  await pick(page, "Filter by status", "approved");
   const row = page.locator("tr", { hasText: b.applicationNumber });
   await row.getByRole("button", { name: "Enrol" }).click();
   const dialog = page.getByRole("dialog");

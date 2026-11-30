@@ -97,7 +97,7 @@ export default function AttendanceTab({ studentId, yearSummary, onChanged, canEd
                     onClick={() => { setDErr(null); setDay(date); }}
                     aria-label={`${date}: ${rec ? ATTENDANCE[rec.status].label : "not marked"}`}
                     className={`aspect-square rounded-md text-xs sm:text-sm flex flex-col items-center justify-center leading-tight ${
-                      rec ? ATTENDANCE[rec.status].cell : "bg-slate-50 text-slate-400"
+                      rec ? ATTENDANCE[rec.status].cell : "bg-slate-50 text-slate-500"
                     } ${future ? "opacity-40" : canEdit ? "hover:ring-2 hover:ring-primary/40" : "cursor-default"} ${date === today ? "ring-2 ring-primary" : ""}`}
                   >
                     <span className="font-medium">{Number(date.slice(8))}</span>

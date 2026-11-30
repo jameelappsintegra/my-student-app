@@ -1,5 +1,5 @@
 const fs = require("fs");
-const { test, expect, uniqueChild, seedStudent, ensureSchool } = require("./fixtures");
+const { pick, test, expect, uniqueChild, seedStudent, ensureSchool } = require("./fixtures");
 
 // A real PNG (64x64 indigo square) for the photo upload.
 const PNG = Buffer.from(
@@ -11,16 +11,16 @@ test("add a student, upload a photo, edit, then delete", async ({ page }, testIn
   await ensureSchool(page.request);
   const child = uniqueChild();
   await page.goto("/students/new");
-  await page.getByLabel("School *").selectOption({ label: "E2E Test School" });
-  await page.getByLabel("Class *").selectOption("7");
+  await pick(page, "School *", { label: "E2E Test School" });
+  await pick(page, "Class *", "7");
   await page.getByLabel("Section").fill("b");
   await page.getByLabel("Roll number").fill("12");
   await page.getByLabel("First name *").fill(child.firstName);
   await page.getByLabel("Last name *").fill(child.lastName);
   await page.getByLabel("Date of birth *").fill("2014-02-10");
-  await page.getByLabel("Gender *").selectOption("female");
+  await pick(page, "Gender *", "female");
   await page.getByLabel("Home address *").fill("5 Church Street, Parangipettai");
-  await page.getByLabel("Transport").selectOption("school_bus");
+  await pick(page, "Transport", "school_bus");
   await page.getByLabel("Bus route").fill("Route 4");
   await page.getByLabel("Father's name").fill("Thomas Tester");
   await page.locator("#s-father-phone").fill("9876501234");

@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState } from "rea
 import { useRouter } from "next/router";
 import { api } from "../services/api";
 import { Loading } from "../components/common";
+import { isDark, usePrefs } from "../lib/preferences";
 
 const AuthContext = createContext({ user: null, signOut: async () => {}, can: () => true, setUser: () => {} });
 export const useAuth = () => useContext(AuthContext);
@@ -40,14 +41,20 @@ export function AuthProvider({ children }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isPublic]);
 
-  // Role colour theme (admin indigo, principal teal, teacher green, parent orange).
+  // Role colour theme (admin indigo, principal teal, teacher green, parent
+  // orange, student violet, librarian amber), light or dark, and language.
+  const prefs = usePrefs();
+  const dark = isDark(prefs.mode);
   useEffect(() => {
     const role = state.user?.role;
     const name = !role || role === "admin" ? "edupro" : `edupro-${role}`;
-    document.documentElement.setAttribute("data-theme", name);
-    const colors = { edupro: "#4f46e5", "edupro-principal": "#0f766e", "edupro-teacher": "#15803d", "edupro-parent": "#c2410c", "edupro-student": "#7c3aed" };
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", colors[name]);
-  }, [state.user?.role]);
+    const html = document.documentElement;
+    html.setAttribute("data-theme", dark ? `${name}-dark` : name);
+    html.classList.toggle("dark", dark);
+    html.setAttribute("lang", prefs.lang || "en");
+    const colors = { edupro: "#4f46e5", "edupro-principal": "#0f766e", "edupro-teacher": "#15803d", "edupro-parent": "#c2410c", "edupro-student": "#7c3aed", "edupro-librarian": "#a16207" };
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#0f172a" : colors[name]);
+  }, [state.user?.role, dark, prefs.lang]);
 
   const signOut = useCallback(async () => {
     try {

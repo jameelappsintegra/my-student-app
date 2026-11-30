@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Chips from "../../components/common/Chips";
 import Layout from "../../components/layout/layout";
 import { Card, ConfirmDialog, EmptyState, ErrorState, Loading, Notice, PageHeader } from "../../components/common";
 import useApi from "../../hooks/useApi";
@@ -28,20 +29,20 @@ function NewAnnouncement({ onDone }) {
       <input className="input input-bordered w-full" placeholder="Title" aria-label="Title" value={f.title} onChange={set("title")} />
       <textarea className="textarea textarea-bordered w-full" rows={3} placeholder="What do people need to know?" aria-label="Message" value={f.body} onChange={set("body")} />
       <div className="grid gap-2 grid-cols-2 sm:grid-cols-4">
-        <select className="select select-bordered select-sm" aria-label="School" value={f.school} onChange={set("school")}>
+        <Chips className="select select-bordered select-sm" aria-label="School" value={f.school} onChange={set("school")}>
           {user?.role === "admin" && <option value="">All schools</option>}
           {user?.role !== "admin" && <option value="">Choose school…</option>}
           {schools.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-        </select>
-        <select className="select select-bordered select-sm" aria-label="Class" value={f.className} onChange={set("className")}>
+        </Chips>
+        <Chips max={16} className="select select-bordered select-sm" aria-label="Class" value={f.className} onChange={set("className")}>
           <option value="">Whole school</option>
-          {CLASSES.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
-        </select>
-        <select className="select select-bordered select-sm" aria-label="Audience" value={f.audience} onChange={set("audience")}>
+          {CLASSES.map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}
+        </Chips>
+        <Chips className="select select-bordered select-sm" aria-label="Audience" value={f.audience} onChange={set("audience")}>
           <option value="everyone">Parents and staff</option>
           <option value="parents">Parents only</option>
           <option value="staff">Staff only</option>
-        </select>
+        </Chips>
         <input type="date" className="input input-bordered input-sm" aria-label="Event date" value={f.eventDate} onChange={set("eventDate")} />
       </div>
       <label className="label cursor-pointer justify-start gap-2"><input type="checkbox" className="checkbox checkbox-sm" checked={f.pinned} onChange={set("pinned")} /><span className="label-text">Pin to the top</span></label>

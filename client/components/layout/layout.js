@@ -8,12 +8,14 @@ import { useAuth } from "../../context/auth";
 import GlobalSearch from "../search/GlobalSearch";
 import Icon from "../common/Icon";
 import NotificationBell from "../common/NotificationBell";
+import { useT } from "../../lib/i18n";
 
 // Desktop: sidebar + top search bar. Phone: app bar, bottom tab bar and a
 // full-screen search, like a native app.
 const Layout = ({ title, back, children }) => {
   const router = useRouter();
   const { can, user } = useAuth();
+  const t = useT();
   const canSearch = can("students.search");
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -44,11 +46,11 @@ const Layout = ({ title, back, children }) => {
                 <Icon name="back" />
               </button>
             ) : (
-              <label htmlFor="edupro-drawer" className="btn btn-ghost btn-sm btn-circle" aria-label="Open menu">
+              <label htmlFor="edupro-drawer" className="btn btn-ghost btn-sm btn-circle" aria-label={t("Open menu")}>
                 <Icon name="menu" />
               </label>
             )}
-            <span className="font-semibold text-slate-900 truncate flex-1 px-1">{title || "EduPro"}</span>
+            <span className="font-semibold text-slate-900 truncate flex-1 px-1">{title ? t(`nav.${title}`) : "EduPro"}</span>
             <NotificationBell />
             {canSearch && (
               <button className="btn btn-ghost btn-sm btn-circle" aria-label="Search students" onClick={() => setSearchOpen(true)}>
@@ -73,7 +75,7 @@ const Layout = ({ title, back, children }) => {
                   <Link key={item.link} href={item.link}>
                     <a className={active ? "active text-primary" : "text-slate-500"} aria-current={active ? "page" : undefined}>
                       <Icon name={item.icon} />
-                      <span className="btm-nav-label text-[11px]">{item.short}</span>
+                      <span className="btm-nav-label text-xs">{t(`tab.${item.short}`)}</span>
                     </a>
                   </Link>
                 );

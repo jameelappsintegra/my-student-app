@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Chips from "../../components/common/Chips";
 import Layout from "../../components/layout/layout";
 import { Card, Dialog, EmptyState, ErrorState, Loading, PageHeader } from "../../components/common";
 import ClassPicker from "../../components/forms/ClassPicker";
@@ -32,7 +33,7 @@ function Grid({ entries, onCell, showClass }) {
                 className={`w-full flex items-center gap-3 rounded-lg border px-3 py-2 text-left ${e ? "border-primary/20 bg-primary/5" : "border-slate-100 bg-slate-50"}`}>
                 <span className="w-8 h-8 shrink-0 rounded-full bg-white border border-slate-200 flex items-center justify-center text-sm font-semibold text-slate-600">{p}</span>
                 <span className="min-w-0 flex-1">
-                  <span className={`block font-medium truncate ${e ? "text-slate-800" : "text-slate-400"}`}>{e ? e.subject : "Free"}</span>
+                  <span className={`block font-medium truncate ${e ? "text-slate-800" : "text-slate-500"}`}>{e ? e.subject : "Free"}</span>
                   {e && detail(e) && <span className="block text-xs text-slate-500 truncate">{detail(e)}</span>}
                 </span>
                 {onCell && <span className="text-xs text-primary">{e ? "Edit" : "Add"}</span>}
@@ -82,12 +83,10 @@ function SlotDialog({ cls, slot, teachers, onClose, onSaved }) {
     </>}>
       <div className="grid gap-2">
         <label className="form-control"><span className="label-text mb-1">Subject</span><input className="input input-bordered" value={f.subject} onChange={(e) => setF({ ...f, subject: e.target.value })} /></label>
-        <label className="form-control"><span className="label-text mb-1">Teacher</span>
-          <select className="select select-bordered" value={f.teacher} onChange={(e) => setF({ ...f, teacher: e.target.value })}>
+        <Chips label="Teacher" className="form-control"  value={f.teacher} onChange={(e) => setF({ ...f, teacher: e.target.value })}>
             <option value="">Not set</option>
             {teachers.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-          </select>
-        </label>
+          </Chips>
         <label className="form-control"><span className="label-text mb-1">Room</span><input className="input input-bordered" value={f.room} onChange={(e) => setF({ ...f, room: e.target.value })} /></label>
       </div>
       <p className="text-xs text-slate-500 mt-2">A teacher or room already booked in this period elsewhere is refused.</p>

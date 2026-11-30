@@ -134,14 +134,28 @@ describe("result publishing and report cards", () => {
 });
 
 describe("leave requests", () => {
+  // Three school days (no Sunday) within the last week: leave can be asked
+  // for up to 7 days after it was taken.
+  const recentWindow = () => {
+    const DAY = 86400000;
+    const today = new Date(`${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`).getTime();
+    for (let back = 6; back >= 3; back -= 1) {
+      const days = [0, 1, 2].map((i) => new Date(today - (back - i) * DAY));
+      if (days.every((d) => d.getUTCDay() !== 0)) return days.map((d) => d.toISOString().slice(0, 10));
+    }
+    throw new Error("no window");
+  };
+
   test("parent requests, teacher approves, days are marked leave (holidays kept), parent notified", async () => {
-    await admin.put(`/api/students/${A.id}/attendance/2026-11-24`).send({ status: "holiday" });
-    const bad = await parent.post("/api/leave").send({ student: B.id, from: "2026-11-23", to: "2026-11-25", reason: "Not my child" });
+    const [d1, d2, d3] = recentWindow();
+    const d4 = new Date(new Date(`${d3}T00:00:00.000Z`).getTime() + 86400000).toISOString().slice(0, 10);
+    await admin.put(`/api/students/${A.id}/attendance/${d2}`).send({ status: "holiday" });
+    const bad = await parent.post("/api/leave").send({ student: B.id, from: d1, to: d3, reason: "Not my child" });
     expect(bad.status).toBe(404);
-    expect((await parent.post("/api/leave").send({ student: A.id, from: "2026-11-25", to: "2026-11-23", reason: "Backwards dates" })).status).toBe(400);
-    const r = await parent.post("/api/leave").send({ student: A.id, from: "2026-11-23", to: "2026-11-25", reason: "Family function" });
+    expect((await parent.post("/api/leave").send({ student: A.id, from: d3, to: d1, reason: "Backwards dates" })).status).toBe(400);
+    const r = await parent.post("/api/leave").send({ student: A.id, from: d1, to: d3, reason: "Family function" });
     expect(r.status).toBe(201);
-    expect((await parent.post("/api/leave").send({ student: A.id, from: "2026-11-25", to: "2026-11-26", reason: "Overlapping days" })).status).toBe(409);
+    expect((await parent.post("/api/leave").send({ student: A.id, from: d3, to: d4, reason: "Overlapping days" })).status).toBe(409);
     expect((await unread(teacher)).items[0]).toMatchObject({ type: "leave", title: "Leave request: Kid1 Mod" });
     expect((await teacher.get("/api/leave?status=pending")).body.data).toHaveLength(1);
     expect((await otherParent.get("/api/leave")).body.data).toEqual([]);
@@ -149,13 +163,14 @@ describe("leave requests", () => {
     const ok = await teacher.post(`/api/leave/${r.body.data.id}/decision`).send({ approve: true, note: "Get well" });
     expect(ok.body.message).toBe("Leave approved; 2 school days marked as leave.");
     const days = await Attendance.find({ student: A.id }).sort({ date: 1 }).lean();
-    expect(days.map((d) => [d.date.toISOString().slice(0, 10), d.status])).toEqual([["2026-11-23", "leave"], ["2026-11-24", "holiday"], ["2026-11-25", "leave"]]);
+    expect(days.map((d) => [d.date.toISOString().slice(0, 10), d.status])).toEqual([[d1, "leave"], [d2, "holiday"], [d3, "leave"]]);
     expect((await unread(parent)).items[0]).toMatchObject({ type: "leave", title: "Leave approved" });
     expect((await teacher.post(`/api/leave/${r.body.data.id}/decision`).send({ approve: false })).status).toBe(400);
   });
 
   test("cancel a pending request", async () => {
-    const r = await parent.post("/api/leave").send({ student: A.id, from: "2026-12-01", to: "2026-12-01", reason: "Doctor visit" });
+    const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+    const r = await parent.post("/api/leave").send({ student: A.id, from: tomorrow, to: tomorrow, reason: "Doctor visit" });
     expect((await parent.post(`/api/leave/${r.body.data.id}/cancel`).send({})).body.data.status).toBe("cancelled");
     expect((await teacher.post(`/api/leave/${r.body.data.id}/decision`).send({ approve: true })).status).toBe(400);
   });

@@ -99,3 +99,82 @@ a {
 @media (min-width: 1536px) {
   .table-stack-always tbody { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+// ---------- Touch targets ----------
+// On touch screens small buttons and tabs are at least 40px tall.
+@media (pointer: coarse) {
+  .btn-xs,
+  .btn-sm {
+    min-height: 2.5rem;
+    height: auto;
+  }
+  .btn-xs { padding-inline: 0.75rem; font-size: 0.8rem; }
+  .tabs-boxed .tab { min-height: 2.5rem; height: auto; }
+}
+
+// ---------- Dark mode ----------
+// Pages use Tailwind's slate/white utilities; in dark mode they map onto
+// the dark palette here, so every page follows without per-page changes.
+html.dark {
+  color-scheme: dark;
+  body { background-color: #0f172a; color: #e2e8f0; }
+  .bg-white { background-color: #1e293b; }
+  .bg-slate-50 { background-color: #172135; }
+  .bg-slate-100 { background-color: #243247; }
+  .bg-slate-200 { background-color: #334155; }
+  .text-slate-900, .text-slate-800 { color: #f1f5f9; }
+  .text-slate-700, .text-slate-600 { color: #cbd5e1; }
+  .text-slate-500, .text-slate-400 { color: #a3b1c6; }
+  .border-slate-100, .border-slate-200, .border-slate-300 { border-color: #334155; }
+  .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: #334155; }
+  .hover\:bg-slate-50:hover, .hover\:bg-slate-100:hover, .active\:bg-slate-50:active { background-color: #273449; }
+  .text-amber-800, .text-amber-700 { color: #fcd34d; }
+  .table :where(thead, tfoot) :where(th, td) { background-color: #243247; }
+  .skeleton { background-color: #334155; }
+}
+@media (max-width: 1279.98px) {
+  html.dark :where(.table-stack, .table-stack-always) tr { background: #1e293b; border-color: #334155; }
+}
+html.dark .table-stack-always tr { background: #1e293b; border-color: #334155; }
+
+// Printed pages (certificates, receipts, report cards) are always light.
+@media print {
+  html.dark, html.dark body { background: #fff; color: #000; }
+}
+
+// ---------- Loading placeholders ----------
+.skeleton {
+  background-color: theme("colors.slate.200");
+  border-radius: 0.5rem;
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+@keyframes skeleton-pulse {
+  50% { opacity: 0.45; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; }
+}
+
+// ---------- Toasts ----------
+.toast-host {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  z-index: 60;
+  width: min(32rem, calc(100vw - 2rem));
+}
+@media (min-width: 1024px) {
+  .toast-host { bottom: 1.5rem; }
+}
+.toast-in { animation: toast-in 0.18s ease-out; }
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(0.5rem); }
+}
+
+// Translucent bars (app bar, desktop top bar) in dark mode.
+html.dark {
+  .bg-white\/95 { background-color: rgb(30 41 59 / 0.95); }
+  .bg-slate-50\/95 { background-color: rgb(15 23 42 / 0.95); }
+  .btn-ghost { color: inherit; }
+}
