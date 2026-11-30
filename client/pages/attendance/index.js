@@ -175,7 +175,7 @@ export default function AttendanceRegister() {
               {reg.students.map((s) => (
                 <li key={s.id} className="p-3 flex flex-col sm:flex-row sm:items-center gap-2">
                   <div className="flex items-center gap-3 min-w-0 flex-1">
-                    <span className="w-9 text-right text-sm text-slate-400 tabular-nums">
+                    <span className="w-9 text-right text-sm text-slate-500 tabular-nums">
                       {/* With all sections shown, prefix the section so roll numbers stay unique. */}
                       {!where.section && s.section ? `${s.section}-` : ""}
                       {s.rollNumber || "—"}

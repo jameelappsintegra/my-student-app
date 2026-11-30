@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/router";
 import Layout from "../../components/layout/layout";
-import { Card, ConfirmDialog, Dialog, EmptyState, ErrorState, Loading, Notice, PageHeader } from "../../components/common";
+import { Card, ConfirmDialog, Dialog, EmptyState, ErrorState, Loading, Notice, PageHeader, useConfirm } from "../../components/common";
 import SchoolSelect from "../../components/forms/SchoolSelect";
 import StudentPicker from "../../components/forms/StudentPicker";
 import useApi from "../../hooks/useApi";
 import { useAuth } from "../../context/auth";
 import { api } from "../../services/api";
-import { classLabel, formatDate } from "../../constants";
+import { classLabel, formatDate, fineText } from "../../constants";
 
 const errText = (err) => (err.errors?.length ? err.errors.map((e) => e.message).join(". ") : err.message);
 
@@ -58,13 +58,42 @@ function LendDialog({ book, onClose, onSaved }) {
   );
 }
 
+// Returning a book: on time it's one tap to confirm; late, choose what
+// happens to the fine.
+function ReturnDialog({ loan, onClose, onDone }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const run = async (fine) => {
+    setBusy(true);
+    try { const r = await api.library.returnBook(loan.id, fine); onDone(r.message); } catch (err) { setError(err.message); setBusy(false); }
+  };
+  return (
+    <Dialog title={`Return "${loan.book?.title}"`} onClose={onClose}
+      footer={loan.overdue ? (
+        <>
+          <button className="btn btn-ghost" disabled={busy} onClick={() => run("later")}>Fine unpaid for now</button>
+          <button className="btn btn-ghost" disabled={busy} onClick={() => run("waive")}>Waive fine</button>
+          <button className={`btn btn-primary ${busy ? "loading" : ""}`} disabled={busy} onClick={() => run("collect")}>Fine collected</button>
+        </>
+      ) : (
+        <><button className="btn btn-ghost" onClick={onClose}>Cancel</button><button className={`btn btn-primary ${busy ? "loading" : ""}`} disabled={busy} onClick={() => run()}>Mark returned</button></>
+      )}>
+      <p className="text-sm text-slate-600">{loan.student?.name} · due {formatDate(loan.dueAt)}.</p>
+      {loan.overdue && <p className="text-sm mt-2">This book is late, so a fine applies at the school&apos;s daily rate. Has it been paid?</p>}
+      {error && <p className="text-error text-sm mt-2" role="alert">{error}</p>}
+    </Dialog>
+  );
+}
+
 function Loans({ school, initialStatus }) {
   const [status, setStatus] = useState(initialStatus || "open");
   const { data, loading, error, reload } = useApi(() => api.library.issues({ school, status }), [school, status]);
   const [notice, setNotice] = useState(null);
-  const act = async (fn) => { try { const r = await fn(); setNotice(r.message); reload(); } catch (err) { setNotice(err.message); } };
+  const [returning, setReturning] = useState(null);
+  const act = async (fn) => { try { const r = await fn(); setNotice(r.message); reload(); } catch (err) { setNotice({ tone: "error", text: err.message }); } };
   return (
     <>
+      {returning && <ReturnDialog loan={returning} onClose={() => setReturning(null)} onDone={(m) => { setReturning(null); setNotice(m); reload(); }} />}
       <div className="tabs tabs-boxed bg-white border border-slate-200 inline-flex flex-wrap mb-3" role="tablist">
         {[["open", "On loan"], ["overdue", "Overdue"], ["fines", "Unpaid fines"], ["returned", "Returned"]].map(([k, l]) => (
           <button key={k} role="tab" aria-selected={status === k} className={`tab ${status === k ? "tab-active" : ""}`} onClick={() => setStatus(k)}>{l}</button>
@@ -84,15 +113,15 @@ function Loans({ school, initialStatus }) {
             <tbody>
               {data.map((x) => (
                 <tr key={x.id}>
-                  <td data-primary className="xl:max-w-[14rem]"><p className="font-medium xl:truncate">{x.book?.title}</p><p className="text-xs font-normal text-slate-400 xl:truncate">{x.book?.author}</p></td>
-                  <td data-label="Student">{x.student?.name}<p className="text-xs text-slate-400">{classLabel(x.student?.className)} {x.student?.section || ""}</p></td>
-                  <td data-label="Due">{formatDate(x.dueAt)}{x.renewals > 0 && <p className="text-xs text-slate-400">Renewed {x.renewals}×</p>}{x.remindedAt && !x.returnedAt && <p className="text-xs text-slate-400">Reminded {formatDate(x.remindedAt)}</p>}</td>
+                  <td data-primary className="xl:max-w-[14rem]"><p className="font-medium xl:truncate">{x.book?.title}</p><p className="text-xs font-normal text-slate-500 xl:truncate">{x.book?.author}</p></td>
+                  <td data-label="Student">{x.student?.name}<p className="text-xs text-slate-500">{classLabel(x.student?.className)} {x.student?.section || ""}</p></td>
+                  <td data-label="Due">{formatDate(x.dueAt)}{x.renewals > 0 && <p className="text-xs text-slate-500">Renewed {x.renewals}×</p>}{x.remindedAt && !x.returnedAt && <p className="text-xs text-slate-500">Reminded {formatDate(x.remindedAt)}</p>}</td>
                   <td data-label="Status">
                     {x.returnedAt ? <span className="badge badge-ghost badge-sm">Returned {formatDate(x.returnedAt)}</span> : x.overdue ? <span className="badge badge-error badge-sm">Overdue</span> : <span className="badge badge-info badge-sm">On loan</span>}
-                    {x.fine > 0 && <p className="text-xs mt-1">Fine {x.fine} · {x.fineStatus}</p>}
+                    {x.fine > 0 && <p className="text-xs mt-1">{fineText(x.fine, x.fineStatus, x.currency, x.locale)}</p>}
                   </td>
                   <td data-actions className="text-right whitespace-nowrap">
-                    {!x.returnedAt && <button className="btn btn-xs btn-primary" onClick={() => act(() => api.library.returnBook(x.id))}>Return</button>}
+                    {!x.returnedAt && <button className="btn btn-xs btn-primary" onClick={() => setReturning(x)}>Return</button>}
                     {!x.returnedAt && !x.overdue && <button className="btn btn-xs ml-1" onClick={() => act(() => api.library.renew(x.id))}>Renew</button>}
                     {!x.returnedAt && x.overdue && <button className="btn btn-xs btn-warning ml-1" onClick={() => act(() => api.library.remind(x.id))}>Remind</button>}
                     {x.fineStatus === "due" && <>
@@ -113,12 +142,14 @@ function Loans({ school, initialStatus }) {
 function Reservations({ school, staff }) {
   const { data, loading, error, reload } = useApi(() => api.library.reservations(staff ? { school } : {}), [school, staff]);
   const [notice, setNotice] = useState(null);
+  const [confirm, confirmDialog] = useConfirm();
   if (loading && !data) return <Loading />;
   if (error) return <ErrorState error={error} onRetry={reload} />;
   if (!staff && data.length === 0) return null;
   return (
     <Card title={staff ? "Reservations" : "My reservations"} className="mb-4">
       <Notice message={notice} onDismiss={() => setNotice(null)} />
+      {confirmDialog}
       {data.length === 0 ? <EmptyState title="No reservations" message="Students and parents reserve books that are out; you'll see the queue here." /> : (
         <ul className="divide-y divide-slate-100">
           {data.map((r) => (
@@ -129,7 +160,10 @@ function Reservations({ school, staff }) {
               </span>
               <span className="flex items-center gap-2">
                 {r.status === "ready" ? <span className="badge badge-success badge-sm whitespace-nowrap">Ready · collect by {formatDate(r.readyUntil)}</span> : <span className="badge badge-ghost badge-sm">Waiting</span>}
-                <button className="btn btn-ghost btn-xs text-error" onClick={async () => { try { const x = await api.library.cancelReservation(r.id); setNotice(x.message); reload(); } catch (err) { setNotice(err.message); } }}>Cancel</button>
+                <button className="btn btn-ghost btn-xs text-error" onClick={async () => {
+                  if (!(await confirm({ title: `Cancel the reservation for "${r.book?.title}"?`, message: r.status === "ready" ? "The copy kept for it goes to the next student in the queue." : "The place in the queue is given up.", confirmLabel: "Cancel reservation", cancelLabel: "Keep it", danger: true }))) return;
+                  try { const x = await api.library.cancelReservation(r.id); setNotice(x.message); reload(); } catch (err) { setNotice({ tone: "error", text: err.message }); }
+                }}>Cancel</button>
               </span>
             </li>
           ))}
@@ -235,7 +269,7 @@ export default function Library() {
                     </div>
                     <span className={`badge badge-sm whitespace-nowrap ${b.available ? "badge-success" : "badge-ghost"}`}>{b.available}/{b.copies} in</span>
                   </div>
-                  <p className="text-xs text-slate-400 mt-1">{[b.category, b.shelf && `Shelf ${b.shelf}`, b.isbn].filter(Boolean).join(" · ")}</p>
+                  <p className="text-xs text-slate-500 mt-1">{[b.category, b.shelf && `Shelf ${b.shelf}`, b.isbn].filter(Boolean).join(" · ")}</p>
                   {(b.onHold > 0 || b.waiting > 0) && <p className="text-xs text-amber-700 mt-1">{[b.onHold && `${b.onHold} kept for reservations`, b.waiting && `${b.waiting} waiting`].filter(Boolean).join(" · ")}</p>}
                   {family && (
                     <div className="mt-3 flex justify-end">
@@ -244,7 +278,7 @@ export default function Library() {
                       ) : b.available ? (
                         <span className="text-xs text-success">On the shelf: ask at the library desk</span>
                       ) : (
-                        <button className="btn btn-sm btn-outline btn-primary" onClick={async () => { try { const r = await api.library.reserve(b.id); setNotice(r.message); reload(); } catch (err) { setNotice(err.message); } }}>Reserve</button>
+                        <button className="btn btn-sm btn-outline btn-primary" onClick={async () => { try { const r = await api.library.reserve(b.id); setNotice(r.message); reload(); } catch (err) { setNotice({ tone: "error", text: err.message }); } }}>Reserve</button>
                       )}
                     </div>
                   )}

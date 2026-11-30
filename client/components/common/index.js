@@ -1,4 +1,7 @@
-import { useEffect } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { translate } from "../../lib/i18n";
+import { getPref } from "../../lib/preferences";
 
 export function PageHeader({ title, subtitle, actions }) {
   return (
@@ -25,16 +28,39 @@ export function Card({ title, children, className = "" }) {
   );
 }
 
-export function Loading({ label = "Loading…" }) {
+// Grey placeholder shapes while data loads (feels faster than a spinner).
+// The label is for screen readers.
+export function Loading({ label = "Loading…", rows = 3 }) {
   return (
-    <div
-      className="flex items-center gap-3 py-10 justify-center text-slate-500"
-      role="status"
-    >
-      <span className="h-5 w-5 rounded-full border-2 border-slate-300 border-t-primary animate-spin" />
-      {label}
+    <div className="py-4 space-y-3" role="status" aria-live="polite" aria-busy="true">
+      <span className="sr-only">{label}</span>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3" aria-hidden="true">
+        {[0, 1, 2, 3].map((i) => <div key={i} className={`skeleton h-20 ${i > 1 ? "hidden lg:block" : ""}`} />)}
+      </div>
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className="flex items-center gap-3" aria-hidden="true">
+          <div className="skeleton w-10 h-10 rounded-full shrink-0" />
+          <div className="flex-1 space-y-2">
+            <div className="skeleton h-3" style={{ width: `${70 - i * 12}%` }} />
+            <div className="skeleton h-3 w-1/3" />
+          </div>
+        </div>
+      ))}
     </div>
   );
+}
+
+// A summary number with a label and an optional hint or link.
+export function StatTile({ label, value, hint, tone = "", href, as: As = "div" }) {
+  const body = (
+    <As className={`rounded-xl bg-white border border-slate-200 p-4 h-full ${href ? "transition-colors hover:border-primary/50" : ""}`}>
+      <p className="text-xs font-medium text-slate-500">{label}</p>
+      <p className={`text-2xl font-semibold mt-1 tabular-nums ${tone}`}>{value}</p>
+      {hint && <p className="text-xs text-slate-500 mt-1">{hint}</p>}
+    </As>
+  );
+  if (!href) return body;
+  return <Link href={href}><a className="block h-full rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">{body}</a></Link>;
 }
 
 export function ErrorState({ error, onRetry }) {
@@ -164,13 +190,63 @@ export function ConfirmDialog({ title, message, confirmLabel = "Delete", onConfi
   );
 }
 
+// A short message after an action, shown as a toast near the bottom of
+// the screen (above the phone's tab bar) so it's seen wherever you've
+// scrolled. Pass a string, or { text, tone: "error" } for a problem.
+// Success messages fade after 6 seconds; problems stay until dismissed.
 export function Notice({ message, tone = "success", onDismiss }) {
-  if (!message) return null;
+  const text = typeof message === "object" && message ? message.text : message;
+  const kind = (typeof message === "object" && message?.tone) || tone;
+  // Pages pass a new onDismiss each render; keep the latest without
+  // restarting the timer.
+  const dismiss = useRef(onDismiss);
+  dismiss.current = onDismiss;
+  const canDismiss = Boolean(onDismiss);
+  useEffect(() => {
+    if (!text || !canDismiss || kind === "error") return undefined;
+    const t = setTimeout(() => dismiss.current?.(), 6000);
+    return () => clearTimeout(t);
+  }, [text, kind, canDismiss]);
+  if (!text) return null;
   return (
-    <div className={`alert alert-${tone} mb-4 py-2`} role="status">
-      <span>{message}</span>
-      {onDismiss && <button className="btn btn-ghost btn-sm" onClick={onDismiss}>Dismiss</button>}
+    <div className="toast-host" role={kind === "error" ? "alert" : "status"} aria-live={kind === "error" ? "assertive" : "polite"}>
+      <div className={`alert alert-${kind} toast-in shadow-lg py-2.5`}>
+        <span>{text}</span>
+        {onDismiss && <button className="btn btn-ghost btn-sm" onClick={onDismiss}>{translate(getPref("lang"), "Dismiss")}</button>}
+      </div>
     </div>
+  );
+}
+
+// const [confirm, dialog] = useConfirm();
+// if (await confirm({ title, message, confirmLabel })) { ... }  and render {dialog}
+export function useConfirm() {
+  const [state, setState] = useState(null);
+  const confirm = useCallback((opts) => new Promise((resolve) => setState({ ...opts, resolve })), []);
+  const close = (ok) => { state?.resolve(ok); setState(null); };
+  const dialog = state ? (
+    <Dialog
+      title={state.title}
+      onClose={() => close(false)}
+      footer={<><button className="btn btn-ghost" onClick={() => close(false)}>{state.cancelLabel || "Cancel"}</button><button className={`btn ${state.danger ? "btn-error" : "btn-primary"}`} onClick={() => close(true)}>{state.confirmLabel || "Confirm"}</button></>}
+    >
+      {state.message && <p className="text-sm text-slate-600">{state.message}</p>}
+    </Dialog>
+  ) : null;
+  return [confirm, dialog];
+}
+
+// Filters on phones: the main search stays visible and the rest open from
+// a "Filters" button; on wider screens everything shows inline.
+export function FilterPanel({ active = 0, children }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className="btn btn-sm btn-outline md:hidden w-full col-span-full justify-between" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <span>Filters{active ? ` (${active})` : ""}</span><span aria-hidden="true">{open ? "▴" : "▾"}</span>
+      </button>
+      <div className={`${open ? "contents" : "hidden"} md:contents`}>{children}</div>
+    </>
   );
 }
 

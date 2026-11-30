@@ -1,24 +1,16 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Layout from "../../components/layout/layout";
-import { Avatar, Card, EmptyState, ErrorState, Loading, NoAccess, PageHeader } from "../../components/common";
+import { Avatar, Card, EmptyState, ErrorState, Loading, NoAccess, PageHeader, StatTile } from "../../components/common";
 import Chart from "../../components/common/Chart";
 import { useAuth } from "../../context/auth";
 import { api } from "../../services/api";
+import { useT } from "../../lib/i18n";
 import { classLabel, formatDate, money } from "../../constants";
 
 const MONTH = (m) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" });
 const HW = { graded: ["Marked", "badge-success"], submitted: ["Handed in", "badge-info"], returned: ["Redo", "badge-warning"], missing: ["Missing", "badge-error"], pending: ["To do", "badge-ghost"], paper: ["On paper", "badge-ghost"] };
 
-function Tile({ label, value, hint, tone = "" }) {
-  return (
-    <div className="rounded-xl bg-white border border-slate-200 p-4">
-      <p className="text-xs text-slate-500">{label}</p>
-      <p className={`text-2xl font-semibold mt-1 tabular-nums ${tone}`}>{value}</p>
-      {hint && <p className="text-xs text-slate-500 mt-1">{hint}</p>}
-    </div>
-  );
-}
 
 function Change({ value }) {
   if (value == null) return null;
@@ -27,6 +19,7 @@ function Change({ value }) {
 }
 
 function ProgressView({ id }) {
+  const t = useT();
   const [state, setState] = useState({ loading: true });
   useEffect(() => {
     setState({ loading: true });
@@ -70,18 +63,18 @@ function ProgressView({ id }) {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Tile label="Attendance this year" value={att.percentage != null ? `${att.percentage}%` : "—"} hint={`${att.schoolDays} school days · ${att.absent} absent`} tone={att.percentage != null && att.percentage < 75 ? "text-error" : ""} />
-        <Tile label={r.latest ? `Latest: ${r.latest.exam}` : "Exams"} value={r.latest ? `${r.latest.percentage}% ${r.latest.grade}` : "—"} hint={r.latest ? <><span>{r.latest.passed ? "Passed" : "Needs re-test"}</span> <Change value={r.change} /></> : "No published results yet"} />
-        <Tile label="Homework handed in" value={hw.handInRate != null ? `${hw.handInRate}%` : "—"} hint={`${hw.handedIn} of ${hw.online - hw.pending} due · ${hw.missing} missing`} tone={hw.missing ? "text-warning" : ""} />
+        <StatTile label={t("Attendance this year")} value={att.percentage != null ? `${att.percentage}%` : "—"} hint={`${att.schoolDays} school days · ${att.absent} absent`} tone={att.percentage != null && att.percentage < 75 ? "text-error" : ""} />
+        <StatTile label={r.latest ? `Latest: ${r.latest.exam}` : "Exams"} value={r.latest ? `${r.latest.percentage}% ${r.latest.grade}` : "—"} hint={r.latest ? <><span>{r.latest.passed ? t("Passed") : t("Needs re-test")}</span> <Change value={r.change} /></> : "No published results yet"} />
+        <StatTile label={t("Homework handed in")} value={hw.handInRate != null ? `${hw.handInRate}%` : "—"} hint={`${hw.handedIn} of ${hw.online - hw.pending} due · ${hw.missing} missing`} tone={hw.missing ? "text-warning" : ""} />
         {d.fees ? (
-          <Tile label="Fees due" value={d.fees.balance ? money(d.fees.balance, d.fees.currency, d.fees.locale) : "Paid"} hint={d.fees.overdue ? `${money(d.fees.overdue, d.fees.currency, d.fees.locale)} overdue` : "Nothing overdue"} tone={d.fees.overdue ? "text-error" : ""} />
+          <StatTile label={t("Fees due")} value={d.fees.balance ? money(d.fees.balance, d.fees.currency, d.fees.locale) : "Paid"} hint={d.fees.overdue ? `${money(d.fees.overdue, d.fees.currency, d.fees.locale)} overdue` : "Nothing overdue"} tone={d.fees.overdue ? "text-error" : ""} />
         ) : (
-          <Tile label="Library" value={`${d.library.onLoan} book${d.library.onLoan === 1 ? "" : "s"}`} hint={d.library.overdue ? `${d.library.overdue} overdue` : "borrowed now"} tone={d.library.overdue ? "text-error" : ""} />
+          <StatTile label={t("Library")} value={`${d.library.onLoan} book${d.library.onLoan === 1 ? "" : "s"}`} hint={d.library.overdue ? `${d.library.overdue} overdue` : "borrowed now"} tone={d.library.overdue ? "text-error" : ""} />
         )}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Card title="Exam results over time">
+        <Card title={t("Exam results over time")}>
           {r.exams.length === 0 ? <EmptyState title="No results yet" message="Marks appear here once the school publishes them." /> : (
             <>
               <Chart option={trend} label={`Exam percentages: ${r.exams.map((e) => `${e.exam} ${e.percentage}%`).join(", ")}`} />
@@ -106,7 +99,7 @@ function ProgressView({ id }) {
             </>
           )}
         </Card>
-        <Card title="Attendance by month">
+        <Card title={t("Attendance by month")}>
           {att.monthly.length === 0 ? <EmptyState title="No attendance marked yet" /> : (
             <>
               <Chart option={monthly} label={`Attendance by month: ${att.monthly.map((m) => `${MONTH(m.month)} ${m.percentage}%`).join(", ")}`} />
@@ -114,10 +107,10 @@ function ProgressView({ id }) {
             </>
           )}
         </Card>
-        <Card title="Homework">
+        <Card title={t("Homework")}>
           <dl className="grid grid-cols-4 gap-2 text-center mb-3">
-            {[["Handed in", hw.handedIn], ["Marked", hw.marked], ["Late", hw.late], ["Missing", hw.missing]].map(([k, v]) => (
-              <div key={k} className="rounded-lg bg-slate-50 p-2"><dt className="text-[11px] text-slate-500">{k}</dt><dd className={`font-semibold ${k === "Missing" && v ? "text-error" : ""}`}>{v}</dd></div>
+            {[[t("Handed in"), hw.handedIn, "in"], [t("Marked"), hw.marked, "marked"], [t("Late"), hw.late, "late"], [t("Missing"), hw.missing, "missing"]].map(([k, v, id]) => (
+              <div key={id} className="rounded-lg bg-slate-50 p-2"><dt className="text-xs text-slate-500">{k}</dt><dd className={`font-semibold ${id === "missing" && v ? "text-error" : ""}`}>{v}</dd></div>
             ))}
           </dl>
           {hw.averageMarkPercent != null && <p className="text-sm text-slate-600 mb-2">Average homework mark: <strong>{hw.averageMarkPercent}%</strong></p>}
@@ -125,19 +118,19 @@ function ProgressView({ id }) {
             <ul className="divide-y divide-slate-100">
               {d.homework.recent.map((x) => (
                 <li key={x.id} className="flex justify-between items-center gap-2 py-1.5 text-sm">
-                  <span className="min-w-0"><span className="block truncate">{x.subject}: {x.title}</span><span className="text-xs text-slate-400">Due {formatDate(x.dueDate)}</span></span>
+                  <span className="min-w-0"><span className="block truncate">{x.subject}: {x.title}</span><span className="text-xs text-slate-500">Due {formatDate(x.dueDate)}</span></span>
                   <span className={`badge badge-sm whitespace-nowrap ${HW[x.status][1]}`}>{HW[x.status][0]}{x.status === "graded" && x.marks != null ? ` ${x.marks}${x.maxMarks ? `/${x.maxMarks}` : ""}` : ""}</span>
                 </li>
               ))}
             </ul>
           )}
-          <Link href="/homework"><a className="btn btn-sm mt-3">All homework</a></Link>
+          <Link href="/homework"><a className="btn btn-sm mt-3">{t("All homework")}</a></Link>
         </Card>
       </div>
       <div className="flex flex-wrap gap-2">
-        <Link href={`/students/${d.student.id}/report-card`}><a className="btn btn-sm btn-primary">Report card</a></Link>
-        <Link href={`/students/${d.student.id}`}><a className="btn btn-sm">Full profile</a></Link>
-        {d.fees && <Link href="/fees"><a className="btn btn-sm">Fees &amp; receipts</a></Link>}
+        <Link href={`/students/${d.student.id}/report-card`}><a className="btn btn-sm btn-primary">{t("Report card")}</a></Link>
+        <Link href={`/students/${d.student.id}`}><a className="btn btn-sm">{t("Full profile")}</a></Link>
+        {d.fees && <Link href="/fees"><a className="btn btn-sm">{t("Fees & receipts")}</a></Link>}
       </div>
     </div>
   );
@@ -145,6 +138,7 @@ function ProgressView({ id }) {
 
 // Parents (each child) and students: how the year is going.
 export default function Progress() {
+  const t = useT();
   const { user } = useAuth();
   const family = user?.role === "parent" || user?.role === "student";
   const [kids, setKids] = useState(null);
@@ -158,7 +152,7 @@ export default function Progress() {
   const kid = kids?.find((k) => k.id === id);
   return (
     <Layout title="Progress">
-      <PageHeader title={user.role === "student" ? "My progress" : "Progress"} subtitle={kid ? `${kid.firstName} ${kid.lastName} · ${classLabel(kid.className)}${kid.section ? ` ${kid.section}` : ""} · ${kid.school?.name}` : "Results, attendance and homework this year."} />
+      <PageHeader title={user.role === "student" ? t("My progress") : t("Progress")} subtitle={kid ? `${kid.firstName} ${kid.lastName} · ${classLabel(kid.className)}${kid.section ? ` ${kid.section}` : ""} · ${kid.school?.name}` : t("Results, attendance and homework this year.")} />
       {error ? <ErrorState error={error} /> : !kids ? <Loading /> : kids.length === 0 ? (
         <Card><EmptyState title="No children linked to your account" message="Contact the school office to link your children." /></Card>
       ) : (

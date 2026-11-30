@@ -3,11 +3,41 @@ import Layout from "../../components/layout/layout";
 import { Avatar, Card, Notice, PageHeader } from "../../components/common";
 import { useAuth } from "../../context/auth";
 import { api, ApiError } from "../../services/api";
+import { LANGUAGES, useT } from "../../lib/i18n";
+import { setPref, usePrefs } from "../../lib/preferences";
+
+// Appearance and language for this device.
+function DisplaySettings() {
+  const t = useT();
+  const prefs = usePrefs();
+  return (
+    <Card title={t("Display")}>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <fieldset>
+          <legend className="label-text font-medium mb-2">{t("Appearance")}</legend>
+          <div className="btn-group w-full" role="radiogroup" aria-label={t("Appearance")}>
+            {[["system", t("Follow my phone")], ["light", t("Light")], ["dark", t("Dark")]].map(([k, l]) => (
+              <button key={k} type="button" role="radio" aria-checked={prefs.mode === k} className={`btn btn-sm flex-1 ${prefs.mode === k ? "btn-primary" : "btn-ghost bg-slate-100"}`} onClick={() => setPref("mode", k)}>{l}</button>
+            ))}
+          </div>
+        </fieldset>
+        <label className="form-control">
+          <span className="label-text font-medium mb-2">{t("Language")}</span>
+          <select className="select select-bordered select-sm" value={prefs.lang} onChange={(e) => setPref("lang", e.target.value)}>
+            {LANGUAGES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+          </select>
+        </label>
+      </div>
+      <p className="text-xs text-slate-500 mt-3">Saved on this device. The menus, home screen, progress and fees pages follow the language; other pages and messages from the school stay in English for now.</p>
+    </Card>
+  );
+}
 
 const ROLE_LABEL = { admin: "Administrator", principal: "Principal", teacher: "Teacher", parent: "Parent", student: "Student", librarian: "Librarian" };
 
 export default function Account() {
   const { user, setUser, signOut } = useAuth();
+  const t = useT();
   const fileRef = useRef(null);
   const [notice, setNotice] = useState(null);
   const [photoError, setPhotoError] = useState(null);
@@ -57,7 +87,7 @@ export default function Account() {
 
   return (
     <Layout title="My account">
-      <PageHeader title="My account" />
+      <PageHeader title={t("My account")} />
       <Notice message={notice} onDismiss={() => setNotice(null)} />
       <div className="grid gap-4 lg:grid-cols-2">
         <Card title="Profile">
@@ -83,6 +113,7 @@ export default function Account() {
             {["parent", "student"].includes(user.role) ? "Your photo is visible only to you and the school office." : "Your photo is visible to people signed in to EduPro, so parents and colleagues can recognise you."}
           </p>
         </Card>
+        <DisplaySettings />
         <Card title="Change password">
           <form onSubmit={changePassword} noValidate className="space-y-2">
             {[["current", "Current password", "current-password"], ["next", "New password (12+ characters)", "new-password"], ["confirm", "New password again", "new-password"]].map(([k, label, ac]) => (

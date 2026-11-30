@@ -111,7 +111,7 @@ export default function Settings() {
               <>
                 <input className="input input-bordered input-sm w-32" aria-label="Term name" placeholder="Term 1" value={t.name} onChange={(e) => patch({ name: e.target.value })} />
                 <input type="date" className="input input-bordered input-sm" aria-label="Term starts" value={t.start} onChange={(e) => patch({ start: e.target.value })} />
-                <span className="text-slate-400">to</span>
+                <span className="text-slate-500">to</span>
                 <input type="date" className="input input-bordered input-sm" aria-label="Term ends" value={t.end} onChange={(e) => patch({ end: e.target.value })} />
               </>
             )} />

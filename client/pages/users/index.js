@@ -315,7 +315,7 @@ export default function Users() {
       <input ref={fileRef} type="file" accept="image/*" className="hidden" aria-label="Choose photo" onChange={async (e) => {
         const file = e.target.files?.[0];
         if (!file || !photoFor) return;
-        try { await api.users.uploadPhoto(photoFor.id, file); setNotice(`Photo updated for ${photoFor.name}`); reload(); } catch (err) { setNotice(err.message); }
+        try { await api.users.uploadPhoto(photoFor.id, file); setNotice(`Photo updated for ${photoFor.name}`); reload(); } catch (err) { setNotice({ tone: "error", text: err.message }); }
         e.target.value = "";
       }} />
       {loading && !data ? (
@@ -344,7 +344,7 @@ export default function Users() {
                     {u.grants?.includes("library.manage") && <span className="badge badge-primary badge-outline badge-sm mt-1">Librarian</span>}
                     {u.grants?.includes("transport.manage") && <span className="badge badge-primary badge-outline badge-sm mt-1">Transport</span>}
                   </div>
-                  {u.lastLoginAt && <p className="text-xs text-slate-400 mt-1">Last sign-in {new Date(u.lastLoginAt).toLocaleString()}</p>}
+                  {u.lastLoginAt && <p className="text-xs text-slate-500 mt-1">Last sign-in {new Date(u.lastLoginAt).toLocaleString()}</p>}
                 </div>
               </div>
               <div className="flex flex-wrap gap-2 mt-3 justify-end">

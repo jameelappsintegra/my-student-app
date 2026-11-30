@@ -46,6 +46,16 @@ EduPro is a school management app. This repository holds three parts:
 - **Class insights** (teachers for their classes, principals and admins): average attendance, latest-exam average, homework hand-in rate, the last marked days as a chart, and every student flagged for low attendance, a failed exam, missing homework or (principals) overdue fees, with filters. Teachers open it from each class card on their home screen.
 - **School settings** (per school): currency and number format, time zone, the month the academic year starts, weekly off days, terms, holidays, grading scale and pass mark, library fine/loan period/book limit, and whether late homework is accepted. Results, report cards, reports, fee amounts, leave approval, the register's holiday warning and "today" all follow these settings. A **Calendar** page shows holidays, terms, events and homework due dates.
 
+- **Look and feel**
+  - Each role has its own colour, and every colour has a **dark mode**. Under My account, choose *Follow my phone*, *Light* or *Dark*. Certificates, receipts and report cards always stay white so they print correctly.
+  - **Tamil and Hindi**: the language is chosen on the sign-in page or under My account. It covers the menus, phone tabs, app frame, sign-in, My account and the parent and student screens (home, Progress, Fees & receipts, getting-started tips). Other staff pages and messages from the server are still in English.
+  - Buttons use normal case. Messages after an action appear as a toast above the phone's tab bar: success messages fade after 6 seconds, problems stay until dismissed.
+  - Loading shows grey placeholder shapes instead of a spinner. Small buttons and tabs are at least 40px tall on touch screens, and hint text is dark enough to read in sunlight.
+  - Stored codes show as words ("School bus", "Half day", "Active", "Fine ₹12 · unpaid").
+  - Lists: on phones the search box stays visible and other filters open from a **Filters** button. Students sort by name, admission number or roll (column headers on desktop, a Sort option on phones). Class insights sorts by attendance, marks or homework, and report cards can be sorted by any column.
+  - Returning a book, removing a student from a bus, cancelling a reservation and deleting homework ask first. Returning a late book asks whether the fine was paid, waived or is still due.
+  - A short **Getting started** card on each role's home screen the first time they sign in on a device.
+
 > 🔐 **Sign-in is required.** Every page and every data endpoint needs a session (except the certificate verification page).
 > - Passwords are bcrypt-hashed.
 > - The session cookie is httpOnly and SameSite=Strict, and expires after 8 hours.
@@ -135,7 +145,7 @@ More detail: [docs/API.md](docs/API.md) · [docs/DEPLOYMENT.md](docs/DEPLOYMENT.
 | `cd server && npm run test:unit` | validators, query helpers, sanitizer, error mapping, env config, password hashing | 53 |
 | `cd server && npm run test:integration` | API against an in-memory MongoDB replica set: auth, roles and scoping, admissions, students, records, register, reports, import, sharing, Aadhaar, school-life modules, student logins, homework submissions, settings and calendar, transport, library, certificates, progress, class insights, receipts and the librarian module | 145 |
 | `cd server && npm test` | both of the above (`npm run test:coverage` for coverage) | 198 |
-| `cd client && npm test` | React pages and components for every role, including homework hand-in and marking, settings, library, certificates, verification, calendar, student home, progress, fees and receipts, class insights and the librarian screens | 81 |
+| `cd client && npm test` | React pages and components for every role, including homework hand-in and marking, settings, library, certificates, verification, calendar, student home, progress, fees and receipts, class insights, the librarian screens, dark mode, languages, toasts, tips and confirmations | 88 |
 | `cd e2e && npm install && npm test` | builds the web app, starts a throwaway database, an admin and the API, then runs Playwright on desktop and a phone | 28 |
 
 The server and e2e tests download a MongoDB binary on first run. If your network blocks that, set `MONGOMS_SYSTEM_BINARY=/path/to/mongod` (and `MONGOMS_VERSION` to its version). The e2e suite uses Playwright's Chromium (`npx playwright install chromium`).

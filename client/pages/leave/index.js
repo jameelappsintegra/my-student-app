@@ -4,7 +4,7 @@ import { Card, Dialog, EmptyState, ErrorState, Loading, NoAccess, Notice, PageHe
 import useApi from "../../hooks/useApi";
 import { useAuth } from "../../context/auth";
 import { api } from "../../services/api";
-import { classLabel, formatDate, todayIso } from "../../constants";
+import { classLabel, formatDate, todayIso, humanize } from "../../constants";
 
 const TONE = { pending: "badge-warning", approved: "badge-success", rejected: "badge-error", cancelled: "badge-ghost" };
 
@@ -63,9 +63,9 @@ export default function Leave() {
                   <div className="flex-1 min-w-0">
                     <p className="font-medium">{r.student?.name} <span className="text-xs text-slate-500">{classLabel(r.student?.className)} {r.student?.section || ""}</span></p>
                     <p className="text-sm text-slate-600">{formatDate(r.from)} – {formatDate(r.to)} · {r.reason}</p>
-                    <p className="text-xs text-slate-400">{r.requestedBy ? `From ${r.requestedBy}` : ""}{r.decidedBy ? ` · ${r.status} by ${r.decidedBy}` : ""}{r.note ? `: “${r.note}”` : ""}</p>
+                    <p className="text-xs text-slate-500">{r.requestedBy ? `From ${r.requestedBy}` : ""}{r.decidedBy ? ` · ${r.status} by ${r.decidedBy}` : ""}{r.note ? `: “${r.note}”` : ""}</p>
                   </div>
-                  <span className={`badge ${TONE[r.status]}`}>{r.status}</span>
+                  <span className={`badge ${TONE[r.status]}`}>{humanize(r.status)}</span>
                   {deciding && r.status === "pending" && <button className="btn btn-primary btn-sm" onClick={() => { setNote(""); setDecide(r); }}>Review</button>}
                   {isParent && r.status === "pending" && <button className="btn btn-ghost btn-sm" onClick={async () => { const x = await api.leave.cancel(r.id); setNotice(x.message); reload(); }}>Cancel</button>}
                 </li>

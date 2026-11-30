@@ -62,6 +62,7 @@ test("librarian: import, lend, reservation queue, return to the reserver", async
   await lib.getByRole("row", { name: new RegExp(`The Discovery of India ${tag}`) }).getByRole("button", { name: "Renew" }).click();
   await expect(lib.getByText("Other students are waiting for this book, so it can't be renewed.")).toBeVisible();
   await lib.getByRole("row", { name: new RegExp(`The Discovery of India ${tag}`) }).getByRole("button", { name: "Return" }).click();
+  await lib.getByRole("dialog").getByRole("button", { name: "Mark returned" }).click();
   await expect(lib.getByText(/reserved for the next student/)).toBeVisible();
   await kid.reload();
   await expect(kid.getByText(/Ready to collect by/).first()).toBeVisible();

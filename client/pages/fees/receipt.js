@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useForceLight } from "../../lib/preferences";
 import { useRouter } from "next/router";
 import Head from "next/head";
 import { ErrorState, Loading } from "../../components/common";
@@ -7,6 +8,7 @@ import { PAYMENT_METHODS, classLabel, formatDate, money } from "../../constants"
 
 // Printable receipt for one fee payment.
 export default function Receipt() {
+  useForceLight();
   const router = useRouter();
   const { student, invoice, payment } = router.query;
   const [state, setState] = useState({ loading: true });

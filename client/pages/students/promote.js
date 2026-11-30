@@ -18,8 +18,8 @@ export default function Promote() {
   const [notice, setNotice] = useState(null);
   if (!can("students.promote")) return <Layout title="Promote students" back><NoAccess /></Layout>;
   const body = (dryRun) => ({ ...cls, section: cls.section || undefined, fromYear, toYear: nextYear(fromYear), keep, dryRun });
-  const preview = async () => { setBusy(true); setNotice(null); try { const r = await api.promotion.run(body(true)); setPlan(r.data); if (!r.data.plan.length) setNotice(r.message); } catch (err) { setNotice(err.message); } finally { setBusy(false); } };
-  const run = async () => { setBusy(true); try { const r = await api.promotion.run(body(false)); setNotice(r.message); setPlan(null); setKeep([]); } catch (err) { setNotice(err.message); } finally { setBusy(false); } };
+  const preview = async () => { setBusy(true); setNotice(null); try { const r = await api.promotion.run(body(true)); setPlan(r.data); if (!r.data.plan.length) setNotice(r.message); } catch (err) { setNotice({ tone: "error", text: err.message }); } finally { setBusy(false); } };
+  const run = async () => { setBusy(true); try { const r = await api.promotion.run(body(false)); setNotice(r.message); setPlan(null); setKeep([]); } catch (err) { setNotice({ tone: "error", text: err.message }); } finally { setBusy(false); } };
   return (
     <Layout title="Promote students" back>
       <PageHeader title="Year-end promotion" subtitle="Move a class up for the new academic year. Class 12 students are marked graduated." />

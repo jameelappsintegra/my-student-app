@@ -25,7 +25,7 @@ export default function PublishResults() {
   const act = async (exam, publish) => {
     setBusy(exam);
     try { const r = await api.results.publish({ ...cls, section: cls.section || undefined, academicYear: year, exam, publish }); setNotice(r.message); load(); }
-    catch (err) { setNotice(err.message); } finally { setBusy(null); }
+    catch (err) { setNotice({ tone: "error", text: err.message }); } finally { setBusy(null); }
   };
   return (
     <Layout title="Publish results">

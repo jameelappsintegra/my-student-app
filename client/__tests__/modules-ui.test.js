@@ -122,7 +122,9 @@ test("timetable: principal sets a period; a clash message is shown", async () =>
   await screen.findByRole("option", { name: "Green Valley" });
   await user.selectOptions(screen.getByLabelText("School"), "s1");
   await user.selectOptions(screen.getByLabelText("Class"), "5");
-  await user.click(await screen.findByRole("button", { name: "Mon period 1: free" }));
+  // The phone list and the desktop grid both render in tests (CSS hides one
+  // in a browser); on Mondays the phone list shows Monday too. Use the grid.
+  await user.click((await screen.findAllByRole("button", { name: "Mon period 1: free" })).at(-1));
   const d = screen.getByRole("dialog");
   await user.type(within(d).getByLabelText("Subject"), "English");
   await user.selectOptions(within(d).getByLabelText("Teacher"), "t1");

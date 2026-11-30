@@ -3,6 +3,8 @@ import Head from "next/head";
 import { useRouter } from "next/router";
 import { api } from "../services/api";
 import { safeNext } from "../context/auth";
+import { LANGUAGES, useT } from "../lib/i18n";
+import { setPref, usePrefs } from "../lib/preferences";
 
 export default function Login() {
   const router = useRouter();
@@ -10,6 +12,8 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  const t = useT();
+  const { lang } = usePrefs();
 
   const submit = async (e) => {
     e.preventDefault();
@@ -43,8 +47,8 @@ export default function Login() {
         >
           <div>
             <p className="text-2xl font-bold text-primary">EduPro</p>
-            <h1 className="text-lg font-semibold text-slate-900 mt-2">Sign in</h1>
-            <p className="text-sm text-slate-500">School staff only.</p>
+            <h1 className="text-lg font-semibold text-slate-900 mt-2">{t("Sign in to EduPro")}</h1>
+            <p className="text-sm text-slate-500">{t("School management for staff, parents and students.")}</p>
           </div>
           {error && (
             <div className="alert alert-error py-2" role="alert">
@@ -53,7 +57,7 @@ export default function Login() {
           )}
           <div className="form-control">
             <label className="label" htmlFor="username">
-              <span className="label-text font-medium">Username</span>
+              <span className="label-text font-medium">{t("Username")}</span>
             </label>
             <input
               id="username"
@@ -66,7 +70,7 @@ export default function Login() {
           </div>
           <div className="form-control">
             <label className="label" htmlFor="password">
-              <span className="label-text font-medium">Password</span>
+              <span className="label-text font-medium">{t("Password")}</span>
             </label>
             <input
               id="password"
@@ -82,8 +86,14 @@ export default function Login() {
             className={`btn btn-primary w-full ${busy ? "loading" : ""}`}
             disabled={busy}
           >
-            {busy ? "Signing in…" : "Sign in"}
+            {busy ? t("Signing in…") : t("Sign in")}
           </button>
+          <label className="flex items-center justify-center gap-2 text-sm text-slate-500 pt-2">
+            <span>{t("Language")}</span>
+            <select className="select select-ghost select-sm" value={lang} onChange={(e) => setPref("lang", e.target.value)} aria-label="Language">
+              {LANGUAGES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            </select>
+          </label>
         </form>
       </main>
     </>

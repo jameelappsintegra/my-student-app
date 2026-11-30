@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Layout from "../../components/layout/layout";
-import { Card, EmptyState, ErrorState, Loading, NoAccess, PageHeader } from "../../components/common";
+import { Card, EmptyState, ErrorState, Loading, NoAccess, PageHeader, FilterPanel } from "../../components/common";
 import Icon from "../../components/common/Icon";
 import useApi from "../../hooks/useApi";
 import useSchools from "../../hooks/useSchools";
 import { useAuth } from "../../context/auth";
 import { api } from "../../services/api";
-import { CLASSES, classLabel, formatDate, money, todayIso } from "../../constants";
+import { CLASSES, classLabel, formatDate, humanize, money, todayIso } from "../../constants";
 
 const MONEY = new Set(["overdue", "balance", "amount"]);
 const PCT = new Set(["percentage", "averagePercentage", "passRate", "highest", "lowest"]);
@@ -17,14 +17,31 @@ const show = (key, v) => {
   if (PCT.has(key)) return `${v}%`;
   if (key === "className") return classLabel(v);
   if (key === "oldestDue" || key === "dateOfBirth") return formatDate(String(v));
-  return String(v);
+  return String(humanize(v));
 };
+
+// Client-side sort for the cards: "key" ascending, "-key" descending.
+function sortRows(rows, sortBy) {
+  if (!sortBy) return rows;
+  const desc = sortBy.startsWith("-");
+  const key = desc ? sortBy.slice(1) : sortBy;
+  return [...rows].sort((a, b) => {
+    const x = a[key];
+    const y = b[key];
+    if (x == null) return 1;
+    if (y == null) return -1;
+    const c = typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true });
+    return desc ? -c : c;
+  });
+}
 
 export default function Reports() {
   const { can } = useAuth();
   const { schools } = useSchools();
   const { data: catalogue } = useApi(() => (can("reports.view") ? api.reports.list() : Promise.resolve({ data: [] })), []);
   const [report, setReport] = useState(null);
+  const [sortBy, setSortBy] = useState("");
+  useEffect(() => setSortBy(""), [report]);
   const [f, setF] = useState({ school: "", className: "", threshold: 75, date: todayIso(), from: "", to: "", exam: "", top: 3 });
   useEffect(() => {
     if (catalogue?.length && !report) setReport(catalogue[0].id);
@@ -58,7 +75,7 @@ export default function Reports() {
           <nav className="hidden lg:block" aria-label="Reports">
             {groups.map((g) => (
               <div key={g} className="mb-3">
-                <p className="text-xs uppercase tracking-wide text-slate-400 px-2 mb-1">{g}</p>
+                <p className="text-xs uppercase tracking-wide text-slate-500 px-2 mb-1">{g}</p>
                 {catalogue.filter((r) => r.group === g).map((r) => (
                   <button key={r.id} onClick={() => setReport(r.id)} aria-current={report === r.id ? "page" : undefined} className={`block w-full text-left text-sm rounded-md px-2 py-1.5 ${report === r.id ? "bg-primary/10 text-primary font-medium" : "hover:bg-slate-100"}`}>
                     {r.title}
@@ -70,6 +87,7 @@ export default function Reports() {
         </Card>
         <Card className="min-w-0">
           <div className="grid gap-2 grid-cols-2 sm:flex sm:flex-wrap mb-4">
+            <FilterPanel active={[f.school, f.className].filter(Boolean).length}>
             {schools.length > 1 && (
               <select className="select select-bordered select-sm col-span-2 sm:col-span-1" value={f.school} onChange={set("school")} aria-label="School">
                 <option value="">All schools</option>
@@ -94,6 +112,13 @@ export default function Reports() {
                 {[1, 3, 5, 10].map((t) => <option key={t} value={t}>Top {t}</option>)}
               </select>
             )}
+            {data?.columns?.length > 1 && (
+              <select className="select select-bordered select-sm col-span-2 sm:col-span-1" value={sortBy} onChange={(e) => setSortBy(e.target.value)} aria-label="Sort by">
+                <option value="">Sort: as the report orders it</option>
+                {data.columns.flatMap((c) => [[`${c.key}`, `${c.label} (low → high)`], [`-${c.key}`, `${c.label} (high → low)`]]).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+              </select>
+            )}
+            </FilterPanel>
           </div>
           {!report || (loading && !data) ? (
             <Loading />
@@ -114,7 +139,7 @@ export default function Reports() {
                     <tr>{data.columns.map((c) => <th key={c.key}>{c.label}</th>)}</tr>
                   </thead>
                   <tbody>
-                    {data.rows.map((r, i) => (
+                    {sortRows(data.rows, sortBy).map((r, i) => (
                       <tr key={r.id || i} className="hover">
                         {data.columns.map((c) => (
                           <td key={c.key} {...(c.key === "name" ? { "data-primary": true } : { "data-label": c.label })} className={MONEY.has(c.key) || PCT.has(c.key) || typeof r[c.key] === "number" ? "tabular-nums" : ""}>

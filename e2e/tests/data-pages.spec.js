@@ -46,7 +46,7 @@ test("parent sees progress and prints a receipt; teacher sees who needs attentio
 
   // Teacher: the class insights flag the failing student.
   const { ctx: tc, page: teacher } = await signInAs(browser, `t.data.${tag}`);
-  await teacher.getByRole("link", { name: "Insights" }).first().click();
+  await teacher.getByRole("link", { name: "Insights", exact: true }).first().click();
   await expect(teacher.getByRole("heading", { name: "Class insights" })).toBeVisible();
   await expect(teacher.getByText("Failed latest exam", { exact: true })).toBeVisible();
   await teacher.getByRole("tab", { name: /Need attention \(1\)/ }).click();

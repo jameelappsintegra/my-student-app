@@ -90,9 +90,9 @@ export default function Certificates() {
               {data.map((c) => (
                 <tr key={c.id}>
                   <td data-label="Serial" className="font-mono text-sm">{c.serialNumber}</td>
-                  <td data-primary>{c.snapshot?.name}<p className="text-xs font-normal text-slate-400">{c.snapshot?.admissionNumber}</p></td>
+                  <td data-primary>{c.snapshot?.name}<p className="text-xs font-normal text-slate-500">{c.snapshot?.admissionNumber}</p></td>
                   <td data-label="Type">{c.label}{c.status === "cancelled" && <span className="badge badge-error badge-sm ml-2">Cancelled</span>}</td>
-                  <td data-label="Issued">{formatDate(c.issuedAt)}<p className="text-xs text-slate-400">{c.issuedBy}</p></td>
+                  <td data-label="Issued">{formatDate(c.issuedAt)}<p className="text-xs text-slate-500">{c.issuedBy}</p></td>
                   <td data-actions className="text-right"><Link href={`/certificates/${c.id}`}><a className="btn btn-sm">Open</a></Link></td>
                 </tr>
               ))}

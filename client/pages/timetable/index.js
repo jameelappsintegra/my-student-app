@@ -32,7 +32,7 @@ function Grid({ entries, onCell, showClass }) {
                 className={`w-full flex items-center gap-3 rounded-lg border px-3 py-2 text-left ${e ? "border-primary/20 bg-primary/5" : "border-slate-100 bg-slate-50"}`}>
                 <span className="w-8 h-8 shrink-0 rounded-full bg-white border border-slate-200 flex items-center justify-center text-sm font-semibold text-slate-600">{p}</span>
                 <span className="min-w-0 flex-1">
-                  <span className={`block font-medium truncate ${e ? "text-slate-800" : "text-slate-400"}`}>{e ? e.subject : "Free"}</span>
+                  <span className={`block font-medium truncate ${e ? "text-slate-800" : "text-slate-500"}`}>{e ? e.subject : "Free"}</span>
                   {e && detail(e) && <span className="block text-xs text-slate-500 truncate">{detail(e)}</span>}
                 </span>
                 {onCell && <span className="text-xs text-primary">{e ? "Edit" : "Add"}</span>}

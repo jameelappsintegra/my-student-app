@@ -8,6 +8,7 @@ import {
   Loading,
   PageHeader,
   Pagination,
+  FilterPanel,
 } from "../../components/common";
 import useApi from "../../hooks/useApi";
 import { api } from "../../services/api";
@@ -183,7 +184,7 @@ const Admissions = () => {
 
       <Card>
         <form
-          className="flex flex-wrap gap-2 mb-4"
+          className="grid grid-cols-[1fr_auto] gap-2 mb-4 sm:flex sm:flex-wrap"
           onSubmit={(e) => {
             e.preventDefault();
             setPage(1);
@@ -191,14 +192,18 @@ const Admissions = () => {
           }}
         >
           <input
-            className="input input-bordered input-sm flex-1 min-w-[12rem]"
+            className="input input-bordered input-sm min-w-0 sm:flex-1 sm:min-w-[12rem]"
             placeholder="Search name or application number"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             aria-label="Search admissions"
           />
+          <button className="btn btn-sm sm:order-last" type="submit">
+            Search
+          </button>
+          <FilterPanel active={[status, school].filter(Boolean).length}>
           <select
-            className="select select-bordered select-sm"
+            className="select select-bordered select-sm col-span-2 sm:col-span-1"
             value={status}
             onChange={(e) => {
               setPage(1);
@@ -214,7 +219,7 @@ const Admissions = () => {
             ))}
           </select>
           <select
-            className="select select-bordered select-sm"
+            className="select select-bordered select-sm col-span-2 sm:col-span-1"
             value={school}
             onChange={(e) => {
               setPage(1);
@@ -227,9 +232,7 @@ const Admissions = () => {
               <option key={s.id} value={s.id}>{s.name}</option>
             ))}
           </select>
-          <button className="btn btn-sm" type="submit">
-            Search
-          </button>
+          </FilterPanel>
         </form>
 
         {loading && !data ? (

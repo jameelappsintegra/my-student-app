@@ -8,36 +8,23 @@ import {
   ErrorState,
   Loading,
   PageHeader,
+  StatTile,
 } from "../common";
 import useApi from "../../hooks/useApi";
 import { api } from "../../services/api";
 import { ADMISSION_STATUS, CLASSES, classLabel, formatDate, money } from "../../constants";
 import useSchools from "../../hooks/useSchools";
+import { useChartTheme } from "../common/Chart";
 
 // ECharts touches `window`, so render it on the client only.
 const ReactEcharts = dynamic(() => import("echarts-for-react"), { ssr: false });
 
-function Stat({ label, value, href, hint, tone = "text-slate-900" }) {
-  const body = (
-    <div className="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 h-full hover:border-primary/40">
-      <p className="text-xs sm:text-sm text-slate-500">{label}</p>
-      <p className={`text-2xl sm:text-3xl font-semibold mt-1 tabular-nums ${tone}`}>{value}</p>
-      {hint && <p className="text-xs text-slate-500 mt-1">{hint}</p>}
-    </div>
-  );
-  return href ? (
-    <Link href={href}>
-      <a>{body}</a>
-    </Link>
-  ) : (
-    body
-  );
-}
 
 export default function AdminDashboard() {
   const { schools } = useSchools();
   const [school, setSchool] = useState("");
   const { data, loading, error, reload } = useApi(() => api.dashboard(school || undefined), [school]);
+  const chartTheme = useChartTheme();
 
   const chartOption = data && {
     grid: { left: 40, right: 16, top: 16, bottom: 40 },
@@ -81,21 +68,21 @@ export default function AdminDashboard() {
       ) : (
         <div className="space-y-6">
           <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
-            <Stat label="Active students" value={data.totalStudents} href={school ? `/students?school=${school}` : "/students"} />
-            <Stat
+            <StatTile label="Active students" value={data.totalStudents} href={school ? `/students?school=${school}` : "/students"} />
+            <StatTile
               label="Admissions to review"
               value={data.pendingAdmissions}
               hint={data.approvedAwaitingEnrolment ? `${data.approvedAwaitingEnrolment} approved, not enrolled` : undefined}
               href="/admissions"
             />
-            <Stat
+            <StatTile
               label="Attendance"
               value={data.attendance?.percentage != null ? `${data.attendance.percentage}%` : "—"}
               hint={data.attendance ? `${formatDate(data.attendance.date)} · ${data.attendance.absent} absent` : "Not marked yet"}
               tone={data.attendance?.percentage < 85 ? "text-warning" : "text-slate-900"}
               href="/attendance"
             />
-            <Stat
+            <StatTile
               label="Fees outstanding"
               value={money(data.fees.outstanding)}
               hint={data.fees.overdueInvoices ? `${money(data.fees.overdue)} overdue on ${data.fees.overdueInvoices} bills` : `${money(data.fees.collected)} collected`}
@@ -127,7 +114,7 @@ export default function AdminDashboard() {
                   message="Enrol approved admissions to see the class breakdown."
                 />
               ) : (
-                <ReactEcharts option={chartOption} style={{ height: 280 }} />
+                <ReactEcharts key={chartTheme || "light"} option={{ backgroundColor: "transparent", ...chartOption }} theme={chartTheme} style={{ height: 280 }} />
               )}
             </Card>
 

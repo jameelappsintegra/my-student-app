@@ -1,6 +1,6 @@
 import { useState } from "react";
 import Layout from "../../components/layout/layout";
-import { Card, ConfirmDialog, Dialog, EmptyState, ErrorState, Loading, NoAccess, Notice, PageHeader } from "../../components/common";
+import { Card, ConfirmDialog, Dialog, EmptyState, ErrorState, Loading, NoAccess, Notice, PageHeader, useConfirm } from "../../components/common";
 import SchoolSelect from "../../components/forms/SchoolSelect";
 import StudentPicker from "../../components/forms/StudentPicker";
 import useApi from "../../hooks/useApi";
@@ -41,7 +41,7 @@ function RouteDialog({ route, school, onClose, onSaved }) {
       <div className="space-y-2">
         {f.stops.map((s, i) => (
           <div key={i} className="flex flex-wrap gap-2 items-center">
-            <span className="text-xs text-slate-400 w-4">{i + 1}</span>
+            <span className="text-xs text-slate-500 w-4">{i + 1}</span>
             <input className="input input-bordered input-sm flex-1 min-w-[8rem]" aria-label={`Stop ${i + 1} name`} placeholder="Stop name" value={s.name} onChange={(e) => setStop(i, { name: e.target.value })} />
             <input type="time" className="input input-bordered input-sm" aria-label={`Stop ${i + 1} pickup`} value={s.pickupTime} onChange={(e) => setStop(i, { pickupTime: e.target.value })} />
             <input type="time" className="input input-bordered input-sm" aria-label={`Stop ${i + 1} drop`} value={s.dropTime} onChange={(e) => setStop(i, { dropTime: e.target.value })} />
@@ -86,8 +86,10 @@ function Riders({ route, onBack, onChanged }) {
   const { data, loading, error, reload } = useApi(() => api.transport.riders(route.id), [route.id]);
   const [dialog, setDialog] = useState(false);
   const [notice, setNotice] = useState(null);
+  const [confirm, confirmDialog] = useConfirm();
   return (
     <>
+      {confirmDialog}
       <button className="btn btn-ghost btn-sm mb-2" onClick={onBack}>‹ All routes</button>
       <Notice message={notice} onDismiss={() => setNotice(null)} />
       <Card>
@@ -109,10 +111,13 @@ function Riders({ route, onBack, onChanged }) {
                 {data.riders.map((r) => (
                   <tr key={r.id}>
                     <td data-label="Stop">{r.stop}</td>
-                    <td data-primary>{r.name}<div className="text-xs font-normal text-slate-400">{r.admissionNumber}</div></td>
+                    <td data-primary>{r.name}<div className="text-xs font-normal text-slate-500">{r.admissionNumber}</div></td>
                     <td data-label="Class">{classLabel(r.className)} {r.section || ""}</td>
                     <td data-label="Parent phone">{r.contact ? <a className="link" href={`tel:${r.contact}`}>{r.contact}</a> : "—"}</td>
-                    <td data-actions className="print:hidden"><button className="btn btn-ghost btn-xs text-error" onClick={async () => { try { const x = await api.transport.assign({ student: r.id, route: null }); setNotice(x.message); reload(); onChanged(); } catch (err) { setNotice(err.message); } }}>Remove</button></td>
+                    <td data-actions className="print:hidden"><button className="btn btn-ghost btn-xs text-error" onClick={async () => {
+                      if (!(await confirm({ title: `Take ${r.name} off ${route.name}?`, message: "They will no longer be on this bus's list. Their parents aren't told automatically.", confirmLabel: "Remove from bus", danger: true }))) return;
+                      try { const x = await api.transport.assign({ student: r.id, route: null }); setNotice(x.message); reload(); onChanged(); } catch (err) { setNotice({ tone: "error", text: err.message }); }
+                    }}>Remove</button></td>
                   </tr>
                 ))}
               </tbody>

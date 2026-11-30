@@ -36,7 +36,7 @@ export default function ServicesTab({ studentId }) {
               {data.library.slice(0, 8).map((x) => (
                 <li key={x.id} className="py-2 flex justify-between gap-2 text-sm">
                   <span className="truncate">{x.book?.title}</span>
-                  {x.returnedAt ? <span className="text-slate-400 whitespace-nowrap">Returned {formatDate(x.returnedAt)}</span>
+                  {x.returnedAt ? <span className="text-slate-500 whitespace-nowrap">Returned {formatDate(x.returnedAt)}</span>
                     : <span className={`whitespace-nowrap ${x.overdue ? "text-error font-medium" : ""}`}>{x.overdue ? "Overdue since" : "Due"} {formatDate(x.dueAt)}</span>}
                 </li>
               ))}

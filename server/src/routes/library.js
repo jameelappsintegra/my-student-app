@@ -143,7 +143,8 @@ router.get("/issues", perm("library.manage"), validate(z.object({ school: object
   if (q.status === "fines") filter.fineStatus = "due";
   const rows = await BookIssue.find(filter).sort({ returnedAt: 1, dueAt: 1 }).limit(300)
     .populate("book", "title author").populate("student", "firstName lastName className section admissionNumber").lean();
-  sendSuccess(res, { message: "Loans", data: rows.map((x) => present(x, today)) });
+  const st = await getSettings(q.school || rows[0]?.school);
+  sendSuccess(res, { message: "Loans", data: rows.map((x) => ({ ...present(x, today), currency: st.currency, locale: st.locale })) });
 }));
 
 // Lend a book. The copy count is checked and taken in one atomic update so
