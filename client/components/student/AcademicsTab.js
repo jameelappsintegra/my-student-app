@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Chips from "../common/Chips";
 import { Card, ConfirmDialog, Dialog, EmptyState } from "../common";
 import { api, ApiError } from "../../services/api";
 import { academicYearOptions, formatDate } from "../../constants";
@@ -65,12 +66,9 @@ function ResultDialog({ studentId, existing, suggestedSubjects, onClose, onSaved
           <span className="label-text mb-1">Exam</span>
           <input className="input input-bordered" value={form.exam} placeholder="Term 1" onChange={(e) => setForm({ ...form, exam: e.target.value })} />
         </label>
-        <label className="form-control">
-          <span className="label-text mb-1">Year</span>
-          <select className="select select-bordered" value={form.academicYear} onChange={(e) => setForm({ ...form, academicYear: e.target.value })}>
+        <Chips label="Year" className="form-control"  value={form.academicYear} onChange={(e) => setForm({ ...form, academicYear: e.target.value })}>
             {[...new Set([form.academicYear, ...academicYearOptions()])].map((y) => <option key={y}>{y}</option>)}
-          </select>
-        </label>
+          </Chips>
         <label className="form-control">
           <span className="label-text mb-1">Exam date</span>
           <input type="date" className="input input-bordered" value={form.examDate} onChange={(e) => setForm({ ...form, examDate: e.target.value })} />

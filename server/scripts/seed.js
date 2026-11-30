@@ -185,12 +185,14 @@ function dob(className) {
 const phone = () => `9${Math.floor(100000000 + rand() * 899999999)}`;
 
 // A simple illustrated avatar (head and shoulders) standing in for a photo.
+// A silhouette on a colour. No text, so it renders without fonts (slim
+// containers have none). `initials` is kept for callers.
+// eslint-disable-next-line no-unused-vars
 function avatarSvg(initials, bg) {
   return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
     <rect width="512" height="512" fill="${bg}"/>
     <circle cx="256" cy="200" r="96" fill="#ffffff" fill-opacity="0.85"/>
     <path d="M86 512c12-110 84-176 170-176s158 66 170 176z" fill="#ffffff" fill-opacity="0.85"/>
-    <text x="256" y="222" font-family="Arial, Helvetica, sans-serif" font-size="68" font-weight="700" fill="${bg}" text-anchor="middle">${initials}</text>
   </svg>`);
 }
 
@@ -335,7 +337,19 @@ async function seedCampus({ users, gvps, smms, day }) {
 
   if (args.has("--reset")) await reset();
   else if (await School.exists({})) {
-    throw new Error("Schools already exist. Run with --reset to replace all schools, students, admissions and photos.");
+    // --if-incomplete (used on container start): finish a sample load that
+    // was interrupted, e.g. when the host restarted mid-way. Only when every
+    // school is a sample school and the demo accounts (created last) are
+    // missing; a database with any other school is never touched.
+    const codes = (await School.find().select("code").lean()).map((x) => x.code);
+    const onlySamples = codes.every((c) => SCHOOLS.some((x) => x.code === c));
+    const finished = await User.exists({ username: DEMO_USERS[DEMO_USERS.length - 1].username });
+    if (args.has("--if-incomplete") && onlySamples && !finished && process.env.SEED_USER_PASSWORD) {
+      console.log("An earlier sample-data load didn't finish; loading it again.");
+      await reset();
+    } else {
+      throw new Error("Schools already exist. Run with --reset to replace all schools, students, admissions and photos.");
+    }
   }
 
   const used = new Set();

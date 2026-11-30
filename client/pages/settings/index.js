@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Chips from "../../components/common/Chips";
 import Layout from "../../components/layout/layout";
 import { Card, ErrorState, Loading, NoAccess, Notice, PageHeader } from "../../components/common";
 import SchoolSelect from "../../components/forms/SchoolSelect";
@@ -71,30 +72,24 @@ export default function Settings() {
         <div className="space-y-4">
           <Card title="Region and money">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <label className="form-control"><span className="label-text mb-1">Currency</span>
-                <select className="select select-bordered select-sm" value={f.currency} onChange={(e) => set("currency", e.target.value)}>
+              <Chips max={24} label="Currency" className="form-control"  value={f.currency} onChange={(e) => set("currency", e.target.value)}>
                   {[...new Set([f.currency, ...CURRENCIES])].map((c) => <option key={c}>{c}</option>)}
-                </select>
-              </label>
+                </Chips>
               <label className="form-control"><span className="label-text mb-1">Number format (locale)</span>
                 <input className="input input-bordered input-sm" value={f.locale} onChange={(e) => set("locale", e.target.value)} placeholder="en-IN" />
               </label>
-              <label className="form-control"><span className="label-text mb-1">Time zone</span>
-                <select className="select select-bordered select-sm" value={f.timezone} onChange={(e) => set("timezone", e.target.value)}>
+              <Chips label="Time zone" className="form-control"  value={f.timezone} onChange={(e) => set("timezone", e.target.value)}>
                   {[...new Set([f.timezone, ...ZONES])].map((z) => <option key={z}>{z}</option>)}
-                </select>
-              </label>
+                </Chips>
             </div>
             <p className="text-sm text-slate-500 mt-2">Fees will show like <strong>{money(125000, f.currency, f.locale)}</strong>. &quot;Today&quot; for attendance and late homework follows the school&apos;s time zone.</p>
           </Card>
 
           <Card title="Academic year and school days">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <label className="form-control"><span className="label-text mb-1">Academic year starts in</span>
-                <select className="select select-bordered select-sm" value={f.academicYearStartMonth} onChange={(e) => set("academicYearStartMonth", Number(e.target.value))}>
+              <Chips label="Academic year starts in" className="form-control"  value={f.academicYearStartMonth} onChange={(e) => set("academicYearStartMonth", Number(e.target.value))}>
                   {MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
-                </select>
-              </label>
+                </Chips>
               <fieldset><legend className="label-text mb-1">Weekly off days</legend>
                 <div className="flex flex-wrap gap-2">
                   {WEEKDAYS.map((d, i) => (

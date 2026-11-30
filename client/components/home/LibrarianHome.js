@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Chips from "../common/Chips";
 import Link from "next/link";
 import { Card, EmptyState, ErrorState, Loading, Notice, PageHeader, StatTile } from "../common";
 import useSchools from "../../hooks/useSchools";
@@ -28,7 +29,7 @@ export default function LibrarianHome() {
   return (
     <>
       <PageHeader title={`Good day${first ? `, ${first}` : ""}`} subtitle="Your library today"
-        actions={schools.length > 1 && <select className="select select-bordered select-sm" aria-label="School" value={school} onChange={(e) => setSchool(e.target.value)}>{schools.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>} />
+        actions={schools.length > 1 && <Chips className="select select-bordered select-sm" aria-label="School" value={school} onChange={(e) => setSchool(e.target.value)}>{schools.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Chips>} />
       <Notice message={notice} onDismiss={() => setNotice(null)} />
       {state.error ? <ErrorState error={state.error} onRetry={load} /> : !d ? <Loading /> : (
         <div className="space-y-4">

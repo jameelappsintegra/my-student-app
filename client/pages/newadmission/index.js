@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, cloneElement } from "react";
+import Chips from "../../components/common/Chips";
 import Link from "next/link";
 import DatePicker from "react-datepicker";
 import Layout from "../../components/layout/layout";
@@ -83,15 +84,17 @@ function validate(f) {
 // The label is linked to the child control's id for screen readers.
 function Field({ label, error, required, children, className = "" }) {
   const id = children.props.id;
+  // Chip groups aren't form controls, so the label names them directly.
+  const control = children.type === Chips ? cloneElement(children, { "aria-labelledby": `${id}-label` }) : children;
   return (
     <div className={`form-control w-full ${className}`}>
-      <label className="label" htmlFor={id}>
+      <label className="label" htmlFor={id} id={`${id}-label`}>
         <span className="label-text font-medium">
           {label}
           {required && <span className="text-error"> *</span>}
         </span>
       </label>
-      {children}
+      {control}
       {error && (
         <span className="text-error text-xs mt-1" role="alert" id={`${id}-error`}>
           {error}
@@ -260,7 +263,7 @@ const NewAdmission = () => {
               />
             </Field>
             <Field label="Gender" required error={errors.gender}>
-              <select
+              <Chips
                 {...input("gender")}
                 className={`select select-bordered w-full ${
                   errors.gender ? "select-error" : ""
@@ -272,10 +275,10 @@ const NewAdmission = () => {
                     {g.label}
                   </option>
                 ))}
-              </select>
+              </Chips>
             </Field>
             <Field label="Blood group" error={errors.bloodGroup}>
-              <select
+              <Chips
                 {...input("bloodGroup")}
                 className="select select-bordered w-full"
               >
@@ -283,7 +286,7 @@ const NewAdmission = () => {
                 {BLOOD_GROUPS.map((b) => (
                   <option key={b}>{b}</option>
                 ))}
-              </select>
+              </Chips>
             </Field>
 
             <Field label="Nationality" error={errors.nationality}>
@@ -317,7 +320,7 @@ const NewAdmission = () => {
         <Card title="School and class">
           <div className="grid gap-x-4 md:grid-cols-3">
             <Field label="School" required error={errors.school}>
-              <select
+              <Chips
                 {...input("school")}
                 className={`select select-bordered w-full ${errors.school ? "select-error" : ""}`}
               >
@@ -325,10 +328,10 @@ const NewAdmission = () => {
                 {schools.filter((s) => s.active).map((s) => (
                   <option key={s.id} value={s.id}>{s.name}</option>
                 ))}
-              </select>
+              </Chips>
             </Field>
             <Field label="Class applied for" required error={errors.classApplied}>
-              <select
+              <Chips max={16}
                 {...input("classApplied")}
                 className={`select select-bordered w-full ${
                   errors.classApplied ? "select-error" : ""
@@ -337,20 +340,20 @@ const NewAdmission = () => {
                 <option value="">Select…</option>
                 {CLASSES.map((c) => (
                   <option key={c.code} value={c.code}>
-                    {c.label}
+                    {c.code}
                   </option>
                 ))}
-              </select>
+              </Chips>
             </Field>
             <Field label="Academic year" required error={errors.academicYear}>
-              <select
+              <Chips
                 {...input("academicYear")}
                 className="select select-bordered w-full"
               >
                 {academicYearOptions().map((y) => (
                   <option key={y}>{y}</option>
                 ))}
-              </select>
+              </Chips>
             </Field>
           </div>
         </Card>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Chips from "../../components/common/Chips";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import Layout from "../../components/layout/layout";
@@ -104,14 +105,14 @@ export default function Insights() {
           )}
           <Card>
             <div className="flex flex-wrap items-center gap-2 mb-4">
-              <select className="select select-bordered select-sm xl:hidden" aria-label="Sort by" value={sort} onChange={(e) => setSort(e.target.value)}>
-                <option value="">Sort: roll number</option>
+              <Chips className="select select-bordered select-sm xl:hidden" aria-label="Sort by" value={sort} onChange={(e) => setSort(e.target.value)}>
+                <option value="">Roll number</option>
                 <option value="attendance">Lowest attendance first</option>
                 <option value="result">Lowest marks first</option>
                 <option value="homework">Least homework handed in first</option>
                 <option value="-result">Highest marks first</option>
                 <option value="name">Name A–Z</option>
-              </select>
+              </Chips>
             </div>
             <div className="flex flex-wrap gap-2 mb-4" role="tablist" aria-label="Show">
               {[["all", `All (${d.rows.length})`], ["attention", `Need attention (${d.summary.needsAttention})`], ...Object.entries(FLAGS).filter(([k]) => counts[k]).map(([k, [l]]) => [k, `${l} (${counts[k]})`])].map(([k, l]) => (

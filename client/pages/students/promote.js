@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Chips from "../../components/common/Chips";
 import Layout from "../../components/layout/layout";
 import { Card, EmptyState, NoAccess, Notice, PageHeader } from "../../components/common";
 import ClassPicker from "../../components/forms/ClassPicker";
@@ -27,9 +28,7 @@ export default function Promote() {
       <Card className="mb-4">
         <ClassPicker value={cls} onChange={(v) => { setCls(v); setPlan(null); }} />
         <div className="flex flex-wrap items-end gap-3 mt-2">
-          <label className="form-control w-40"><span className="label-text mb-1">Current year</span>
-            <select className="select select-bordered select-sm" value={fromYear} onChange={(e) => { setFromYear(e.target.value); setPlan(null); }}>{academicYearOptions().map((y) => <option key={y}>{y}</option>)}</select>
-          </label>
+          <Chips label="Current year" className="form-control w-40"  value={fromYear} onChange={(e) => { setFromYear(e.target.value); setPlan(null); }}>{academicYearOptions().map((y) => <option key={y}>{y}</option>)}</Chips>
           <span className="text-sm text-slate-500 pb-2">→ {nextYear(fromYear)}</span>
           <button className={`btn btn-primary btn-sm ${busy ? "loading" : ""}`} disabled={!cls.school || !cls.className || busy} onClick={preview}>Preview</button>
         </div>

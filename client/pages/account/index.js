@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import Chips from "../../components/common/Chips";
 import Layout from "../../components/layout/layout";
 import { Avatar, Card, Notice, PageHeader } from "../../components/common";
 import { useAuth } from "../../context/auth";
@@ -21,12 +22,9 @@ function DisplaySettings() {
             ))}
           </div>
         </fieldset>
-        <label className="form-control">
-          <span className="label-text font-medium mb-2">{t("Language")}</span>
-          <select className="select select-bordered select-sm" value={prefs.lang} onChange={(e) => setPref("lang", e.target.value)}>
+        <Chips label={<>{t("Language")}</>} className="form-control"  value={prefs.lang} onChange={(e) => setPref("lang", e.target.value)}>
             {LANGUAGES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-          </select>
-        </label>
+          </Chips>
       </div>
       <p className="text-xs text-slate-500 mt-3">Saved on this device. The menus, home screen, progress and fees pages follow the language; other pages and messages from the school stay in English for now.</p>
     </Card>

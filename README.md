@@ -49,6 +49,7 @@ EduPro is a school management app. This repository holds three parts:
 - **Look and feel**
   - Each role has its own colour, and every colour has a **dark mode**. Under My account, choose *Follow my phone*, *Light* or *Dark*. Certificates, receipts and report cards always stay white so they print correctly.
   - **Tamil and Hindi**: the language is chosen on the sign-in page or under My account. It covers the menus, phone tabs, app frame, sign-in, My account and the parent and student screens (home, Progress, Fees & receipts, getting-started tips). Other staff pages and messages from the server are still in English.
+  - **Chips instead of dropdowns**: every choice is one tap (school, class, status, gender, certificate type, filters and more). Very long lists, such as time zones or a large school's teachers, still use a dropdown, which is easier there.
   - Buttons use normal case. Messages after an action appear as a toast above the phone's tab bar: success messages fade after 6 seconds, problems stay until dismissed.
   - Loading shows grey placeholder shapes instead of a spinner. Small buttons and tabs are at least 40px tall on touch screens, and hint text is dark enough to read in sunlight.
   - Stored codes show as words ("School bus", "Half day", "Active", "Fine ₹12 · unpaid").

@@ -1,4 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
+import { pick } from "./chips-helper";
 import userEvent from "@testing-library/user-event";
 import Admissions from "../pages/admissions";
 import { api, ApiError } from "../services/api";
@@ -98,7 +99,7 @@ test("filters reset to page 1 and are sent to the API", async () => {
   await user.click(await screen.findByRole("button", { name: "Next" }));
   expect(api.admissions.list).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2 }));
 
-  await user.selectOptions(screen.getByLabelText(/filter by status/i), "approved");
+  await pick(user, /filter by status/i, "approved");
   expect(api.admissions.list).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1, status: "approved" }));
 
   await user.type(screen.getByLabelText(/search admissions/i), "  Aisha ");

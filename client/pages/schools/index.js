@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Chips from "../../components/common/Chips";
 import Link from "next/link";
 import Layout from "../../components/layout/layout";
 import { Card, ConfirmDialog, Dialog, EmptyState, ErrorState, Loading, Notice, PageHeader } from "../../components/common";
@@ -47,12 +48,9 @@ function SchoolDialog({ school, onClose, onSaved }) {
       <div className="grid gap-2 sm:grid-cols-2">
         <div className="sm:col-span-2">{input("name", { label: "School name *" })}</div>
         {input("code", { label: "Short code *", props: { maxLength: 8, autoCapitalize: "characters", placeholder: "GVPS" } })}
-        <label className="form-control">
-          <span className="label-text mb-1">Board</span>
-          <select className="select select-bordered" value={f.board} onChange={(e) => setF({ ...f, board: e.target.value })}>
+        <Chips label="Board" className="form-control"  value={f.board} onChange={(e) => setF({ ...f, board: e.target.value })}>
             {SCHOOL_BOARDS.map((b) => <option key={b}>{b}</option>)}
-          </select>
-        </label>
+          </Chips>
         {input("principalName", { label: "Principal" })}
         {input("city", { label: "Town / city" })}
         <div className="sm:col-span-2">{input("address", { label: "Address" })}</div>

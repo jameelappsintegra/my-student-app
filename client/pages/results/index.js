@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Chips from "../../components/common/Chips";
 import Layout from "../../components/layout/layout";
 import { Card, EmptyState, ErrorState, Loading, NoAccess, Notice, PageHeader } from "../../components/common";
 import ClassPicker from "../../components/forms/ClassPicker";
@@ -33,9 +34,7 @@ export default function PublishResults() {
       <Notice message={notice} onDismiss={() => setNotice(null)} />
       <Card className="mb-4">
         <ClassPicker value={cls} onChange={setCls} />
-        <label className="form-control w-40 mt-2"><span className="label-text mb-1">Year</span>
-          <select className="select select-bordered select-sm" value={year} onChange={(e) => setYear(e.target.value)}>{academicYearOptions().map((y) => <option key={y}>{y}</option>)}</select>
-        </label>
+        <Chips label="Year" className="form-control w-40 mt-2"  value={year} onChange={(e) => setYear(e.target.value)}>{academicYearOptions().map((y) => <option key={y}>{y}</option>)}</Chips>
       </Card>
       <Card>
         {!cls.school || !cls.className ? <EmptyState title="Choose a class" message="Pick a school and class to see its exams." /> :

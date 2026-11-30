@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Chips from "../../components/common/Chips";
 import Link from "next/link";
 import Layout from "../../components/layout/layout";
 import { Card, EmptyState, ErrorState, Loading, NoAccess, PageHeader, FilterPanel } from "../../components/common";
@@ -68,9 +69,9 @@ export default function Reports() {
         <Card className="!p-3 h-fit">
           <label className="lg:hidden form-control">
             <span className="label-text mb-1">Report</span>
-            <select className="select select-bordered" value={report || ""} onChange={(e) => setReport(e.target.value)}>
+            <Chips className="select select-bordered" value={report || ""} onChange={(e) => setReport(e.target.value)}>
               {(catalogue || []).map((r) => <option key={r.id} value={r.id}>{r.group}: {r.title}</option>)}
-            </select>
+            </Chips>
           </label>
           <nav className="hidden lg:block" aria-label="Reports">
             {groups.map((g) => (
@@ -89,34 +90,34 @@ export default function Reports() {
           <div className="grid gap-2 grid-cols-2 sm:flex sm:flex-wrap mb-4">
             <FilterPanel active={[f.school, f.className].filter(Boolean).length}>
             {schools.length > 1 && (
-              <select className="select select-bordered select-sm col-span-2 sm:col-span-1" value={f.school} onChange={set("school")} aria-label="School">
+              <Chips className="select select-bordered select-sm col-span-2 sm:col-span-1" value={f.school} onChange={set("school")} aria-label="School">
                 <option value="">All schools</option>
                 {schools.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-              </select>
+              </Chips>
             )}
-            <select className="select select-bordered select-sm" value={f.className} onChange={set("className")} aria-label="Class">
+            <Chips max={16} className="select select-bordered select-sm" value={f.className} onChange={set("className")} aria-label="Class">
               <option value="">All classes</option>
-              {CLASSES.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
-            </select>
+              {CLASSES.map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}
+            </Chips>
             {meta?.params.includes("threshold") && (
-              <select className="select select-bordered select-sm" value={f.threshold} onChange={set("threshold")} aria-label="Below">
+              <Chips className="select select-bordered select-sm" value={f.threshold} onChange={set("threshold")} aria-label="Below">
                 {[60, 75, 85, 90].map((t) => <option key={t} value={t}>Below {t}%</option>)}
-              </select>
+              </Chips>
             )}
             {meta?.params.includes("date") && <input type="date" className="input input-bordered input-sm" max={todayIso()} value={f.date} onChange={set("date")} aria-label="Date" />}
             {meta?.params.includes("from") && <input type="date" className="input input-bordered input-sm" value={f.from} onChange={set("from")} aria-label="From" />}
             {meta?.params.includes("to") && <input type="date" className="input input-bordered input-sm" value={f.to} onChange={set("to")} aria-label="To" />}
             {meta?.params.includes("exam") && <input className="input input-bordered input-sm" placeholder="Exam (all)" value={f.exam} onChange={set("exam")} aria-label="Exam" />}
             {meta?.params.includes("top") && (
-              <select className="select select-bordered select-sm" value={f.top} onChange={set("top")} aria-label="Top">
+              <Chips className="select select-bordered select-sm" value={f.top} onChange={set("top")} aria-label="Top">
                 {[1, 3, 5, 10].map((t) => <option key={t} value={t}>Top {t}</option>)}
-              </select>
+              </Chips>
             )}
             {data?.columns?.length > 1 && (
-              <select className="select select-bordered select-sm col-span-2 sm:col-span-1" value={sortBy} onChange={(e) => setSortBy(e.target.value)} aria-label="Sort by">
-                <option value="">Sort: as the report orders it</option>
+              <Chips className="select select-bordered select-sm col-span-2 sm:col-span-1" value={sortBy} onChange={(e) => setSortBy(e.target.value)} aria-label="Sort by">
+                <option value="">Report order</option>
                 {data.columns.flatMap((c) => [[`${c.key}`, `${c.label} (low → high)`], [`-${c.key}`, `${c.label} (high → low)`]]).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-              </select>
+              </Chips>
             )}
             </FilterPanel>
           </div>

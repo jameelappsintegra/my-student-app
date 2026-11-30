@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Chips from "../components/common/Chips";
 import Head from "next/head";
 import { useRouter } from "next/router";
 import { api } from "../services/api";
@@ -90,9 +91,9 @@ export default function Login() {
           </button>
           <label className="flex items-center justify-center gap-2 text-sm text-slate-500 pt-2">
             <span>{t("Language")}</span>
-            <select className="select select-ghost select-sm" value={lang} onChange={(e) => setPref("lang", e.target.value)} aria-label="Language">
+            <Chips className="select select-ghost select-sm" value={lang} onChange={(e) => setPref("lang", e.target.value)} aria-label="Language">
               {LANGUAGES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-            </select>
+            </Chips>
           </label>
         </form>
       </main>

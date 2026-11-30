@@ -1,4 +1,5 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { pick } from "./chips-helper";
 import userEvent from "@testing-library/user-event";
 import { AuthProvider } from "../context/auth";
 import Account from "../pages/account";
@@ -42,12 +43,12 @@ test("choosing Tamil translates the menu and sets the page language", async () =
   render(<AuthProvider><Account /></AuthProvider>);
   // The page's own menu (sidebar) and phone tabs.
   expect((await screen.findAllByRole("link", { name: "Progress" })).length).toBeGreaterThan(0);
-  await user.selectOptions(screen.getByRole("combobox", { name: "Language" }), "ta");
+  await pick(user, "Language", "ta");
   expect((await screen.findAllByRole("link", { name: "முன்னேற்றம்" })).length).toBeGreaterThan(0);
   expect(screen.getByRole("heading", { name: "என் கணக்கு" })).toBeInTheDocument();
   expect(screen.getAllByRole("button", { name: "வெளியேறு" }).length).toBeGreaterThan(0);
   expect(document.documentElement.getAttribute("lang")).toBe("ta");
-  await user.selectOptions(screen.getByRole("combobox", { name: "மொழி" }), "hi");
+  await pick(user, "மொழி", "hi");
   expect((await screen.findAllByRole("link", { name: "प्रगति" })).length).toBeGreaterThan(0);
 });
 
@@ -55,7 +56,7 @@ test("the sign-in page offers a language and no longer says staff only", async (
   const user = userEvent.setup();
   render(<Login />);
   expect(screen.getByText("School management for staff, parents and students.")).toBeInTheDocument();
-  await user.selectOptions(screen.getByRole("combobox", { name: "Language" }), "hi");
+  await pick(user, "Language", "hi");
   expect(await screen.findByRole("button", { name: "साइन इन" })).toBeInTheDocument();
 });
 

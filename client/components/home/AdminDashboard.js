@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Chips from "../common/Chips";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 
@@ -54,10 +55,10 @@ export default function AdminDashboard() {
         title="Dashboard"
         subtitle={school ? schools.find((s) => s.id === school)?.name : "All schools"}
         actions={
-          <select className="select select-bordered select-sm" value={school} onChange={(e) => setSchool(e.target.value)} aria-label="Show school">
+          <Chips className="select select-bordered select-sm" value={school} onChange={(e) => setSchool(e.target.value)} aria-label="Show school">
             <option value="">All schools</option>
             {schools.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-          </select>
+          </Chips>
         }
       />
 

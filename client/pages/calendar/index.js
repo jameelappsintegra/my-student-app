@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import Chips from "../../components/common/Chips";
 import Layout from "../../components/layout/layout";
 import { Card, EmptyState, ErrorState, Loading, PageHeader } from "../../components/common";
 import SchoolSelect from "../../components/forms/SchoolSelect";
@@ -60,9 +61,7 @@ export default function Calendar() {
       <PageHeader title="School calendar" subtitle="Holidays, events and homework due dates." />
       <div className="flex flex-wrap items-end gap-3 mb-4">
         {family ? kidSchools.length > 1 && (
-          <label className="form-control"><span className="label-text mb-1">School</span>
-            <select className="select select-bordered select-sm" value={school} onChange={(e) => setSchool(e.target.value)}>{kidSchools.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
-          </label>
+          <Chips label="School" className="form-control"  value={school} onChange={(e) => setSchool(e.target.value)}>{kidSchools.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Chips>
         ) : <div className="w-64"><SchoolSelect value={school} onChange={setSchool} /></div>}
         <div className="flex items-center gap-2">
           <button className="btn btn-sm" aria-label="Previous month" onClick={() => move(-1)}>‹</button>

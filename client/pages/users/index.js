@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import Chips from "../../components/common/Chips";
 import Layout from "../../components/layout/layout";
 import { Avatar, Card, ConfirmDialog, Dialog, EmptyState, ErrorState, Loading, NoAccess, Notice, PageHeader } from "../../components/common";
 import useApi from "../../hooks/useApi";
@@ -53,14 +54,14 @@ function BulkStudentLogins({ onClose, onSaved }) {
         <>
           <p className="text-sm text-slate-500 mb-3">Each student without a login gets one. The username is their admission number; the password is random and shown only once.</p>
           <div className="grid gap-2 sm:grid-cols-3">
-            <select className="select select-bordered select-sm" aria-label="School" value={f.school} onChange={(e) => setF({ ...f, school: e.target.value })}>
+            <Chips className="select select-bordered select-sm" aria-label="School" value={f.school} onChange={(e) => setF({ ...f, school: e.target.value })}>
               <option value="">School…</option>
               {schools.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </select>
-            <select className="select select-bordered select-sm" aria-label="Class" value={f.className} onChange={(e) => setF({ ...f, className: e.target.value })}>
+            </Chips>
+            <Chips max={16} className="select select-bordered select-sm" aria-label="Class" value={f.className} onChange={(e) => setF({ ...f, className: e.target.value })}>
               <option value="">Class…</option>
-              {CLASSES.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
-            </select>
+              {CLASSES.map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}
+            </Chips>
             <input className="input input-bordered input-sm" placeholder="Section (optional)" aria-label="Section" value={f.section} onChange={(e) => setF({ ...f, section: e.target.value })} />
           </div>
           {error && <div className="alert alert-error mt-3 py-2" role="alert"><span>{error.message}</span></div>}
@@ -195,14 +196,14 @@ function UserDialog({ user, role: initialRole, onClose, onSaved }) {
           <p className="font-medium text-sm mb-2">Classes taught</p>
           {f.assignments.map((a, i) => (
             <div key={i} className="grid grid-cols-[1fr_7rem_4rem_2rem] gap-2 mb-2">
-              <select className="select select-bordered select-sm" aria-label="School" value={a.school} onChange={(e) => set("assignments", f.assignments.map((x, j) => (j === i ? { ...x, school: e.target.value } : x)))}>
+              <Chips className="select select-bordered select-sm" aria-label="School" value={a.school} onChange={(e) => set("assignments", f.assignments.map((x, j) => (j === i ? { ...x, school: e.target.value } : x)))}>
                 <option value="">School…</option>
                 {schools.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-              </select>
-              <select className="select select-bordered select-sm" aria-label="Class" value={a.className} onChange={(e) => set("assignments", f.assignments.map((x, j) => (j === i ? { ...x, className: e.target.value } : x)))}>
+              </Chips>
+              <Chips max={16} className="select select-bordered select-sm" aria-label="Class" value={a.className} onChange={(e) => set("assignments", f.assignments.map((x, j) => (j === i ? { ...x, className: e.target.value } : x)))}>
                 <option value="">Class…</option>
-                {CLASSES.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
-              </select>
+                {CLASSES.map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}
+              </Chips>
               <input className="input input-bordered input-sm" aria-label="Section" placeholder="All" maxLength={5} value={a.section} onChange={(e) => set("assignments", f.assignments.map((x, j) => (j === i ? { ...x, section: e.target.value.replace(/[^A-Za-z]/g, "").toUpperCase() } : x)))} />
               <button type="button" className="btn btn-ghost btn-sm" aria-label="Remove class" onClick={() => set("assignments", f.assignments.filter((_, j) => j !== i))}>✕</button>
             </div>

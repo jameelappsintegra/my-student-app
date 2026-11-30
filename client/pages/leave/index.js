@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Chips from "../../components/common/Chips";
 import Layout from "../../components/layout/layout";
 import { Card, Dialog, EmptyState, ErrorState, Loading, NoAccess, Notice, PageHeader } from "../../components/common";
 import useApi from "../../hooks/useApi";
@@ -20,11 +21,9 @@ function RequestLeave({ onDone }) {
       try { const r = await api.leave.request({ ...f, student, reason: f.reason.trim() }); setF({ ...f, reason: "" }); onDone(r.message); }
       catch (err) { setError(err.errors?.length ? { message: err.errors.map((x) => x.message).join(". ") } : err); } finally { setBusy(false); }
     }}>
-      <label className="form-control"><span className="label-text mb-1">Child</span>
-        <select className="select select-bordered select-sm" value={student} onChange={(e) => setF({ ...f, student: e.target.value })}>
+      <Chips label="Child" className="form-control"  value={student} onChange={(e) => setF({ ...f, student: e.target.value })}>
           {(kids || []).map((k) => <option key={k.id} value={k.id}>{k.firstName} {k.lastName} ({classLabel(k.className)})</option>)}
-        </select>
-      </label>
+        </Chips>
       <div className="grid grid-cols-2 gap-2">
         <label className="form-control"><span className="label-text mb-1">From</span><input type="date" className="input input-bordered input-sm" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value, to: e.target.value > f.to ? e.target.value : f.to })} /></label>
         <label className="form-control"><span className="label-text mb-1">To</span><input type="date" min={f.from} className="input input-bordered input-sm" value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} /></label>
@@ -49,9 +48,9 @@ export default function Leave() {
   return (
     <Layout title="Leave requests">
       <PageHeader title="Leave requests" subtitle={isParent ? "Tell the school in advance when your child will be away." : "Approve leave; approved days are marked as leave in attendance."}
-        actions={<select className="select select-bordered select-sm" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
+        actions={<Chips className="select select-bordered select-sm" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
           <option value="">All</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option>
-        </select>} />
+        </Chips>} />
       <Notice message={notice} onDismiss={() => setNotice(null)} />
       <div className="grid gap-4 lg:grid-cols-3">
         {isParent && <Card title="Request leave"><RequestLeave onDone={(m) => { setNotice(m); reload(); }} /></Card>}

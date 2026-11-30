@@ -1,4 +1,5 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
+import { pick } from "./chips-helper";
 import userEvent from "@testing-library/user-event";
 import { useRouter } from "next/router";
 import GlobalSearch from "../components/search/GlobalSearch";
@@ -77,17 +78,17 @@ describe("StudentForm", () => {
     }
     expect(onSubmit).not.toHaveBeenCalled();
 
-    await screen.findByRole("option", { name: "Green Valley" });
-    await user.selectOptions(screen.getByLabelText(/^School/), "s1");
-    await user.selectOptions(screen.getByLabelText(/^Class/), "5");
+    await screen.findByRole("radio", { name: "Green Valley" });
+    await pick(user, /^School/, "s1");
+    await pick(user, /^Class/, "5");
     await user.type(screen.getByLabelText(/^First name/), "Kavya");
     await user.type(screen.getByLabelText(/^Last name/), "Iyer");
     await user.type(screen.getByLabelText(/^Date of birth/), "2016-04-02");
-    await user.selectOptions(screen.getByLabelText(/^Gender/), "female");
+    await pick(user, /^Gender/, "female");
     await user.type(screen.getByLabelText(/^Home address/), "4 Temple Road");
     await user.type(screen.getByLabelText(/^Roll number/), "3");
     expect(screen.queryByLabelText("Bus route")).not.toBeInTheDocument();
-    await user.selectOptions(screen.getByLabelText("Transport"), "school_bus");
+    await pick(user, "Transport", "school_bus");
     await user.type(screen.getByLabelText("Bus route"), "Route 2");
     await user.click(screen.getByRole("button", { name: "Add student" }));
     const body = onSubmit.mock.calls[0][0];

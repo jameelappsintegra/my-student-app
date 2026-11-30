@@ -1,5 +1,5 @@
 const fs = require("fs");
-const { test, expect, uniqueChild, seedStudent } = require("./fixtures");
+const { pick, test, expect, uniqueChild, seedStudent } = require("./fixtures");
 
 test("mark a whole class in the register; it shows on each student's calendar", async ({ page }) => {
   // A fresh class so earlier tests don't affect counts.
@@ -9,8 +9,8 @@ test("mark a whole class in the register; it shows on each student's calendar", 
   for (const [i, k] of kids.entries()) ids.push((await seedStudent(page.request, k, { className: "8", section, rollNumber: i + 1 })).id);
 
   await page.goto("/attendance");
-  await page.getByLabel("School").selectOption({ label: "E2E Test School" });
-  await page.getByLabel("Class").selectOption("8");
+  await pick(page, "School", { label: "E2E Test School" });
+  await pick(page, "Class", "8");
   await page.getByLabel("Section").fill(section);
   await expect(page.getByText("3 students · 0 present · 0 absent · 3 not marked")).toBeVisible();
 

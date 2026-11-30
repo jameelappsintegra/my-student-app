@@ -23,6 +23,17 @@ async function api(request, method, path, data) {
   return body.data;
 }
 
+// Picks a choice in a chip group (or the dropdown a long list falls back
+// to): pick(page, "School", { label: "E2E Test School" }) or pick(page, "Class", "4").
+async function pick(page, name, choice) {
+  const group = page.getByRole("radiogroup", { name });
+  if (await group.count()) {
+    const chip = typeof choice === "object" ? group.getByRole("radio", { name: choice.label, exact: true }) : group.locator(`[data-value="${choice}"]`);
+    return chip.first().click();
+  }
+  return page.getByRole("combobox", { name }).selectOption(choice);
+}
+
 // One shared school for the whole run, created on first use.
 let schoolPromise;
 function ensureSchool(request) {
@@ -96,4 +107,4 @@ async function seedStudent(request, child, extra = {}) {
   });
 }
 
-module.exports = { test, expect: base.expect, uniqueChild, seedApplication, seedStudent, ensureSchool, api, ADMIN };
+module.exports = { pick, test, expect: base.expect, uniqueChild, seedApplication, seedStudent, ensureSchool, api, ADMIN };

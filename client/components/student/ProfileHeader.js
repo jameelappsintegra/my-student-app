@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import Chips from "../common/Chips";
 import Link from "next/link";
 import { Avatar, ConfirmDialog, Dialog } from "../common";
 import Icon from "../common/Icon";
@@ -156,12 +157,9 @@ export default function ProfileHeader({ student, attendance, results, fees, onCh
             </>
           }
         >
-          <label className="form-control">
-            <span className="label-text mb-1">Status</span>
-            <select className="select select-bordered" value={status} onChange={(e) => setStatus(e.target.value)}>
+          <Chips label="Status" className="form-control"  value={status} onChange={(e) => setStatus(e.target.value)}>
               {STATUSES.map((s) => <option key={s} value={s}>{s[0].toUpperCase() + s.slice(1)}</option>)}
-            </select>
-          </label>
+            </Chips>
           {error && <div className="alert alert-error mt-3 py-2"><span>{error.message}</span></div>}
         </Dialog>
       )}

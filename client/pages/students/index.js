@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Chips from "../../components/common/Chips";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import Layout from "../../components/layout/layout";
@@ -83,18 +84,18 @@ const Students = () => {
           />
           <button className="btn btn-sm sm:order-last" type="submit">Search</button>
           <FilterPanel active={[school, className, section, sort].filter(Boolean).length}>
-          <select className="select select-bordered select-sm col-span-2 sm:col-span-1" value={school} onChange={reset(setSchool)} aria-label="Filter by school">
+          <Chips className="select select-bordered select-sm col-span-2 sm:col-span-1" value={school} onChange={reset(setSchool)} aria-label="Filter by school">
             <option value="">All schools</option>
             {schools.map((s) => (
               <option key={s.id} value={s.id}>{s.name}</option>
             ))}
-          </select>
-          <select className="select select-bordered select-sm col-span-2 sm:col-span-1" value={className} onChange={reset(setClassName)} aria-label="Filter by class">
+          </Chips>
+          <Chips max={16} className="select select-bordered select-sm col-span-2 sm:col-span-1" value={className} onChange={reset(setClassName)} aria-label="Filter by class">
             <option value="">All classes</option>
             {CLASSES.map((c) => (
-              <option key={c.code} value={c.code}>{c.label}</option>
+              <option key={c.code} value={c.code}>{c.code}</option>
             ))}
-          </select>
+          </Chips>
           <input
             className="input input-bordered input-sm col-span-2 sm:w-24"
             placeholder="Section"
@@ -106,14 +107,14 @@ const Students = () => {
             }}
             aria-label="Filter by section"
           />
-          <select className="select select-bordered select-sm col-span-2 sm:col-span-1 lg:hidden" value={sort} onChange={reset(setSort)} aria-label="Sort by">
-            <option value="">Sort: automatic</option>
+          <Chips className="select select-bordered select-sm col-span-2 sm:col-span-1 lg:hidden" value={sort} onChange={reset(setSort)} aria-label="Sort by">
+            <option value="">Automatic</option>
             <option value="lastName">Name A–Z</option>
             <option value="-lastName">Name Z–A</option>
             <option value="rollNumber">Roll number</option>
             <option value="admissionNumber">Admission number</option>
             <option value="-createdAt">Newest first</option>
-          </select>
+          </Chips>
           </FilterPanel>
         </form>
 

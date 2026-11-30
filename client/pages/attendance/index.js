@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import Chips from "../../components/common/Chips";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import Layout from "../../components/layout/layout";
@@ -119,20 +120,14 @@ export default function AttendanceRegister() {
       <PageHeader title="Attendance register" subtitle="Mark a whole class for one day." />
       <Card className="mb-4">
         <div className="grid gap-2 grid-cols-2 lg:grid-cols-4">
-          <label className="form-control col-span-2 lg:col-span-1">
-            <span className="label-text mb-1">School</span>
-            <select className="select select-bordered select-sm" value={where.school} onChange={set("school")}>
+          <Chips label="School" className="form-control col-span-2 lg:col-span-1"  value={where.school} onChange={set("school")}>
               <option value="">Select…</option>
               {schools.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </select>
-          </label>
-          <label className="form-control">
-            <span className="label-text mb-1">Class</span>
-            <select className="select select-bordered select-sm" value={where.className} onChange={set("className")}>
+            </Chips>
+          <Chips max={16} label="Class" className="form-control"  value={where.className} onChange={set("className")}>
               <option value="">Select…</option>
-              {CLASSES.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
-            </select>
-          </label>
+              {CLASSES.map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}
+            </Chips>
           <label className="form-control">
             <span className="label-text mb-1">Section</span>
             <input className="input input-bordered input-sm" value={where.section} maxLength={5} placeholder="All" onChange={set("section")} />

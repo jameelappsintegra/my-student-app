@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Chips from "../../components/common/Chips";
 import Layout from "../../components/layout/layout";
 import { Card, ConfirmDialog, Dialog, EmptyState, ErrorState, Loading, NoAccess, Notice, PageHeader, useConfirm } from "../../components/common";
 import SchoolSelect from "../../components/forms/SchoolSelect";
@@ -70,11 +71,9 @@ function AssignDialog({ route, onClose, onSaved }) {
       }}>Assign</button></>}>
       <div className="grid gap-3">
         <StudentPicker value={student} onChange={setStudent} school={route.school.id} />
-        <label className="form-control"><span className="label-text mb-1">Boards at</span>
-          <select className="select select-bordered select-sm" value={stop} onChange={(e) => setStop(e.target.value)}>
+        <Chips label="Boards at" className="form-control"  value={stop} onChange={(e) => setStop(e.target.value)}>
             {route.stops.map((s) => <option key={s.name} value={s.name}>{s.name}{s.pickupTime ? ` (${s.pickupTime})` : ""}</option>)}
-          </select>
-        </label>
+          </Chips>
       </div>
       <p className="text-xs text-slate-500 mt-2">Moving a student from another route takes them off that one. Parents are notified.</p>
       {error && <div className="alert alert-error mt-3 py-2" role="alert"><span>{error}</span></div>}

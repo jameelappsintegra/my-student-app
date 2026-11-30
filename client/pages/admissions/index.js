@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Chips from "../../components/common/Chips";
 import Link from "next/link";
 import Layout from "../../components/layout/layout";
 import {
@@ -202,7 +203,7 @@ const Admissions = () => {
             Search
           </button>
           <FilterPanel active={[status, school].filter(Boolean).length}>
-          <select
+          <Chips
             className="select select-bordered select-sm col-span-2 sm:col-span-1"
             value={status}
             onChange={(e) => {
@@ -217,8 +218,8 @@ const Admissions = () => {
                 {v.label}
               </option>
             ))}
-          </select>
-          <select
+          </Chips>
+          <Chips
             className="select select-bordered select-sm col-span-2 sm:col-span-1"
             value={school}
             onChange={(e) => {
@@ -231,7 +232,7 @@ const Admissions = () => {
             {schools.map((s) => (
               <option key={s.id} value={s.id}>{s.name}</option>
             ))}
-          </select>
+          </Chips>
           </FilterPanel>
         </form>
 

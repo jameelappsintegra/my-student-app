@@ -1,4 +1,5 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
+import { pick } from "./chips-helper";
 import userEvent from "@testing-library/user-event";
 import { sidebarItems, tabItems } from "../data/data";
 import { permissionsFor } from "./permissions-helper";
@@ -92,7 +93,7 @@ test("admin creates a teacher with a class and the import permission", async () 
   await user.type(within(d).getByLabelText("Username"), "meera.k");
   await user.type(within(d).getByLabelText("Temporary password"), "a long enough passphrase");
   await user.click(within(d).getByRole("button", { name: "+ Add class" }));
-  await user.selectOptions(within(d).getByLabelText("Class"), "5");
+  await pick(user, "Class", "5", within(d));
   await user.type(within(d).getByLabelText("Section"), "b");
   await user.click(within(d).getByLabelText(/Can import students/));
   await user.click(within(d).getByRole("button", { name: "Save" }));

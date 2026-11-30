@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Chips from "../../components/common/Chips";
 import Layout from "../../components/layout/layout";
 import { Card, EmptyState, ErrorState, Loading, NoAccess, PageHeader, Pagination } from "../../components/common";
 import useApi from "../../hooks/useApi";
@@ -18,10 +19,10 @@ export default function Audit() {
       <PageHeader title="Audit log" subtitle="Who did what, and when. Kept for 12 months." />
       <Card>
         <div className="grid gap-2 grid-cols-2 sm:grid-cols-4 mb-4">
-          <select className="select select-bordered select-sm" aria-label="Action" value={f.event} onChange={set("event")}>
+          <Chips className="select select-bordered select-sm" aria-label="Action" value={f.event} onChange={set("event")}>
             <option value="">All actions</option>
             {(data?.events || []).map((e) => <option key={e} value={e}>{e}</option>)}
-          </select>
+          </Chips>
           <input className="input input-bordered input-sm" placeholder="Person" aria-label="Person" value={f.actor} onChange={set("actor")} />
           <input type="date" className="input input-bordered input-sm" aria-label="From" value={f.from} onChange={set("from")} />
           <input type="date" className="input input-bordered input-sm" aria-label="To" value={f.to} onChange={set("to")} />
