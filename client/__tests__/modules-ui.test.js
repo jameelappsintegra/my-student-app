@@ -59,7 +59,7 @@ test("parent requests leave for their child", async () => {
   api.leave.request.mockResolvedValue({ message: "Leave request sent to the class teacher." });
   const user = userEvent.setup();
   await renderAs(<Leave />, "parent");
-  await screen.findByRole("radio", { name: /Asha Iyer/ });
+  await waitFor(() => expect(api.me.children).toHaveBeenCalled()); // one child: picked automatically
   await user.clear(screen.getByLabelText("From"));
   await user.type(screen.getByLabelText("From"), "2026-12-01");
   await user.clear(screen.getByLabelText("To"));
@@ -87,7 +87,7 @@ test("principal publishes an exam that is still in draft", async () => {
   api.results.publish.mockResolvedValue({ message: "28 results published; 25 parents notified." });
   const user = userEvent.setup();
   await renderAs(<PublishResults />, "principal");
-  await screen.findByRole("radio", { name: "Green Valley" });
+  await waitFor(() => expect(api.schools.list).toHaveBeenCalled()); // one school: picked automatically
   await pick(user, "School", "s1");
   await pick(user, "Class", "7");
   const row = (await screen.findByText("Mid-term")).closest("tr");
@@ -104,7 +104,7 @@ test("promotion: preview, untick a repeating student, then promote", async () =>
     .mockResolvedValueOnce({ message: "Done: 1 promoted to class 6, 0 graduated, 1 repeating.", data: {} });
   const user = userEvent.setup();
   await renderAs(<Promote />, "principal");
-  await screen.findByRole("radio", { name: "Green Valley" });
+  await waitFor(() => expect(api.schools.list).toHaveBeenCalled()); // one school: picked automatically
   await pick(user, "School", "s1");
   await pick(user, "Class", "5");
   await user.click(screen.getByRole("button", { name: "Preview" }));
@@ -120,7 +120,7 @@ test("timetable: principal sets a period; a clash message is shown", async () =>
   api.timetable.set.mockRejectedValue(new (jest.requireActual("../services/api").ApiError)("That teacher already has Class 5 B in this period.", { status: 409 }));
   const user = userEvent.setup();
   await renderAs(<Timetable />, "principal");
-  await screen.findByRole("radio", { name: "Green Valley" });
+  await waitFor(() => expect(api.schools.list).toHaveBeenCalled()); // one school: picked automatically
   await pick(user, "School", "s1");
   await pick(user, "Class", "5");
   // The phone list and the desktop grid both render in tests (CSS hides one

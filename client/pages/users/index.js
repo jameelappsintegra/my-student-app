@@ -1,12 +1,14 @@
 import { useRef, useState } from "react";
 import Chips from "../../components/common/Chips";
+import ActionMenu from "../../components/common/ActionMenu";
+import Icon from "../../components/common/Icon";
 import Layout from "../../components/layout/layout";
 import { Avatar, Card, ConfirmDialog, Dialog, EmptyState, ErrorState, Loading, NoAccess, Notice, PageHeader } from "../../components/common";
 import useApi from "../../hooks/useApi";
 import useSchools from "../../hooks/useSchools";
 import { useAuth } from "../../context/auth";
 import { api, ApiError } from "../../services/api";
-import { CLASSES, classLabel } from "../../constants";
+import { CLASSES, classLabel, formatDateTime } from "../../constants";
 
 const ROLES = [
   ["teacher", "Teachers"],
@@ -58,9 +60,9 @@ function BulkStudentLogins({ onClose, onSaved }) {
               <option value="">School…</option>
               {schools.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </Chips>
-            <Chips max={16} className="select select-bordered select-sm" aria-label="Class" value={f.className} onChange={(e) => setF({ ...f, className: e.target.value })}>
+            <Chips className="select select-bordered select-sm" aria-label="Class" value={f.className} onChange={(e) => setF({ ...f, className: e.target.value })}>
               <option value="">Class…</option>
-              {CLASSES.map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}
+              {CLASSES.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
             </Chips>
             <input className="input input-bordered input-sm" placeholder="Section (optional)" aria-label="Section" value={f.section} onChange={(e) => setF({ ...f, section: e.target.value })} />
           </div>
@@ -200,15 +202,15 @@ function UserDialog({ user, role: initialRole, onClose, onSaved }) {
                 <option value="">School…</option>
                 {schools.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
               </Chips>
-              <Chips max={16} className="select select-bordered select-sm" aria-label="Class" value={a.className} onChange={(e) => set("assignments", f.assignments.map((x, j) => (j === i ? { ...x, className: e.target.value } : x)))}>
+              <Chips className="select select-bordered select-sm" aria-label="Class" value={a.className} onChange={(e) => set("assignments", f.assignments.map((x, j) => (j === i ? { ...x, className: e.target.value } : x)))}>
                 <option value="">Class…</option>
-                {CLASSES.map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}
+                {CLASSES.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
               </Chips>
               <input className="input input-bordered input-sm" aria-label="Section" placeholder="All" maxLength={5} value={a.section} onChange={(e) => set("assignments", f.assignments.map((x, j) => (j === i ? { ...x, section: e.target.value.replace(/[^A-Za-z]/g, "").toUpperCase() } : x)))} />
-              <button type="button" className="btn btn-ghost btn-sm" aria-label="Remove class" onClick={() => set("assignments", f.assignments.filter((_, j) => j !== i))}>✕</button>
+              <button type="button" className="btn btn-ghost btn-sm" aria-label="Remove class" onClick={() => set("assignments", f.assignments.filter((_, j) => j !== i))}><Icon name="x" className="w-4 h-4" /></button>
             </div>
           ))}
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => set("assignments", [...f.assignments, { school: schools[0]?.id || "", className: "", section: "" }])}>+ Add class</button>
+          <button type="button" className="btn btn-ghost btn-sm gap-1" onClick={() => set("assignments", [...f.assignments, { school: schools[0]?.id || "", className: "", section: "" }])}><Icon name="plus" className="w-4 h-4" />Add class</button>
           {errors.assignments && <p className="text-error text-xs">{errors.assignments}</p>}
         </div>
       )}
@@ -304,7 +306,7 @@ export default function Users() {
   if (!can("users.manage")) return <Layout title="Users"><NoAccess /></Layout>;
   return (
     <Layout title="Users">
-      <PageHeader title="Users" subtitle="Accounts for staff, parents and students." actions={<>{role === "student" && <button className="btn" onClick={() => setDialog({ kind: "bulk" })}>Logins for a class</button>}<button className="btn btn-primary" onClick={() => setDialog({ kind: "edit" })}>New {role}</button></>} />
+      <PageHeader title="Users" actions={<>{role === "student" && <button className="btn btn-outline gap-1" onClick={() => setDialog({ kind: "bulk" })}><Icon name="users" className="w-4 h-4" />Logins for a class</button>}<button className="btn btn-primary gap-1" onClick={() => setDialog({ kind: "edit" })}><Icon name="userPlus" className="w-4 h-4" />New {role}</button></>} />
       <Notice message={notice} onDismiss={() => setNotice(null)} />
       <div className="mb-4">
         <div className="tabs tabs-boxed bg-white border border-slate-200 flex flex-wrap gap-1 sm:inline-flex" role="tablist">
@@ -345,13 +347,13 @@ export default function Users() {
                     {u.grants?.includes("library.manage") && <span className="badge badge-primary badge-outline badge-sm mt-1">Librarian</span>}
                     {u.grants?.includes("transport.manage") && <span className="badge badge-primary badge-outline badge-sm mt-1">Transport</span>}
                   </div>
-                  {u.lastLoginAt && <p className="text-xs text-slate-500 mt-1">Last sign-in {new Date(u.lastLoginAt).toLocaleString()}</p>}
+                  {u.lastLoginAt && <p className="text-xs text-slate-500 mt-1">Last sign-in {formatDateTime(u.lastLoginAt)}</p>}
                 </div>
-              </div>
-              <div className="flex flex-wrap gap-2 mt-3 justify-end">
-                <button className="btn btn-sm" onClick={() => setDialog({ kind: "edit", user: u })}>Edit</button>
-                <button className="btn btn-sm btn-ghost" onClick={() => setDialog({ kind: "password", user: u })}>Reset password</button>
-                {u.id !== me?.id && <button className="btn btn-sm btn-ghost text-error" onClick={() => { setDelError(null); setDialog({ kind: "delete", user: u }); }}>Delete</button>}
+                <ActionMenu label={`More actions for ${u.name}`} items={[
+                  { label: "Edit", icon: "edit", onClick: () => setDialog({ kind: "edit", user: u }) },
+                  { label: "Reset password", icon: "lock", onClick: () => setDialog({ kind: "password", user: u }) },
+                  u.id !== me?.id && { label: "Delete", icon: "trash", danger: true, onClick: () => { setDelError(null); setDialog({ kind: "delete", user: u }); } },
+                ]} />
               </div>
             </Card>
           ))}

@@ -178,3 +178,20 @@ html.dark {
   .bg-slate-50\/95 { background-color: rgb(15 23 42 / 0.95); }
   .btn-ghost { color: inherit; }
 }
+
+// ---------- Status badges ----------
+// One soft style for every status badge: tinted background, coloured text.
+.badge-success, .badge-error, .badge-warning, .badge-info, .badge-primary {
+  border-color: transparent;
+}
+.badge-success { background-color: hsl(var(--su) / 0.15); color: #15803d; }
+.badge-error { background-color: hsl(var(--er) / 0.12); color: #b91c1c; }
+.badge-warning { background-color: hsl(var(--wa) / 0.2); color: #92400e; }
+.badge-info { background-color: hsl(var(--in) / 0.13); color: #0369a1; }
+.badge-primary:not(.badge-outline) { background-color: hsl(var(--p) / 0.13); color: hsl(var(--p)); }
+html.dark {
+  .badge-success { color: #86efac; }
+  .badge-error { color: #fca5a5; }
+  .badge-warning { color: #fcd34d; }
+  .badge-info { color: #7dd3fc; }
+}

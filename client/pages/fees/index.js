@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Icon from "../../components/common/Icon";
 import Layout from "../../components/layout/layout";
 import { Avatar, Card, EmptyState, ErrorState, Loading, NoAccess, PageHeader } from "../../components/common";
 import { useAuth } from "../../context/auth";
@@ -32,7 +33,7 @@ function ChildFees({ kid, fees }) {
         <div className="rounded-lg bg-slate-50 p-2"><dt className="text-xs text-slate-500">{t("Paid")}</dt><dd className="font-semibold tabular-nums text-success">{m(s.paid)}</dd></div>
         <div className="rounded-lg bg-slate-50 p-2"><dt className="text-xs text-slate-500">{t("Due")}</dt><dd className={`font-semibold tabular-nums ${s.overdue ? "text-error" : ""}`}>{s.balance ? m(s.balance) : t("Nil")}</dd></div>
       </dl>
-      {s.overdue > 0 && <div className="alert alert-error py-2 mb-3 text-sm" role="status"><span>{m(s.overdue)} is overdue. Please pay at the school office.</span></div>}
+      {s.overdue > 0 && <div className="flex items-center gap-2 rounded-lg bg-error/10 text-error px-3 py-2 mb-3 text-sm" role="status"><Icon name="alert" className="w-4 h-4 shrink-0" /><span>{m(s.overdue)} is overdue. Please pay at the school office.</span></div>}
       <h3 className="text-sm font-semibold mb-2">{t("Bills")}</h3>
       {fees.invoices.length === 0 ? <p className="text-sm text-slate-500 mb-3">No bills yet.</p> : (
         <ul className="divide-y divide-slate-100 mb-4">
@@ -53,7 +54,7 @@ function ChildFees({ kid, fees }) {
           {payments.map((p) => (
             <li key={p.id} className="py-2 flex justify-between items-center gap-3 text-sm">
               <span className="min-w-0"><span className="block tabular-nums font-medium">{m(p.amount)} <span className="font-normal text-slate-500">· {PAYMENT_METHODS[p.method] || p.method}</span></span><span className="text-xs text-slate-500 truncate block">{formatDate(p.paidAt)} · {p.invoice.title} · {p.receiptNumber}</span></span>
-              <Link href={`/fees/receipt?student=${kid.id}&invoice=${p.invoice.id}&payment=${p.id}`}><a className="btn btn-xs">{t("Receipt")}</a></Link>
+              <Link href={`/fees/receipt?student=${kid.id}&invoice=${p.invoice.id}&payment=${p.id}`}><a className="btn btn-xs btn-ghost gap-1"><Icon name="download" className="w-3.5 h-3.5" />{t("Receipt")}</a></Link>
             </li>
           ))}
         </ul>
@@ -75,7 +76,7 @@ export default function Fees() {
   if (!ok) return <Layout title="Fees"><NoAccess /></Layout>;
   return (
     <Layout title="Fees & receipts">
-      <PageHeader title={t("Fees & receipts")} subtitle={t("Bills, payments and printable receipts for your children.")} />
+      <PageHeader title={t("Fees & receipts")} />
       {state.loading ? <Loading /> : state.error ? <ErrorState error={state.error} /> : state.data.length === 0 ? (
         <Card><EmptyState title="No children linked to your account" /></Card>
       ) : (

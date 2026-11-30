@@ -103,6 +103,8 @@ export default function Timetable() {
   const [state, setState] = useState({ loading: false, error: null, entries: null });
   const [teachers, setTeachers] = useState([]);
   const [slot, setSlot] = useState(null);
+  const [kids, setKids] = useState([]);
+  const family = user?.role === "parent" || user?.role === "student";
 
   const load = () => {
     if (tab === "mine") {
@@ -117,26 +119,32 @@ export default function Timetable() {
   useEffect(load, [tab, cls.school, cls.className, cls.section]);
   // Parents start on their first child's class.
   useEffect(() => {
-    if (user?.role !== "parent" && user?.role !== "student") return;
+    if (!family) return;
     api.me.children().then((r) => {
+      setKids(r.data);
       const k = r.data[0];
       if (k) setCls({ school: k.school.id, className: k.className, section: k.section || "" });
     }).catch(() => {});
-  }, [user?.role]);
+  }, [family]);
   useEffect(() => {
     if (canEdit) api.users.list({ role: "teacher" }).then((r) => setTeachers(r.data)).catch(() => setTeachers([]));
   }, [canEdit]);
 
   return (
     <Layout title="Timetable">
-      <PageHeader title="Timetable" subtitle={canEdit ? "Tap a period to set the subject, teacher and room." : "The weekly timetable."} />
+      <PageHeader title="Timetable" />
       {user?.role === "teacher" && (
         <div className="tabs tabs-boxed bg-white border border-slate-200 inline-flex flex-wrap mb-4" role="tablist">
           <button role="tab" aria-selected={tab === "mine"} className={`tab ${tab === "mine" ? "tab-active" : ""}`} onClick={() => setTab("mine")}>My timetable</button>
           <button role="tab" aria-selected={tab === "class"} className={`tab ${tab === "class" ? "tab-active" : ""}`} onClick={() => setTab("class")}>A class</button>
         </div>
       )}
-      {tab === "class" && <Card className="mb-4"><ClassPicker value={cls} onChange={setCls} sectionPlaceholder="e.g. A" /></Card>}
+      {family ? kids.length > 1 && (
+        <Chips aria-label="Child" className="mb-4" value={kids.find((k) => k.school.id === cls.school && k.className === cls.className && (k.section || "") === cls.section)?.id || ""}
+          onChange={(e) => { const k = kids.find((x) => x.id === e.target.value); setCls({ school: k.school.id, className: k.className, section: k.section || "" }); }}>
+          {kids.map((k) => <option key={k.id} value={k.id}>{k.firstName || k.name}</option>)}
+        </Chips>
+      ) : tab === "class" && <Card className="mb-4"><ClassPicker value={cls} onChange={setCls} sectionPlaceholder="e.g. A" /></Card>}
       <Card>
         {tab === "class" && !(cls.school && cls.className) ? <EmptyState title="Choose a class" message="Pick the school and class to see its week." /> :
           state.loading ? <Loading /> : state.error ? <ErrorState error={state.error} onRetry={load} /> : state.entries && (

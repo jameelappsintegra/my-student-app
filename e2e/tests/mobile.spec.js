@@ -16,8 +16,8 @@ test("pages fit a phone screen and the menu works", async ({ page }) => {
   await expect(tabs.getByRole("link", { name: "Attendance" })).toHaveAttribute("aria-current", "page");
   // The side menu still opens for the rest.
   await page.getByLabel("Open menu").click();
-  await page.getByRole("link", { name: "New Admission" }).click();
-  await expect(page).toHaveURL(/\/newadmission$/);
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Admissions" }).click();
+  await expect(page).toHaveURL(/\/admissions$/);
   await expect(page.locator(".drawer-toggle")).not.toBeChecked();
 });
 

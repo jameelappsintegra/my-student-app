@@ -141,7 +141,7 @@ export default function Transport() {
   const done = (m) => { setDialog(null); setNotice(m); reload(); };
   return (
     <Layout title="Transport">
-      <PageHeader title="School transport" subtitle="Bus routes, stops and which students ride them." actions={!open && school && <button className="btn btn-primary" onClick={() => setDialog({ kind: "route" })}>New route</button>} />
+      <PageHeader title="School transport" actions={!open && school && <button className="btn btn-primary" onClick={() => setDialog({ kind: "route" })}>New route</button>} />
       <Notice message={notice} onDismiss={() => setNotice(null)} />
       {!open && <div className="max-w-xs mb-4"><SchoolSelect value={school} onChange={setSchool} /></div>}
       {open ? <Riders route={open} onBack={() => setOpen(null)} onChanged={reload} /> : loading || !data ? (school ? <Loading /> : null) : error ? <ErrorState error={error} onRetry={reload} /> : data.length === 0 ? (

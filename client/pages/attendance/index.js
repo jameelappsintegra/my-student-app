@@ -124,9 +124,9 @@ export default function AttendanceRegister() {
               <option value="">Select…</option>
               {schools.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </Chips>
-          <Chips max={16} label="Class" className="form-control"  value={where.className} onChange={set("className")}>
+          <Chips label="Class" className="form-control"  value={where.className} onChange={set("className")}>
               <option value="">Select…</option>
-              {CLASSES.map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}
+              {CLASSES.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
             </Chips>
           <label className="form-control">
             <span className="label-text mb-1">Section</span>
@@ -142,7 +142,7 @@ export default function AttendanceRegister() {
       <Notice message={notice} onDismiss={() => setNotice(null)} />
       {reg?.offDay && <div className="alert alert-warning py-2 mb-3" role="status"><span>{reg.offDay === "Weekly off" ? "This day is a weekly off for the school." : `This day is a holiday: ${reg.offDay}.`} Mark attendance only if school was open.</span></div>}
       {!ready ? (
-        <Card><EmptyState title="Choose a class" message="Pick the school, class and date to open the register." /></Card>
+        <Card><EmptyState title="Choose a class" message="" /></Card>
       ) : state.loading ? (
         <Loading label="Opening register…" />
       ) : state.error ? (

@@ -17,9 +17,10 @@ test("apply → review → approve → enrol → appears in students and dashboa
   await ensureSchool(page.request);
   const child = uniqueChild();
   await page.goto("/");
-  const before = Number(await page.getByText("Active students").locator("..").locator("p").nth(1).innerText());
+  const before = Number(await page.getByText("Active students").locator("xpath=following-sibling::span[1]").innerText());
 
-  await page.getByRole("link", { name: "New Admission" }).first().click();
+  await page.goto("/admissions");
+  await page.getByRole("link", { name: "New admission" }).click();
   await fillForm(page, child);
   await page.getByRole("button", { name: "Submit application" }).click();
   const success = page.locator(".alert-success");
@@ -29,7 +30,7 @@ test("apply → review → approve → enrol → appears in students and dashboa
 
   await page.getByRole("link", { name: "View admissions" }).click();
   await page.getByLabel("Search admissions").fill(child.firstName);
-  await page.getByRole("button", { name: "Search" }).click();
+  await page.getByLabel("Search admissions").press("Enter");
   const row = page.locator("tr", { hasText: appNumber });
   await expect(row).toContainText("Submitted");
 
@@ -49,14 +50,14 @@ test("apply → review → approve → enrol → appears in students and dashboa
 
   await page.getByRole("link", { name: "Students", exact: true }).click();
   await page.getByLabel("Filter students").fill(child.firstName);
-  await page.getByRole("button", { name: "Search" }).click();
+  await page.getByLabel("Filter students").press("Enter");
   const studentRow = page.locator("tbody tr").first();
   await expect(studentRow).toContainText(`${child.firstName} ${child.lastName}`);
   await expect(studentRow).toContainText("Second Standard – A");
   await expect(studentRow).toContainText("E2E Test School");
 
   await page.getByRole("link", { name: "Home", exact: true }).click();
-  await expect(page.getByText("Active students").locator("..").locator("p").nth(1)).toHaveText(String(before + 1));
+  await expect(page.getByText("Active students").locator("xpath=following-sibling::span[1]")).toHaveText(String(before + 1));
   await expect(page.locator("canvas")).toBeVisible();
 });
 

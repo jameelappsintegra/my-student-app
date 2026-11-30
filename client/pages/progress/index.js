@@ -38,7 +38,7 @@ function ProgressView({ id }) {
     tooltip: { trigger: "axis", valueFormatter: (v) => `${v}%` },
     xAxis: { type: "category", data: r.exams.map((e) => e.exam), axisLabel: { interval: 0 } },
     yAxis: { type: "value", min: 0, max: 100 },
-    series: [{ type: "line", smooth: true, symbolSize: 8, data: r.exams.map((e) => e.percentage), itemStyle: { color: "#4f46e5" }, label: { show: true, formatter: "{c}%" },
+    series: [{ type: "line", smooth: true, symbolSize: 8, data: r.exams.map((e) => e.percentage), itemStyle: { color: "primary" }, label: { show: true, formatter: "{c}%" },
       markLine: { silent: true, symbol: "none", lineStyle: { color: "#ef4444", type: "dashed" }, data: [{ yAxis: pass, label: { position: "insideEndTop", formatter: `Pass ${pass}%` } }] } }],
   };
   const subjects = {
@@ -48,8 +48,8 @@ function ProgressView({ id }) {
     xAxis: { type: "value", min: 0, max: 100 },
     yAxis: { type: "category", data: r.subjects.map((s) => s.subject), inverse: true, axisLabel: { width: 110, overflow: "truncate" } },
     series: [
-      { name: "Latest", type: "bar", data: r.subjects.map((s) => s.percentage), itemStyle: { color: "#4f46e5", borderRadius: [0, 4, 4, 0] } },
-      { name: "Previous", type: "bar", data: r.subjects.map((s) => s.previous), itemStyle: { color: "#c7d2fe", borderRadius: [0, 4, 4, 0] } },
+      { name: "Latest", type: "bar", data: r.subjects.map((s) => s.percentage), itemStyle: { color: "primary", borderRadius: [0, 4, 4, 0] } },
+      { name: "Previous", type: "bar", data: r.subjects.map((s) => s.previous), itemStyle: { color: "primary-soft", borderRadius: [0, 4, 4, 0] } },
     ],
   };
   const monthly = {
@@ -57,7 +57,7 @@ function ProgressView({ id }) {
     tooltip: { trigger: "axis", valueFormatter: (v) => (v == null ? "—" : `${v}%`) },
     xAxis: { type: "category", data: att.monthly.map((m) => MONTH(m.month)) },
     yAxis: { type: "value", min: 0, max: 100 },
-    series: [{ type: "bar", data: att.monthly.map((m) => ({ value: m.percentage, itemStyle: { color: m.percentage != null && m.percentage < 75 ? "#ef4444" : "#14b8a6", borderRadius: [4, 4, 0, 0] } })) }],
+    series: [{ type: "bar", data: att.monthly.map((m) => ({ value: m.percentage, itemStyle: { color: m.percentage != null && m.percentage < 75 ? "#ef4444" : "primary", borderRadius: [4, 4, 0, 0] } })) }],
   };
 
   return (
@@ -77,7 +77,7 @@ function ProgressView({ id }) {
         <Card title={t("Exam results over time")}>
           {r.exams.length === 0 ? <EmptyState title="No results yet" message="Marks appear here once the school publishes them." /> : (
             <>
-              <Chart option={trend} label={`Exam percentages: ${r.exams.map((e) => `${e.exam} ${e.percentage}%`).join(", ")}`} />
+              {r.exams.length > 1 && <Chart option={trend} label={`Exam percentages: ${r.exams.map((e) => `${e.exam} ${e.percentage}%`).join(", ")}`} />}
               <ul className="flex flex-wrap gap-2 mt-2 text-xs">
                 {r.exams.map((e) => <li key={`${e.academicYear}-${e.exam}`} className="badge badge-ghost">{e.exam}: {e.percentage}% {e.grade}</li>)}
               </ul>
@@ -114,7 +114,7 @@ function ProgressView({ id }) {
             ))}
           </dl>
           {hw.averageMarkPercent != null && <p className="text-sm text-slate-600 mb-2">Average homework mark: <strong>{hw.averageMarkPercent}%</strong></p>}
-          {d.homework.recent.length === 0 ? <p className="text-sm text-slate-500">No homework set this year.</p> : (
+          {d.homework.recent.length === 0 ? <EmptyState title="No homework yet" /> : (
             <ul className="divide-y divide-slate-100">
               {d.homework.recent.map((x) => (
                 <li key={x.id} className="flex justify-between items-center gap-2 py-1.5 text-sm">

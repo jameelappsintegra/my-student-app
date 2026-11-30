@@ -62,7 +62,7 @@ export default function Reports() {
     <Layout title="Reports">
       <PageHeader
         title="Reports"
-        subtitle={meta ? `${meta.title} · limited to the students you can see` : "Choose a report"}
+        subtitle={meta ? `${meta.title}` : "Choose a report"}
         actions={report && <a className="btn btn-primary gap-2" href={api.reports.csvUrl(report, params)} download><Icon name="download" />Download CSV</a>}
       />
       <div className="grid gap-4 lg:grid-cols-[14rem_1fr]">
@@ -95,9 +95,9 @@ export default function Reports() {
                 {schools.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
               </Chips>
             )}
-            <Chips max={16} className="select select-bordered select-sm" value={f.className} onChange={set("className")} aria-label="Class">
+            <Chips className="select select-bordered select-sm" value={f.className} onChange={set("className")} aria-label="Class">
               <option value="">All classes</option>
-              {CLASSES.map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}
+              {CLASSES.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
             </Chips>
             {meta?.params.includes("threshold") && (
               <Chips className="select select-bordered select-sm" value={f.threshold} onChange={set("threshold")} aria-label="Below">

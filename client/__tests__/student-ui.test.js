@@ -73,12 +73,12 @@ describe("StudentForm", () => {
     const user = userEvent.setup();
     render(<StudentForm initial={blankStudent()} isNew submitLabel="Add student" onSubmit={onSubmit} />);
     await user.click(screen.getByRole("button", { name: "Add student" }));
-    for (const msg of ["Select a school", "First name is required", "Select a class", "Address is required"]) {
+    for (const msg of ["First name is required", "Select a class", "Address is required"]) {
       expect(screen.getByText(msg)).toBeInTheDocument();
     }
     expect(onSubmit).not.toHaveBeenCalled();
 
-    await screen.findByRole("radio", { name: "Green Valley" });
+    await waitFor(() => expect(api.schools.list).toHaveBeenCalled()); // one school: picked automatically
     await pick(user, /^School/, "s1");
     await pick(user, /^Class/, "5");
     await user.type(screen.getByLabelText(/^First name/), "Kavya");
@@ -135,7 +135,8 @@ describe("ProfileHeader photo", () => {
     api.students.remove.mockResolvedValue({});
     const user = userEvent.setup();
     render(<ProfileHeader student={kavya} onChange={jest.fn()} onDeleted={onDeleted} />);
-    await user.click(screen.getByRole("button", { name: "Delete" }));
+    await user.click(screen.getByRole("button", { name: "More actions" }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete" }));
     const dialog = screen.getByRole("dialog");
     expect(api.students.remove).not.toHaveBeenCalled();
     await user.click(within(dialog).getByRole("button", { name: "Delete" }));

@@ -55,7 +55,8 @@ test("choosing Tamil translates the menu and sets the page language", async () =
 test("the sign-in page offers a language and no longer says staff only", async () => {
   const user = userEvent.setup();
   render(<Login />);
-  expect(screen.getByText("School management for staff, parents and students.")).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Sign in" })).toBeInTheDocument();
+  expect(screen.queryByText(/staff only/i)).not.toBeInTheDocument();
   await pick(user, "Language", "hi");
   expect(await screen.findByRole("button", { name: "साइन इन" })).toBeInTheDocument();
 });
@@ -79,14 +80,14 @@ test("getting-started tips show once per person until dismissed", async () => {
   as("librarian");
   const user = userEvent.setup();
   const { unmount } = render(<AuthProvider><GettingStarted /></AuthProvider>);
-  expect(await screen.findByRole("heading", { name: "Getting started" })).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: /Send overdue reminders/ })).toHaveAttribute("href", "/library?tab=loans&status=overdue");
+  expect(await screen.findByText(/Getting started/)).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: /Remind overdue readers/ })).toHaveAttribute("href", "/library?tab=loans&status=overdue");
   await user.click(screen.getByRole("button", { name: "Got it" }));
-  expect(screen.queryByRole("heading", { name: "Getting started" })).not.toBeInTheDocument();
+  expect(screen.queryByText(/Getting started/)).not.toBeInTheDocument();
   unmount();
   render(<AuthProvider><GettingStarted /></AuthProvider>);
   await waitFor(() => expect(api.auth.me).toHaveBeenCalledTimes(2));
-  expect(screen.queryByRole("heading", { name: "Getting started" })).not.toBeInTheDocument();
+  expect(screen.queryByText(/Getting started/)).not.toBeInTheDocument();
 });
 
 test("filter panel opens on phones and shows how many filters are on", async () => {

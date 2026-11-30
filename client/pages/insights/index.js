@@ -82,12 +82,12 @@ export default function Insights() {
     tooltip: { trigger: "axis", valueFormatter: (v) => `${v}%` },
     xAxis: { type: "category", data: d.daily.map((x) => formatDate(x.date).slice(0, 6)) },
     yAxis: { type: "value", min: 0, max: 100 },
-    series: [{ type: "line", smooth: true, areaStyle: { opacity: 0.15 }, itemStyle: { color: "#14b8a6" }, data: d.daily.map((x) => x.percentage) }],
+    series: [{ type: "line", smooth: true, areaStyle: { opacity: 0.15 }, itemStyle: { color: "primary" }, data: d.daily.map((x) => x.percentage) }],
   };
 
   return (
     <Layout title="Class insights">
-      <PageHeader title="Class insights" subtitle="Attendance, marks, homework and fees for one class, and who needs attention." />
+      <PageHeader title="Class insights" />
       <Card className="mb-4"><ClassPicker value={cls} onChange={setCls} /></Card>
       {!ready ? <Card><EmptyState title="Choose a class" message="Pick a school and class." /></Card> : state.loading ? <Loading /> : state.error ? <ErrorState error={state.error} /> : d && (
         <div className="space-y-4">

@@ -5,6 +5,16 @@ import { Card, EmptyState, ErrorState, Loading, NoAccess, PageHeader, Pagination
 import useApi from "../../hooks/useApi";
 import { useAuth } from "../../context/auth";
 import { api } from "../../services/api";
+import { formatDateTime } from "../../constants";
+
+// "fee.payment.remove" -> "Fee payment removed"
+const VERB = { create: "added", delete: "deleted", update: "changed", mark: "marked", clear: "cleared", remove: "removed", reset: "reset", set: "changed", request: "requested", revoke: "revoked", decision: "decided", payment: "payment recorded", login: "signed in", logout: "signed out", publish: "published", promote: "promoted", issue: "issued", return: "returned", lend: "lent", submit: "submitted", review: "reviewed", import: "imported", renew: "renewed", approve: "approved", reject: "rejected", enroll: "enrolled", cancel: "cancelled", send: "sent", remind: "reminded" };
+function eventLabel(e = "") {
+  const parts = e.split(".");
+  const last = parts[parts.length - 1];
+  const words = (VERB[last] ? [...parts.slice(0, -1), VERB[last]] : parts).join(" ").replace(/_/g, " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
 
 export default function Audit() {
   const { can } = useAuth();
@@ -16,12 +26,12 @@ export default function Audit() {
   const set = (k) => (e) => { setPage(1); setF({ ...f, [k]: e.target.value }); };
   return (
     <Layout title="Audit log">
-      <PageHeader title="Audit log" subtitle="Who did what, and when. Kept for 12 months." />
+      <PageHeader title="Audit log" subtitle="Kept 12 months" />
       <Card>
         <div className="grid gap-2 grid-cols-2 sm:grid-cols-4 mb-4">
           <Chips className="select select-bordered select-sm" aria-label="Action" value={f.event} onChange={set("event")}>
             <option value="">All actions</option>
-            {(data?.events || []).map((e) => <option key={e} value={e}>{e}</option>)}
+            {(data?.events || []).map((e) => <option key={e} value={e}>{eventLabel(e)}</option>)}
           </Chips>
           <input className="input input-bordered input-sm" placeholder="Person" aria-label="Person" value={f.actor} onChange={set("actor")} />
           <input type="date" className="input input-bordered input-sm" aria-label="From" value={f.from} onChange={set("from")} />
@@ -34,9 +44,9 @@ export default function Audit() {
               <tbody>
                 {data.items.map((a) => (
                   <tr key={a.id}>
-                    <td data-label="When" className="whitespace-nowrap text-xs">{new Date(a.at).toLocaleString()}</td>
+                    <td data-label="When" className="whitespace-nowrap text-xs">{formatDateTime(a.at)}</td>
                     <td data-label="Who">{a.actorName || "—"}<div className="text-xs text-slate-500 capitalize">{a.actorRole}</div></td>
-                    <td data-primary className="font-mono text-xs">{a.event}</td>
+                    <td data-primary className="font-medium" title={a.event}>{eventLabel(a.event)}</td>
                     <td data-label="Details" className="text-xs text-slate-600 xl:max-w-md xl:truncate" title={JSON.stringify(a.details)}>{Object.entries(a.details || {}).filter(([k]) => !["actor"].includes(k)).map(([k, v]) => `${k}: ${typeof v === "object" ? JSON.stringify(v) : v}`).join(" · ")}</td>
                     <td data-label="IP" className="text-xs font-mono">{a.ip}</td>
                   </tr>

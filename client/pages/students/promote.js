@@ -23,7 +23,7 @@ export default function Promote() {
   const run = async () => { setBusy(true); try { const r = await api.promotion.run(body(false)); setNotice(r.message); setPlan(null); setKeep([]); } catch (err) { setNotice({ tone: "error", text: err.message }); } finally { setBusy(false); } };
   return (
     <Layout title="Promote students" back>
-      <PageHeader title="Year-end promotion" subtitle="Move a class up for the new academic year. Class 12 students are marked graduated." />
+      <PageHeader title="Year-end promotion" subtitle="Class 12 students are marked graduated." />
       <Notice message={notice} tone={notice?.startsWith("Done") ? "success" : "info"} onDismiss={() => setNotice(null)} />
       <Card className="mb-4">
         <ClassPicker value={cls} onChange={(v) => { setCls(v); setPlan(null); }} />

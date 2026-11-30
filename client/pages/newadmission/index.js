@@ -203,7 +203,6 @@ const NewAdmission = () => {
     <Layout title="New Admission">
       <PageHeader
         title="New Admission"
-        subtitle="Register an application for a prospective student. Fields marked * are required."
       />
 
       <form onSubmit={handleSubmit} noValidate className="space-y-6">
@@ -230,7 +229,6 @@ const NewAdmission = () => {
               setErrors({});
             }}
           />
-          <span className="text-sm text-slate-500">Parents can share their child&apos;s Aadhaar offline e-KYC file to fill this in.</span>
         </div>
 
         <Card title="Student details">
@@ -331,7 +329,7 @@ const NewAdmission = () => {
               </Chips>
             </Field>
             <Field label="Class applied for" required error={errors.classApplied}>
-              <Chips max={16}
+              <Chips
                 {...input("classApplied")}
                 className={`select select-bordered w-full ${
                   errors.classApplied ? "select-error" : ""
@@ -340,7 +338,7 @@ const NewAdmission = () => {
                 <option value="">Select…</option>
                 {CLASSES.map((c) => (
                   <option key={c.code} value={c.code}>
-                    {c.code}
+                    {c.label}
                   </option>
                 ))}
               </Chips>

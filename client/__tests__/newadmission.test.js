@@ -16,7 +16,7 @@ jest.mock("../services/api", () => {
 });
 
 async function fillValid(user) {
-  await screen.findByRole("radio", { name: "Green Valley" });
+  await waitFor(() => expect(api.schools.list).toHaveBeenCalled()); // one school: picked automatically
   await pick(user, /^school/i, "s1");
   await user.type(screen.getByLabelText(/^first name/i), "Aisha");
   await user.type(screen.getByLabelText(/^last name/i), "Rahman");
@@ -39,15 +39,16 @@ test("shows required-field errors and does not call the API", async () => {
   expect(screen.getByText("First name is required")).toBeInTheDocument();
   expect(screen.getByText("Date of birth is required")).toBeInTheDocument();
   expect(screen.getByText("Select a class")).toBeInTheDocument();
-  expect(screen.getByText("Select a school")).toBeInTheDocument();
   expect(screen.getByText("Enter at least one parent or guardian name")).toBeInTheDocument();
   expect(api.admissions.create).not.toHaveBeenCalled();
 });
 
 test("only schools accepting students are offered", async () => {
   render(<NewAdmission />);
-  expect(await screen.findByRole("radio", { name: "Green Valley" })).toBeInTheDocument();
-  expect(screen.queryByRole("radio", { name: "Closed School" })).not.toBeInTheDocument();
+  // Only one school is open, so it's chosen for you and no picker is shown.
+  await waitFor(() => expect(api.schools.list).toHaveBeenCalled());
+  expect(screen.queryByText("Closed School")).not.toBeInTheDocument();
+  expect(screen.queryByRole("radiogroup", { name: /School/ })).not.toBeInTheDocument();
 });
 
 test("validates phone and email format", async () => {

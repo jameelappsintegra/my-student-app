@@ -100,7 +100,7 @@ test("principal changes currency and adds a holiday", async () => {
   await user.click(screen.getByRole("button", { name: "Add holiday" }));
   await user.type(screen.getByLabelText("Holiday date"), "2026-12-25");
   await user.type(screen.getByLabelText("Holiday name"), "Christmas");
-  await user.click(screen.getByLabelText("Sat"));
+  await user.click(screen.getByRole("button", { name: "Sat" }));
   await user.click(screen.getByRole("button", { name: "Save settings" }));
   const body = api.settings.save.mock.calls[0][1];
   expect(body).toMatchObject({ currency: "USD", locale: "en-US", weeklyOffs: [0, 6], holidays: [{ date: "2026-12-25", name: "Christmas" }] });
@@ -129,7 +129,7 @@ test("students see the catalogue without lending buttons", async () => {
   api.library.books.mockResolvedValue({ data: [{ id: "b1", school: "s1", title: "Wings of Fire", copies: 1, available: 0 }] });
   await renderAs(<Library />, "student");
   expect(await screen.findByText("Wings of Fire")).toBeInTheDocument();
-  expect(screen.getByText("0/1 in")).toBeInTheDocument();
+  expect(screen.getByText("All out")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Lend" })).not.toBeInTheDocument();
   expect(screen.queryByRole("tab", { name: "Loans" })).not.toBeInTheDocument();
 });

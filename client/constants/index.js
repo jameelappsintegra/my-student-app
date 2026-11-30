@@ -156,6 +156,14 @@ export function ageFrom(iso, today = new Date()) {
   return age;
 }
 
+// "30 Nov, 5:58 pm" (this year) or "30 Nov 2025, 5:58 pm".
+export function formatDateTime(v) {
+  if (!v) return "";
+  const d = new Date(v);
+  const sameYear = d.getFullYear() === new Date().getFullYear();
+  return d.toLocaleString("en-IN", { day: "numeric", month: "short", ...(sameYear ? {} : { year: "numeric" }), hour: "numeric", minute: "2-digit", hour12: true });
+}
+
 export const todayIso = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;

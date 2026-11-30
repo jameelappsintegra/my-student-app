@@ -25,7 +25,7 @@ async function signInAs(browser, username, opts = {}) {
   const page = await ctx.newPage();
   await page.goto("/login");
   await page.getByLabel("Username").fill(username);
-  await page.getByLabel("Password").fill(PW);
+  await page.getByLabel("Password", { exact: true }).fill(PW);
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.waitForURL((u) => !u.pathname.startsWith("/login"));
   await expect(page.locator("main h1")).toBeVisible();
@@ -48,6 +48,7 @@ test("a school week: homework, marks, publishing, report card, leave and notific
 
   // Teacher posts homework to their class.
   await teacher.goto("/homework");
+  await teacher.getByRole("button", { name: "New homework" }).click();
   await pick(teacher, "School", { label: "E2E Test School" });
   await pick(teacher, "Class", "4");
   await teacher.getByLabel(/Section/).fill(s.section);
@@ -118,8 +119,8 @@ test("a school week: homework, marks, publishing, report card, leave and notific
 
   // Admin sees all of it in the audit log.
   await page.goto("/audit");
-  await expect(page.getByRole("cell", { name: "leave.decision" }).first()).toBeVisible();
-  await expect(page.getByRole("cell", { name: "results.publish" }).first()).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Leave decided" }).first()).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Results published" }).first()).toBeVisible();
 
   await Promise.all([tc.close(), pc.close(), rc.close()]);
 });
@@ -129,7 +130,7 @@ test("new pages fit a phone screen", async ({ page, browser }) => {
   const { ctx, page: parent } = await signInAs(browser, s.parent, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await parent.goto("/");
   const tabs = parent.getByRole("navigation", { name: "Tabs" });
-  await expect(tabs.getByRole("link")).toHaveText(["Home", "Homework", "Progress", "Leave", "Account"]);
+  await expect(tabs.getByRole("link")).toHaveText(["Home", "Homework", "Leave", "Progress", "Account"]);
   for (const path of ["/", "/homework", "/leave", "/announcements", "/timetable", "/account", `/students/${s.student.id}/report-card`]) {
     await parent.goto(path);
     await parent.waitForLoadState("networkidle");

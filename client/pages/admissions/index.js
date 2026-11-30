@@ -1,6 +1,8 @@
 import { useState } from "react";
 import Chips from "../../components/common/Chips";
+import SearchInput from "../../components/common/SearchInput";
 import Link from "next/link";
+import Icon from "../../components/common/Icon";
 import Layout from "../../components/layout/layout";
 import {
   Card,
@@ -143,7 +145,6 @@ const Admissions = () => {
   const [status, setStatus] = useState("");
   const [school, setSchool] = useState("");
   const { schools } = useSchools();
-  const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [dialog, setDialog] = useState(null);
   const [notice, setNotice] = useState(null);
@@ -166,10 +167,9 @@ const Admissions = () => {
     <Layout title="Admissions">
       <PageHeader
         title="Admissions"
-        subtitle="Review applications and enrol approved students."
         actions={
           <Link href="/newadmission">
-            <a className="btn btn-primary">New admission</a>
+            <a className="btn btn-primary gap-1"><Icon name="plus" className="w-4 h-4" />New admission</a>
           </Link>
         }
       />
@@ -185,23 +185,14 @@ const Admissions = () => {
 
       <Card>
         <form
-          className="grid grid-cols-[1fr_auto] gap-2 mb-4 sm:flex sm:flex-wrap"
+          className="grid grid-cols-2 gap-2 mb-4 sm:flex sm:flex-wrap sm:items-end"
           onSubmit={(e) => {
             e.preventDefault();
             setPage(1);
-            setQuery(search.trim());
+            // Search runs as you type (SearchInput).
           }}
         >
-          <input
-            className="input input-bordered input-sm min-w-0 sm:flex-1 sm:min-w-[12rem]"
-            placeholder="Search name or application number"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            aria-label="Search admissions"
-          />
-          <button className="btn btn-sm sm:order-last" type="submit">
-            Search
-          </button>
+          <SearchInput className="col-span-full sm:flex-1 sm:min-w-[14rem]" label="Search admissions" placeholder="Name or application no." value={query} onSearch={(q) => { setPage(1); setQuery(q); }} />
           <FilterPanel active={[status, school].filter(Boolean).length}>
           <Chips
             className="select select-bordered select-sm col-span-2 sm:col-span-1"

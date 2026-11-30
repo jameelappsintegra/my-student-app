@@ -40,7 +40,7 @@ export default function AdminDashboard() {
       {
         type: "bar",
         name: "Students",
-        itemStyle: { color: "#4f46e5", borderRadius: [4, 4, 0, 0] },
+        itemStyle: { color: "primary", borderRadius: [4, 4, 0, 0] },
         data: CLASSES.map(
           (c) =>
             data.studentsByClass.find((r) => r.className === c.code)?.count || 0
@@ -69,14 +69,16 @@ export default function AdminDashboard() {
       ) : (
         <div className="space-y-6">
           <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
-            <StatTile label="Active students" value={data.totalStudents} href={school ? `/students?school=${school}` : "/students"} />
+            <StatTile icon="students" label="Active students" value={data.totalStudents} href={school ? `/students?school=${school}` : "/students"} />
             <StatTile
+              icon="admissions"
               label="Admissions to review"
               value={data.pendingAdmissions}
               hint={data.approvedAwaitingEnrolment ? `${data.approvedAwaitingEnrolment} approved, not enrolled` : undefined}
               href="/admissions"
             />
             <StatTile
+              icon="userCheck"
               label="Attendance"
               value={data.attendance?.percentage != null ? `${data.attendance.percentage}%` : "—"}
               hint={data.attendance ? `${formatDate(data.attendance.date)} · ${data.attendance.absent} absent` : "Not marked yet"}
@@ -84,6 +86,7 @@ export default function AdminDashboard() {
               href="/attendance"
             />
             <StatTile
+              icon="wallet"
               label="Fees outstanding"
               value={money(data.fees.outstanding)}
               hint={data.fees.overdueInvoices ? `${money(data.fees.overdue)} overdue on ${data.fees.overdueInvoices} bills` : `${money(data.fees.collected)} collected`}

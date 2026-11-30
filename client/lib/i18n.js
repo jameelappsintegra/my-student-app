@@ -28,7 +28,7 @@ const ta = {
   "Sign in": "உள்நுழை", "Username": "பயனர்பெயர்", "Password": "கடவுச்சொல்", "Signing in…": "உள்நுழைகிறது…",
   "Sign in to EduPro": "EduPro-வில் உள்நுழையுங்கள்", "School management for staff, parents and students.": "ஆசிரியர்கள், பெற்றோர் மற்றும் மாணவர்களுக்கான பள்ளி மேலாண்மை.",
   // Account
-  "My account": "என் கணக்கு", "Appearance": "தோற்றம்", "Language": "மொழி", "Follow my phone": "என் கைபேசி அமைப்பைப் பின்பற்று", "Light": "ஒளி", "Dark": "இருள்",
+  "My account": "என் கணக்கு", "Appearance": "தோற்றம்", "Language": "மொழி", "Follow my phone": "என் கைபேசி அமைப்பைப் பின்பற்று", "Auto": "தானியங்கு", "Light": "ஒளி", "Dark": "இருள்",
   "Display": "காட்சி",
   // Parent and student homes
   "My children": "என் குழந்தைகள்", "Attendance, results and fees at a glance.": "வருகை, முடிவுகள், கட்டணம் — ஒரே பார்வையில்.",
@@ -48,14 +48,8 @@ const ta = {
   // Getting started
   "Getting started": "தொடங்குவது எப்படி", "Got it": "புரிந்தது",
   // Getting-started tips (parents and students)
-  "Progress shows marks, attendance and homework for each child.": "ஒவ்வொரு குழந்தையின் மதிப்பெண், வருகை, வீட்டுப்பாடம் — முன்னேற்றம் பக்கத்தில்.",
-  "Fees & receipts lists every bill; print a receipt for any payment.": "கட்டணம் & ரசீதுகள் பக்கத்தில் எல்லாக் கட்டணங்களும் உள்ளன; எந்தச் செலுத்துதலுக்கும் ரசீதை அச்சிடலாம்.",
-  "Ask for leave from Leave; the class teacher approves it.": "விடுப்பு பக்கத்தில் விடுப்பு கேளுங்கள்; வகுப்பு ஆசிரியர் அனுமதிப்பார்.",
-  "Choose Tamil or Hindi, or dark mode, under My account.": "என் கணக்கு பக்கத்தில் தமிழ், இந்தி அல்லது இருள் தோற்றத்தைத் தேர்ந்தெடுக்கலாம்.",
-  "Hand in homework online and see your teacher's marks and feedback.": "வீட்டுப்பாடத்தை இணையத்தில் சமர்ப்பித்து, ஆசிரியரின் மதிப்பெண்ணையும் கருத்தையும் பாருங்கள்.",
-  "My progress shows your marks and attendance through the year.": "என் முன்னேற்றம் பக்கத்தில் ஆண்டு முழுவதும் உங்கள் மதிப்பெண்களும் வருகையும்.",
-  "Reserve a library book that's out; you'll be told when it's ready.": "வெளியே உள்ள நூலை முன்பதிவு செய்யுங்கள்; தயாரானதும் தெரிவிக்கப்படும்.",
-  "Your timetable shows one day at a time on your phone.": "கைபேசியில் கால அட்டவணை ஒரு நாள் ஒரு நாளாகக் காட்டப்படும்.",
+  "Marks, attendance and homework": "மதிப்பெண், வருகை, வீட்டுப்பாடம்", "Bills and receipts": "கட்டணங்களும் ரசீதுகளும்", "Ask for leave": "விடுப்பு கேளுங்கள்", "Tamil, Hindi or dark mode": "தமிழ், இந்தி அல்லது இருள் தோற்றம்",
+  "Hand in homework online": "வீட்டுப்பாடத்தை இணையத்தில் சமர்ப்பி", "Your marks and attendance": "உங்கள் மதிப்பெண்களும் வருகையும்", "Reserve a library book": "நூலை முன்பதிவு செய்", "Today's timetable": "இன்றைய கால அட்டவணை",
 };
 
 const hi = {
@@ -73,7 +67,7 @@ const hi = {
   "Dismiss": "बंद करें", "Loading…": "लोड हो रहा है…", "Retry": "फिर से कोशिश करें",
   "Sign in": "साइन इन", "Username": "उपयोगकर्ता नाम", "Password": "पासवर्ड", "Signing in…": "साइन इन हो रहा है…",
   "Sign in to EduPro": "EduPro में साइन इन करें", "School management for staff, parents and students.": "शिक्षकों, अभिभावकों और छात्रों के लिए विद्यालय प्रबंधन।",
-  "My account": "मेरा खाता", "Appearance": "रूप", "Language": "भाषा", "Follow my phone": "मेरे फ़ोन के अनुसार", "Light": "हल्का", "Dark": "गहरा",
+  "My account": "मेरा खाता", "Appearance": "रूप", "Language": "भाषा", "Follow my phone": "मेरे फ़ोन के अनुसार", "Auto": "स्वचालित", "Light": "हल्का", "Dark": "गहरा",
   "Display": "प्रदर्शन",
   "My children": "मेरे बच्चे", "Attendance, results and fees at a glance.": "उपस्थिति, परिणाम और शुल्क एक नज़र में।",
   "Attendance": "उपस्थिति", "Results": "परिणाम", "Fees due": "बकाया शुल्क", "Paid": "चुकाया",
@@ -88,14 +82,8 @@ const hi = {
   "Bills, payments and printable receipts for your children.": "आपके बच्चों के बिल, भुगतान और प्रिंट करने योग्य रसीदें।",
   "Billed": "कुल बिल", "Due": "बकाया", "Bills": "बिल", "Payments": "भुगतान", "Receipt": "रसीद", "Nil": "शून्य",
   "Getting started": "शुरुआत", "Got it": "समझ गया",
-  "Progress shows marks, attendance and homework for each child.": "प्रगति में हर बच्चे के अंक, उपस्थिति और गृहकार्य दिखते हैं।",
-  "Fees & receipts lists every bill; print a receipt for any payment.": "शुल्क और रसीदें में हर बिल है; किसी भी भुगतान की रसीद प्रिंट करें।",
-  "Ask for leave from Leave; the class teacher approves it.": "छुट्टी पेज से छुट्टी माँगें; कक्षा शिक्षक स्वीकृत करेंगे।",
-  "Choose Tamil or Hindi, or dark mode, under My account.": "मेरा खाता में तमिल, हिन्दी या गहरा रूप चुनें।",
-  "Hand in homework online and see your teacher's marks and feedback.": "गृहकार्य ऑनलाइन जमा करें और शिक्षक के अंक व टिप्पणी देखें।",
-  "My progress shows your marks and attendance through the year.": "मेरी प्रगति में पूरे वर्ष के अंक और उपस्थिति दिखती है।",
-  "Reserve a library book that's out; you'll be told when it's ready.": "बाहर गई किताब आरक्षित करें; तैयार होने पर आपको बताया जाएगा।",
-  "Your timetable shows one day at a time on your phone.": "फ़ोन पर समय-सारणी एक-एक दिन करके दिखती है।",
+  "Marks, attendance and homework": "अंक, उपस्थिति और गृहकार्य", "Bills and receipts": "बिल और रसीदें", "Ask for leave": "छुट्टी माँगें", "Tamil, Hindi or dark mode": "तमिल, हिन्दी या गहरा रूप",
+  "Hand in homework online": "गृहकार्य ऑनलाइन जमा करें", "Your marks and attendance": "आपके अंक और उपस्थिति", "Reserve a library book": "किताब आरक्षित करें", "Today's timetable": "आज की समय-सारणी",
 };
 
 const DICTS = { en: {}, ta, hi };

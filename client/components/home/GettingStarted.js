@@ -2,16 +2,17 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "../../context/auth";
 import { useT } from "../../lib/i18n";
+import Icon from "../common/Icon";
 
 // A few tips per role, shown on the home screen until dismissed (per
 // person, on this device).
 const TIPS = {
-  admin: [["/users", "Create logins for staff, parents and students under Users (a whole class of students at once)."], ["/settings", "Set each school's currency, time zone, grading and holidays in School settings."], ["/reports", "Reports download as CSV for Excel."], ["/account", "Switch to dark mode or Tamil/Hindi under My account."]],
-  principal: [["/results", "Marks stay drafts until you publish them in Publish results; then parents see them."], ["/insights", "Class insights shows who needs attention in each class."], ["/certificates", "Issue TCs and bonafide certificates; each has a code anyone can verify."], ["/settings", "Holidays and grading for your school are in School settings."]],
-  teacher: [["/", "Take attendance from the class cards below; Insights shows how each class is doing."], ["/homework", "Post homework; switch on “Students hand in online” to mark it in the app."], ["/insights", "Class insights flags low attendance, failed exams and missing homework."], ["/account", "Change your photo and password under My account."]],
-  parent: [["/progress", "Progress shows marks, attendance and homework for each child."], ["/fees", "Fees & receipts lists every bill; print a receipt for any payment."], ["/leave", "Ask for leave from Leave; the class teacher approves it."], ["/account", "Choose Tamil or Hindi, or dark mode, under My account."]],
-  student: [["/homework", "Hand in homework online and see your teacher's marks and feedback."], ["/progress", "My progress shows your marks and attendance through the year."], ["/library", "Reserve a library book that's out; you'll be told when it's ready."], ["/timetable", "Your timetable shows one day at a time on your phone."]],
-  librarian: [["/library", "Lend a book from the Catalogue: find the student by name or admission number."], ["/library?tab=loans&status=overdue", "Send overdue reminders to students and parents in one tap."], ["/library?tab=reservations", "Reserved books are kept for the student who's next in the queue."], ["/library?tab=import", "Add your whole catalogue from a spreadsheet with Import."]],
+  admin: [["/users", "Create logins in Users"], ["/settings", "Set grading and holidays in Settings"], ["/reports", "Download reports as CSV"], ["/account", "Dark mode and languages in My account"]],
+  principal: [["/results", "Publish marks to parents"], ["/insights", "See who needs attention"], ["/certificates", "Issue TC and bonafide"], ["/settings", "Set holidays and grading"]],
+  teacher: [["/attendance", "Take today's attendance"], ["/homework", "Post and mark homework"], ["/insights", "See who needs attention"], ["/account", "Change your photo and password"]],
+  parent: [["/progress", "Marks, attendance and homework"], ["/fees", "Bills and receipts"], ["/leave", "Ask for leave"], ["/account", "Tamil, Hindi or dark mode"]],
+  student: [["/homework", "Hand in homework online"], ["/progress", "Your marks and attendance"], ["/library", "Reserve a library book"], ["/timetable", "Today's timetable"]],
+  librarian: [["/library", "Lend a book"], ["/library?tab=loans&status=overdue", "Remind overdue readers"], ["/library?tab=reservations", "Reservations queue"], ["/library?tab=import", "Import books from a spreadsheet"]],
 };
 
 export default function GettingStarted() {
@@ -19,6 +20,11 @@ export default function GettingStarted() {
   const t = useT();
   const key = user ? `edupro.tour.${user.id}` : null;
   const [show, setShow] = useState(false);
+  // Open on wide screens; a one-line bar on phones.
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    try { setWide(window.matchMedia("(min-width: 1024px)").matches); } catch { setWide(false); }
+  }, []);
   useEffect(() => {
     if (!key) return;
     try {
@@ -34,19 +40,20 @@ export default function GettingStarted() {
     setShow(false);
   };
   return (
-    <section className="rounded-xl border border-primary/30 bg-primary/5 p-4 mb-4" aria-labelledby="getting-started">
-      <div className="flex justify-between items-start gap-3">
-        <h2 id="getting-started" className="font-semibold text-slate-900">{t("Getting started")}</h2>
-        <button className="btn btn-ghost btn-sm" onClick={done}>{t("Got it")}</button>
-      </div>
-      <ol className="mt-2 grid gap-2 sm:grid-cols-2">
+    <details className="group rounded-xl border border-primary/30 bg-primary/5 mb-4" open={wide} aria-labelledby="getting-started">
+      <summary className="flex items-center gap-3 px-4 py-3 cursor-pointer list-none">
+        <Icon name="info" className="w-5 h-5 text-primary shrink-0" />
+        <span id="getting-started" className="font-semibold text-slate-900 flex-1">{t("Getting started")} <span className="font-normal text-slate-500">· {tips.length}</span></span>
+        <Icon name="chevronDown" className="w-4 h-4 text-slate-500 transition-transform group-open:rotate-180" />
+        <button type="button" className="btn btn-ghost btn-sm btn-circle" aria-label={t("Got it")} onClick={(e) => { e.preventDefault(); done(); }}><Icon name="x" className="w-4 h-4" /></button>
+      </summary>
+      <ol className="px-4 pb-3 grid gap-1 sm:grid-cols-2">
         {tips.map(([href, text], i) => (
-          <li key={i} className="flex gap-3 text-sm text-slate-700">
-            <span className="w-6 h-6 shrink-0 rounded-full bg-primary text-primary-content text-xs font-semibold flex items-center justify-center">{i + 1}</span>
-            <Link href={href}><a className="hover:underline">{t(text)}</a></Link>
+          <li key={i}>
+            <Link href={href}><a className="flex items-center gap-3 rounded-lg px-2 py-1.5 text-sm text-slate-700 hover:bg-white/60"><span className="w-6 h-6 shrink-0 rounded-full bg-primary text-primary-content text-xs font-semibold grid place-items-center">{i + 1}</span>{t(text)}</a></Link>
           </li>
         ))}
       </ol>
-    </section>
+    </details>
   );
 }

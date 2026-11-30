@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/router";
+import ActionMenu from "../../components/common/ActionMenu";
+import SearchInput from "../../components/common/SearchInput";
+import Icon from "../../components/common/Icon";
 import Layout from "../../components/layout/layout";
 import { Card, ConfirmDialog, Dialog, EmptyState, ErrorState, Loading, Notice, PageHeader, useConfirm } from "../../components/common";
 import SchoolSelect from "../../components/forms/SchoolSelect";
@@ -236,7 +239,7 @@ export default function Library() {
   const done = (m) => { setDialog(null); setNotice(m); reload(); };
   return (
     <Layout title="Library">
-      <PageHeader title="Library" subtitle={manage ? "Catalogue, loans, fines, reservations and reminders." : family ? "Books in your school library. Reserve one that's out and you'll be told when it's ready." : "Books in your school library."} actions={manage && school && tab === "books" && <button className="btn btn-primary" onClick={() => setDialog({ kind: "book" })}>Add book</button>} />
+      <PageHeader title="Library" actions={manage && school && tab === "books" && <button className="btn btn-primary gap-1" onClick={() => setDialog({ kind: "book" })}><Icon name="plus" className="w-4 h-4" />Add book</button>} />
       <Notice message={notice} onDismiss={() => setNotice(null)} />
       <div className="flex flex-wrap items-end gap-3 mb-4">
         {!family && <div className="w-64"><SchoolSelect value={school} onChange={setSchool} /></div>}
@@ -254,10 +257,7 @@ export default function Library() {
         : tab === "import" && manage ? (school ? <ImportBooks school={school} onDone={(m) => { setNotice(m); reload(); }} /> : null) : (
         <>
           {family && <Reservations staff={false} />}
-          <form className="flex gap-2 mb-4 max-w-md" onSubmit={(e) => { e.preventDefault(); setSearch(q.trim()); }}>
-            <input className="input input-bordered input-sm flex-1 min-w-0" placeholder="Title, author, ISBN or category" aria-label="Search books" value={q} onChange={(e) => setQ(e.target.value)} />
-            <button className="btn btn-sm">Search</button>
-          </form>
+          <SearchInput className="mb-4 max-w-md" value={search} onSearch={setSearch} placeholder="Title, author or ISBN" label="Search books" />
           {loading || !data ? (ready ? <Loading /> : null) : error ? <ErrorState error={error} onRetry={reload} /> : data.length === 0 ? <Card><EmptyState title="No books found" message={search ? "Try another search." : "The catalogue is empty."} /></Card> : (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {data.map((b) => (
@@ -267,7 +267,13 @@ export default function Library() {
                       <h2 className="font-semibold text-slate-900 leading-snug">{b.title}</h2>
                       <p className="text-sm text-slate-500 truncate">{b.author || "Unknown author"}</p>
                     </div>
-                    <span className={`badge badge-sm whitespace-nowrap ${b.available ? "badge-success" : "badge-ghost"}`}>{b.available}/{b.copies} in</span>
+                    <div className="flex items-start gap-1 shrink-0">
+                      <span className={`badge badge-sm whitespace-nowrap mt-1 ${b.available ? "badge-success" : "badge-ghost"}`} title={`${b.available} of ${b.copies} on the shelf`}>{b.available ? `${b.available} available` : "All out"}</span>
+                      {manage && <ActionMenu label={`More actions for ${b.title}`} items={[
+                        { label: "Edit", icon: "edit", onClick: () => setDialog({ kind: "book", book: b }) },
+                        { label: "Remove", icon: "trash", danger: true, onClick: () => { setDelError(null); setDialog({ kind: "delete", book: b }); } },
+                      ]} />}
+                    </div>
                   </div>
                   <p className="text-xs text-slate-500 mt-1">{[b.category, b.shelf && `Shelf ${b.shelf}`, b.isbn].filter(Boolean).join(" · ")}</p>
                   {(b.onHold > 0 || b.waiting > 0) && <p className="text-xs text-amber-700 mt-1">{[b.onHold && `${b.onHold} kept for reservations`, b.waiting && `${b.waiting} waiting`].filter(Boolean).join(" · ")}</p>}
@@ -284,9 +290,7 @@ export default function Library() {
                   )}
                   {manage && (
                     <div className="flex gap-2 justify-end mt-3">
-                      <button className="btn btn-sm btn-primary" disabled={b.copies - b.issued <= 0} onClick={() => setDialog({ kind: "lend", book: b })}>Lend</button>
-                      <button className="btn btn-sm" onClick={() => setDialog({ kind: "book", book: b })}>Edit</button>
-                      <button className="btn btn-sm btn-ghost text-error" onClick={() => { setDelError(null); setDialog({ kind: "delete", book: b }); }}>Remove</button>
+                      <button className="btn btn-sm btn-primary gap-1" disabled={b.copies - b.issued <= 0} onClick={() => setDialog({ kind: "lend", book: b })}><Icon name="send" className="w-4 h-4" />Lend</button>
                     </div>
                   )}
                 </Card>

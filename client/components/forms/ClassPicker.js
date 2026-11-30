@@ -13,9 +13,9 @@ export default function ClassPicker({ value, onChange, sectionPlaceholder = "All
           <option value="">Select…</option>
           {schools.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </Chips>
-      <Chips max={16} label="Class" className="form-control"  value={value.className} onChange={set("className")}>
+      <Chips label="Class" className="form-control"  value={value.className} onChange={set("className")}>
           <option value="">Select…</option>
-          {CLASSES.map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}
+          {CLASSES.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
         </Chips>
       <label className="form-control">
         <span className="label-text mb-1">Section{requireSection ? "" : " (optional)"}</span>

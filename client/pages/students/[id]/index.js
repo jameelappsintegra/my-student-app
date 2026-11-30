@@ -11,7 +11,7 @@ import FeesTab from "../../../components/student/FeesTab";
 import ServicesTab from "../../../components/student/ServicesTab";
 import useApi from "../../../hooks/useApi";
 import { api } from "../../../services/api";
-import { fullName } from "../../../constants";
+import { formatDate, fullName } from "../../../constants";
 import { useAuth } from "../../../context/auth";
 
 const TABS = [
@@ -83,7 +83,7 @@ export default function StudentProfile() {
           <Notice message={notice} onDismiss={() => setNotice(null)} />
           {shared && (
             <div className="alert alert-info py-2" role="status">
-              <span>Shared with you by {s.school?.name}, read-only, until {new Date(shared.expiresAt).toLocaleDateString()}. Includes: {shared.scopes.join(", ")}.</span>
+              <span>Shared with you by {s.school?.name}, read-only, until {formatDate(shared.expiresAt)}. Includes: {shared.scopes.join(", ")}.</span>
             </div>
           )}
           <ProfileHeader

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import Chips from "../../components/common/Chips";
+import SearchInput from "../../components/common/SearchInput";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import Layout from "../../components/layout/layout";
@@ -26,7 +27,6 @@ const Students = () => {
   }, [router.query]);
   const [className, setClassName] = useState("");
   const [section, setSection] = useState("");
-  const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   // "" = automatic (roll order inside a class, otherwise by name).
   const [sort, setSort] = useState("");
@@ -54,7 +54,6 @@ const Students = () => {
     <Layout title="Students">
       <PageHeader
         title="Students"
-        subtitle="Every enrolled student across your schools."
         actions={
           <>
             {can("students.import") && (
@@ -68,21 +67,14 @@ const Students = () => {
       />
       <Card>
         <form
-          className="grid gap-2 grid-cols-[1fr_auto] sm:flex sm:flex-wrap mb-4"
+          className="grid gap-2 grid-cols-2 sm:flex sm:flex-wrap sm:items-end mb-4"
           onSubmit={(e) => {
             e.preventDefault();
             setPage(1);
-            setQuery(search.trim());
+            // Search runs as you type (SearchInput).
           }}
         >
-          <input
-            className="input input-bordered input-sm min-w-0 sm:flex-1 sm:min-w-[12rem]"
-            placeholder="Filter by name or admission number"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            aria-label="Filter students"
-          />
-          <button className="btn btn-sm sm:order-last" type="submit">Search</button>
+          <SearchInput className="col-span-full sm:flex-1 sm:min-w-[14rem]" label="Filter students" placeholder="Name or admission no." value={query} onSearch={(q) => { setPage(1); setQuery(q); }} />
           <FilterPanel active={[school, className, section, sort].filter(Boolean).length}>
           <Chips className="select select-bordered select-sm col-span-2 sm:col-span-1" value={school} onChange={reset(setSchool)} aria-label="Filter by school">
             <option value="">All schools</option>
@@ -90,10 +82,10 @@ const Students = () => {
               <option key={s.id} value={s.id}>{s.name}</option>
             ))}
           </Chips>
-          <Chips max={16} className="select select-bordered select-sm col-span-2 sm:col-span-1" value={className} onChange={reset(setClassName)} aria-label="Filter by class">
+          <Chips className="select select-bordered select-sm col-span-2 sm:col-span-1" value={className} onChange={reset(setClassName)} aria-label="Filter by class">
             <option value="">All classes</option>
             {CLASSES.map((c) => (
-              <option key={c.code} value={c.code}>{c.code}</option>
+              <option key={c.code} value={c.code}>{c.label}</option>
             ))}
           </Chips>
           <input
@@ -145,7 +137,7 @@ const Students = () => {
                           {s.rollNumber ? ` · Roll ${s.rollNumber}` : ""} · {s.school?.code}
                         </p>
                       </div>
-                      <span className={`badge badge-sm ${STUDENT_STATUS[s.status] || ""}`}>{humanize(s.status)}</span>
+                      {s.status !== "active" && <span className={`badge badge-sm ${STUDENT_STATUS[s.status] || ""}`}>{humanize(s.status)}</span>}
                     </a>
                   </Link>
                 </li>
@@ -186,7 +178,7 @@ const Students = () => {
                       <td>{s.rollNumber || "—"}</td>
                       <td className="hidden 2xl:table-cell">{formatDate(s.dateOfBirth)}</td>
                       <td>
-                        <span className={`badge badge-sm ${STUDENT_STATUS[s.status] || ""}`}>{humanize(s.status)}</span>
+                        {s.status !== "active" && <span className={`badge badge-sm ${STUDENT_STATUS[s.status] || ""}`}>{humanize(s.status)}</span>}
                       </td>
                     </tr>
                   ))}
@@ -198,6 +190,8 @@ const Students = () => {
         <Pagination pagination={pagination} onPage={setPage} />
       </Card>
 
+      {/* Room so the last card isn't hidden behind the add button. */}
+      {can("students.manage") && <div className="h-20 sm:hidden" aria-hidden="true" />}
       {can("students.manage") && (
         <Link href="/students/new">
           <a className="sm:hidden btn btn-primary btn-circle btn-lg fixed right-4 bottom-24 z-20 shadow-lg" aria-label="Add student">
