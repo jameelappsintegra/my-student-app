@@ -4,15 +4,16 @@ import SearchInput from "../../components/common/SearchInput";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import Layout from "../../components/layout/layout";
-import { Avatar, Card, EmptyState, ErrorState, Loading, PageHeader, Pagination, FilterPanel } from "../../components/common";
+import { Avatar, Card, EmptyState, ErrorState, Loading, PageHeader, LoadMore, Pagination, FilterPanel } from "../../components/common";
 import Icon from "../../components/common/Icon";
-import useApi from "../../hooks/useApi";
 import useSchools from "../../hooks/useSchools";
 import { api } from "../../services/api";
 import { SortTh } from "../../components/common/SortTh";
 import { CLASSES, STUDENT_STATUS, classLabel, formatDate, fullName, humanize } from "../../constants";
 import { useAuth } from "../../context/auth";
 import { rememberStudents } from "../../lib/studentNav";
+import usePagedApi from "../../hooks/usePagedApi";
+import useIsPhone from "../../hooks/useIsPhone";
 
 const Students = () => {
   const { schools } = useSchools();
@@ -32,10 +33,11 @@ const Students = () => {
   // "" = automatic (roll order inside a class, otherwise by name).
   const [sort, setSort] = useState("");
 
-  const { data, pagination, loading, error, reload } = useApi(
-    () =>
+  const phone = useIsPhone();
+  const { data, pagination, loading, loadingMore, error, reload } = usePagedApi(
+    (p) =>
       api.students.list({
-        page,
+        page: p,
         limit: 20,
         school,
         className,
@@ -43,7 +45,8 @@ const Students = () => {
         search: query,
         sort: sort || (className ? "rollNumber" : "lastName"),
       }),
-    [page, school, className, section, query, sort]
+    [school, className, section, query, sort],
+    { page, append: phone }
   );
   // The profile moves to the next / previous student in this list.
   useEffect(() => { if (data) rememberStudents(data); }, [data]);
@@ -190,7 +193,7 @@ const Students = () => {
             </div>
           </>
         )}
-        <Pagination pagination={pagination} onPage={setPage} />
+        {phone ? <LoadMore pagination={pagination} loading={loadingMore} onMore={() => setPage(pagination.page + 1)} /> : <Pagination pagination={pagination} onPage={setPage} />}
       </Card>
 
       {/* Room so the last card isn't hidden behind the add button. */}

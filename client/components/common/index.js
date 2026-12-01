@@ -100,6 +100,32 @@ export function EmptyState({ title, message, action, icon = "inbox" }) {
   );
 }
 
+// Phones: the next page loads when the end of the list scrolls into view
+// (or with "Show more"); no page numbers.
+export function LoadMore({ pagination, onMore, loading }) {
+  const ref = useRef(null);
+  const hasMore = Boolean(pagination && pagination.page < pagination.totalPages);
+  useEffect(() => {
+    const el = ref.current;
+    if (!hasMore || loading || !el || typeof IntersectionObserver === "undefined") return undefined;
+    const io = new IntersectionObserver((entries) => { if (entries.some((e) => e.isIntersecting)) onMore(); }, { rootMargin: "400px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [hasMore, loading, pagination?.page]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!pagination || !pagination.total) return null;
+  return (
+    <div ref={ref} className="py-4 text-center text-sm text-slate-500" aria-live="polite">
+      {loading ? (
+        <span className="inline-flex items-center gap-2"><span className="loading loading-spinner loading-sm" />Loading more…</span>
+      ) : hasMore ? (
+        <button type="button" className="btn btn-ghost btn-sm" onClick={onMore}>Show more</button>
+      ) : (
+        <span>All {pagination.total} shown</span>
+      )}
+    </div>
+  );
+}
+
 export function Pagination({ pagination, onPage }) {
   if (!pagination || pagination.totalPages <= 1) return null;
   const { page, totalPages, total } = pagination;

@@ -12,14 +12,14 @@ import {
   ErrorState,
   Loading,
   PageHeader,
-  Pagination,
+  LoadMore, Pagination,
   FilterPanel,
 } from "../../components/common";
-import useApi from "../../hooks/useApi";
 import { api } from "../../services/api";
 import useSchools from "../../hooks/useSchools";
 import useIsPhone from "../../hooks/useIsPhone";
 import { SchoolKidsIllustration } from "../../components/home/Illustrations";
+import usePagedApi from "../../hooks/usePagedApi";
 import {
   ADMISSION_STATUS,
   NEXT_ACTIONS,
@@ -231,9 +231,11 @@ const Admissions = () => {
   const [dialog, setDialog] = useState(null);
   const [notice, setNotice] = useState(null);
 
-  const { data, pagination, loading, error, reload } = useApi(
-    () => api.admissions.list({ page, limit: 10, status, school, search: query }),
-    [page, status, school, query]
+  const phone = useIsPhone();
+  const { data, pagination, loading, loadingMore, error, reload } = usePagedApi(
+    (p) => api.admissions.list({ page: p, limit: 10, status, school, search: query }),
+    [status, school, query],
+    { page, append: phone }
   );
 
   const actionsFor = (a) => {
@@ -246,7 +248,6 @@ const Admissions = () => {
     };
   };
 
-  const phone = useIsPhone();
   const Wrap = phone ? "div" : Card;
 
   return (
@@ -415,7 +416,7 @@ const Admissions = () => {
             </table>
           </div>
         )}
-        <Pagination pagination={pagination} onPage={setPage} />
+        {phone ? <LoadMore pagination={pagination} loading={loadingMore} onMore={() => setPage(pagination.page + 1)} /> : <Pagination pagination={pagination} onPage={setPage} />}
       </Wrap>
 
       {dialog && (
