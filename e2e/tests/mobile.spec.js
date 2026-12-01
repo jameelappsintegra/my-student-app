@@ -92,5 +92,6 @@ test("a long page scrolls with a finger and the app bar stays on top", async ({ 
   // And a new page opens at the top.
   await page.getByRole("navigation", { name: "Tabs" }).getByRole("link", { name: "Home" }).click();
   await expect(page).toHaveURL(/\/$/);
-  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  // Next.js returns to the top once the new page has rendered.
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
 });
