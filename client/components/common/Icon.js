@@ -7,7 +7,7 @@ import {
   Filter, Globe, House, Inbox, Info, Layers, Library, Link, Lock, LogOut, MapPin, Megaphone, Menu, Moon,
   PanelLeft, Pencil, Phone, Pin, Plus, Printer, RefreshCw, Save, School, Search, Send, Settings, Share2,
   ShieldCheck, Sun, Trash2, TrendingUp, TriangleAlert, Undo2, Upload, User, UserCheck, UserCog, UserPlus,
-  Users, Wallet, Wifi, X, ArrowUp, CalendarOff,
+  Users, Wallet, Wifi, X, ArrowUp, CalendarOff, Palette, Monitor, LayoutDashboard, PanelsTopLeft,
 } from "lucide-react";
 
 const ICONS = {
@@ -86,6 +86,11 @@ const ICONS = {
   wifi: Wifi,
   trash: Trash2,
   calendarPlain: Calendar,
+  palette: Palette,
+  monitor: Monitor,
+  look: LayoutDashboard,
+  looks: PanelsTopLeft,
+  menuList: Menu,
 };
 
 // 20px by default (w-5 h-5); pass a className to size it.

@@ -11,9 +11,11 @@ test("pages fit a phone screen and the menu works", async ({ page }) => {
   // Bottom tabs like a native app.
   const tabs = page.getByRole("navigation", { name: "Tabs" });
   await expect(tabs).toBeVisible();
-  await tabs.getByRole("link", { name: "Attendance" }).click();
-  await expect(page).toHaveURL(/\/attendance$/);
-  await expect(tabs.getByRole("link", { name: "Attendance" })).toHaveAttribute("aria-current", "page");
+  // The super admin's tabs leave out the school day pages like Attendance.
+  await expect(tabs.getByRole("link", { name: "Attendance" })).toHaveCount(0);
+  await tabs.getByRole("link", { name: "Students" }).click();
+  await expect(page).toHaveURL(/\/students$/);
+  await expect(tabs.getByRole("link", { name: "Students" })).toHaveAttribute("aria-current", "page");
   // The side menu still opens for the rest.
   await page.getByLabel("Open menu").click();
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Admissions" }).click();

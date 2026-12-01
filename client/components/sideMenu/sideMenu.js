@@ -7,6 +7,7 @@ import { useAuth } from "../../context/auth";
 import Icon from "../common/Icon";
 import { useT } from "../../lib/i18n";
 import { setPref, usePrefs } from "../../lib/preferences";
+import { useHiddenMenu } from "../../hooks/useAppearance";
 
 // EduPro mark: three stacked blue layers.
 function LogoMark({ className }) {
@@ -37,6 +38,7 @@ const Sidemenu = () => {
   const { user, signOut, can } = useAuth();
   const t = useT();
   const { sidebar } = usePrefs();
+  const hidden = useHiddenMenu();
   const collapsed = sidebar === "collapsed";
   // Only on desktop: classes that apply when collapsed.
   const rail = (cls) => (collapsed ? cls : "");
@@ -72,7 +74,7 @@ const Sidemenu = () => {
       </div>
 
       <ul className={`relative z-10 space-y-0.5 flex-1 overflow-y-auto overflow-x-hidden px-4 pb-4 side-scroll ${rail("lg:px-2")}`}>
-        {sidebarItems(can, user?.role).map((item, i, all) => {
+        {sidebarItems(can, user?.role, hidden).map((item, i, all) => {
           const active = isActive(router.pathname, item.link);
           const heading = item.group && item.group !== all[i - 1]?.group ? item.group : null;
           const label = t(`nav.${item.name}`);

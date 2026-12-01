@@ -30,9 +30,15 @@ const menuItems = [
 ];
 
 const allowed = (can, perm) => !perm || (Array.isArray(perm) ? perm.some(can) : can(perm));
-export const visibleItems = (can, role) => menuItems.filter((m) => allowed(can, m.perm) && (!m.roles || m.roles.includes(role)));
-export const sidebarItems = (can, role) => visibleItems(can, role).filter((m) => m.sidebar !== false);
-export const tabItems = (can, role) =>
-  visibleItems(can, role).filter((m) => m.mobile === true || m.mobile === role || (Array.isArray(m.mobile) && m.mobile.includes(role))).slice(0, 5);
+// `hidden`: links the super admin or the school's principal took off this
+// person's menu (Home and My account always stay).
+export const visibleItems = (can, role, hidden = []) =>
+  menuItems.filter((m) => allowed(can, m.perm) && (!m.roles || m.roles.includes(role)) && !hidden.includes(m.link));
+export const sidebarItems = (can, role, hidden) => visibleItems(can, role, hidden).filter((m) => m.sidebar !== false);
+export const tabItems = (can, role, hidden) =>
+  visibleItems(can, role, hidden).filter((m) => m.mobile === true || m.mobile === role || (Array.isArray(m.mobile) && m.mobile.includes(role))).slice(0, 5);
+// Items a role could have, for the menu settings (Home and My account can't be hidden).
+export const hideableItems = (permissions, role) =>
+  menuItems.filter((m) => m.link !== "/" && m.link !== "/account" && allowed((p) => permissions.includes(p), m.perm) && (!m.roles || m.roles.includes(role)));
 
 export default menuItems;

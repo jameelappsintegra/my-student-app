@@ -15,7 +15,7 @@ jest.mock("../services/api", () => {
   return { ...actual, api: { ...actual.api, auth: { me: jest.fn(), login: jest.fn() }, notifications: { list: jest.fn(() => Promise.resolve({ data: { items: [], unread: 0 } })), read: jest.fn() } } };
 });
 
-const as = (role) => api.auth.me.mockResolvedValue({ data: { user: { id: `u-${role}`, name: "Meena Raj", username: "meena", role, permissions: permissionsFor(role) } } });
+const as = (role, id = `u-${role}`) => api.auth.me.mockResolvedValue({ data: { user: { id, name: "Meena Raj", username: "meena", role, permissions: permissionsFor(role) } } });
 beforeEach(() => {
   jest.clearAllMocks();
   window.localStorage.clear();
@@ -182,4 +182,90 @@ test("the welcome banner greets by name with one next step for the role", async 
   expect(await screen.findByRole("heading", { name: "Welcome back, Meena Raj!" })).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Take attendance" })).toHaveAttribute("href", "/attendance");
   expect(document.querySelectorAll("a a")).toHaveLength(0);
+});
+
+describe("menus and the theme switch", () => {
+  const ADMIN_PERMS = permissionsFor("admin");
+  const appearance = (data) => {
+    api.appearance = {
+      get: jest.fn(() => Promise.resolve({ data })),
+      setMine: jest.fn((theme) => Promise.resolve({ data: { ...data, theme } })),
+      save: jest.fn(),
+      saveMenu: jest.fn((role, hidden) => Promise.resolve({ message: "Menu saved", data: { ...data, menu: { ...data.menu, manage: { ...data.menu.manage, global: { ...data.menu.manage.global, hidden: { ...data.menu.manage.global.hidden, [role]: hidden } } } } } })),
+      saveSchoolMenu: jest.fn(() => Promise.resolve({ message: "Menu saved for Green Valley", data })),
+    };
+  };
+
+  test("the super admin's menu leaves out school day pages, and they choose what each role sees", async () => {
+    as("admin", "u-admin-menu");
+    const hidden = ["/attendance", "/announcements", "/homework"];
+    appearance({
+      theme: "classic", canSwitch: true, themes: ["classic", "welcome"],
+      menu: { hidden, manage: { global: { roles: ["admin", "teacher"], hidden: { admin: hidden, teacher: [] } }, school: { roles: ["teacher"], schools: [] }, permissions: { admin: ADMIN_PERMS, teacher: permissionsFor("teacher") } } },
+    });
+    const user = userEvent.setup();
+    render(<AuthProvider><Account /></AuthProvider>);
+    const nav = await screen.findByRole("navigation", { name: "Main" });
+    await waitFor(() => expect(within(nav).queryByRole("link", { name: "Attendance" })).not.toBeInTheDocument());
+    expect(within(nav).queryByRole("link", { name: "Announcements" })).not.toBeInTheDocument();
+    expect(within(nav).getByRole("link", { name: "Schools" })).toBeInTheDocument();
+    expect(within(screen.getByRole("navigation", { name: "Tabs" })).queryByRole("link", { name: "Attendance" })).not.toBeInTheDocument();
+
+    // Show Attendance again for themselves.
+    const box = await screen.findByRole("checkbox", { name: "Attendance" });
+    expect(box).not.toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Schools" })).toBeChecked();
+    expect(screen.queryByRole("checkbox", { name: "Home" })).not.toBeInTheDocument();
+    await user.click(box);
+    await user.click(screen.getByRole("button", { name: "Save menu" }));
+    expect(api.appearance.saveMenu).toHaveBeenCalledWith("admin", ["/announcements", "/homework"]);
+    expect(await screen.findByText("Menu saved")).toBeInTheDocument();
+
+    // Teachers: only what a teacher could have is listed.
+    await pick(user, "Role", "teacher");
+    expect(screen.getByRole("checkbox", { name: "Attendance" })).toBeChecked();
+    expect(screen.queryByRole("checkbox", { name: "Users" })).not.toBeInTheDocument();
+  });
+
+  test("a principal hides menu items for their school's teachers", async () => {
+    as("principal", "u-principal-menu");
+    appearance({
+      theme: "classic", canSwitch: false, themes: ["classic", "welcome"],
+      menu: { hidden: [], manage: { school: { roles: ["teacher", "parent"], schools: [{ id: "s-1", name: "Green Valley", hidden: { teacher: [], parent: [] } }] }, permissions: { teacher: permissionsFor("teacher"), parent: permissionsFor("parent") } } },
+    });
+    const user = userEvent.setup();
+    render(<AuthProvider><Account /></AuthProvider>);
+    expect(await screen.findByText("Green Valley")).toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "Everyone in a role" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("checkbox", { name: "Calendar" }));
+    await user.click(screen.getByRole("button", { name: "Save menu" }));
+    expect(api.appearance.saveSchoolMenu).toHaveBeenCalledWith("s-1", "teacher", ["/calendar"]);
+  });
+
+  test("the top bar switches light, dark and, when allowed, the dashboard look", async () => {
+    as("teacher", "u-teacher-theme");
+    appearance({ theme: "classic", canSwitch: true, themes: ["classic", "welcome"], menu: { hidden: [] } });
+    const user = userEvent.setup();
+    render(<AuthProvider><Account /></AuthProvider>);
+    await screen.findByRole("heading", { name: "My account" });
+    await user.click(screen.getAllByRole("button", { name: "Theme" })[0]);
+    const menu = screen.getByRole("menu", { name: "Theme" });
+    await user.click(within(menu).getByRole("menuitemradio", { name: "Dark" }));
+    await waitFor(() => expect(document.documentElement.classList.contains("dark")).toBe(true));
+    expect(window.localStorage.getItem("edupro.mode")).toBe("dark");
+    await user.click(within(menu).getByRole("menuitemradio", { name: "Welcome" }));
+    expect(api.appearance.setMine).toHaveBeenCalledWith("welcome");
+  });
+
+  test("without permission to switch looks, the theme menu offers only light and dark", async () => {
+    as("parent", "u-parent-theme");
+    appearance({ theme: "classic", canSwitch: false, themes: ["classic", "welcome"], menu: { hidden: [] } });
+    const user = userEvent.setup();
+    render(<AuthProvider><Account /></AuthProvider>);
+    await waitFor(() => expect(api.appearance.get).toHaveBeenCalled());
+    await user.click((await screen.findAllByRole("button", { name: "Theme" }))[0]);
+    const menu = screen.getByRole("menu", { name: "Theme" });
+    expect(within(menu).getByRole("menuitemradio", { name: "Light" })).toBeInTheDocument();
+    expect(within(menu).queryByRole("menuitemradio", { name: "Welcome" })).not.toBeInTheDocument();
+  });
 });
