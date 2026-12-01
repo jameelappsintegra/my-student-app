@@ -7,11 +7,18 @@ const shares = require("../services/shareService");
 const h = require("../utils/asyncHandler");
 const { sendSuccess } = require("../utils/response");
 
-const scopes = z.array(z.enum(shares.SHARE_SCOPES)).min(1, "Choose what you need to see").max(4);
+const scopes = z.array(z.enum(shares.SHARE_SCOPES, { errorMap: () => ({ message: "Choose academic, attendance or personal details (fees are never shared)" }) })).min(1, "Choose what you need to see").max(3);
 const audit = (req, event, extra) => req.log.info({ event, actor: req.user.id, ...extra }, event);
 
 router.get("/", validate(z.object({ box: z.enum(["incoming", "outgoing"]).default("outgoing") }).strict(), "query"), h(async (req, res) => {
   sendSuccess(res, { message: "Shares", data: await shares.list(req.user, req.valid.query.box) });
+}));
+
+// Find a student at another school to ask for.
+router.get("/find", perm("shares.request"), validate(z.object({ q: z.string().trim().min(3, "Type at least 3 letters of the name or admission number").max(60) }).strict(), "query"), h(async (req, res) => {
+  const found = await shares.findStudents(req.user, req.valid.query.q);
+  audit(req, "share.find", { results: found.length });
+  sendSuccess(res, { message: "Students", data: found });
 }));
 
 router.post(

@@ -7,12 +7,47 @@ const { studentScope, schoolIds } = require("../middleware/authorize");
 const { can } = require("../constants/permissions");
 const { toPublic } = require("../utils/serialize");
 
+// Older requests could include "fees"; it is never honoured now.
+const allowedScopes = (scopes) => (scopes || []).filter((s) => SHARE_SCOPES.includes(s));
 const active = (q, t = "") => q.where(`${t}status`, "approved").where(`${t}expiresAt`, ">", new Date());
 
 // The active share (if any) giving this user access to this student.
 async function activeShare(user, studentId) {
   const row = await active(db("accessShares").where({ requesterId: user.id, studentId })).first("scopes", "expiresAt");
-  return row || null;
+  if (!row) return null;
+  const scopes = allowedScopes(row.scopes);
+  return scopes.length ? { ...row, scopes } : null;
+}
+
+// Find a student at another school to ask for, by name or admission
+// number. Shows only what is needed to pick the right child: name,
+// admission number, class and school (no date of birth, photo, parents or
+// address). At least 3 characters; at most 10 results.
+async function findStudents(user, query) {
+  const q = query.trim();
+  const like = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+  const rows = await db("students as s")
+    .join("schools as sc", "sc.id", "s.schoolId")
+    .whereNull("s.deletedAt")
+    .where("s.status", "active")
+    .whereNot((w) => w.where(studentScope(user, "s")))
+    .where((w) => w.whereRaw("(s.first_name || ' ' || s.last_name) ilike ?", [like]).orWhereRaw("s.admission_number ilike ?", [like]))
+    .orderBy([{ column: "s.firstName" }, { column: "s.lastName" }, { column: "s.id" }])
+    .limit(10)
+    .select("s.id", "s.firstName", "s.lastName", "s.admissionNumber", "s.className", "s.section", "sc.name as schoolName", "sc.code as schoolCode");
+  const mine = rows.length
+    ? await db("accessShares").where({ requesterId: user.id }).whereIn("studentId", rows.map((r) => r.id))
+      .where((w) => w.where("status", "pending").orWhere((a) => active(a))).select("studentId", "status")
+    : [];
+  const asked = new Map(mine.map((m) => [String(m.studentId), m.status]));
+  return rows.map((r) => ({
+    admissionNumber: r.admissionNumber,
+    name: `${r.firstName} ${r.lastName}`,
+    className: r.className,
+    section: r.section || undefined,
+    school: { name: r.schoolName, code: r.schoolCode },
+    ...(asked.has(String(r.id)) ? { request: asked.get(String(r.id)) } : {}),
+  }));
 }
 
 async function requestAccess(user, { admissionNumber, scopes, reason, days }) {
@@ -65,6 +100,7 @@ async function revoke(user, id) {
 
 const present = (r) => {
   const out = toPublic(Object.fromEntries(Object.entries(r).filter(([k]) => !/^(st|rq|os|dc)[A-Z]/.test(k))));
+  out.scopes = allowedScopes(r.scopes);
   out.expired = r.status === "approved" && r.expiresAt && new Date(r.expiresAt) <= new Date();
   if (r.stFirstName) {
     out.student = { id: r.studentId, name: `${r.stFirstName} ${r.stLastName}`, admissionNumber: r.stAdmissionNumber, className: r.stClassName, section: r.stSection || undefined, photoUrl: studentPublic({ id: r.studentId, photoId: r.stPhotoId, photoUpdatedAt: r.stPhotoUpdatedAt }).photoUrl };
@@ -99,4 +135,4 @@ async function list(user, box) {
   return rows.map(present);
 }
 
-module.exports = { activeShare, requestAccess, decide, revoke, list, SHARE_SCOPES };
+module.exports = { activeShare, findStudents, requestAccess, decide, revoke, list, SHARE_SCOPES };

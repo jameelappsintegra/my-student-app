@@ -47,7 +47,13 @@ test("teacher asks another school for a student; its principal approves part; te
   await expect(teacher.getByRole("heading", { level: 1, name: /Good day/ })).toBeVisible();
 
   await teacher.goto("/shares");
-  await teacher.getByLabel("Student's admission number").fill(s.awayKid.admissionNumber);
+  // Find the student at the other school by name; only name, number, class and school show.
+  await teacher.getByLabel("Find the student").fill(s.awayKid.firstName);
+  const found = teacher.getByRole("list", { name: "Students found" });
+  await expect(found).toContainText(s.awayKid.admissionNumber);
+  await expect(found).toContainText(`Away School ${s.tag}`);
+  await found.getByRole("button", { name: new RegExp(s.awayKid.admissionNumber) }).click();
+  await expect(teacher.getByText("Fees are never shared between schools.")).toBeVisible();
   await teacher.getByLabel("Personal details (address, parents, contacts)").check();
   await teacher.getByLabel(/Reason/).fill("Student is joining our class next term");
   await teacher.getByRole("button", { name: "Send request" }).click();

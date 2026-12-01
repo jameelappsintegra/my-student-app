@@ -104,3 +104,32 @@ export function StudentIllustration({ className = "w-32 h-36" }) {
     </svg>
   );
 }
+
+// Two children walking to school with bags (admissions banner).
+export function SchoolKidsIllustration({ className = "w-32 h-28" }) {
+  return (
+    <svg viewBox="0 0 160 130" className={className} aria-hidden="true">
+      <ellipse cx="80" cy="124" rx="62" ry="5" fill="#1e3a8a" opacity="0.12" />
+      {/* school in the back */}
+      <rect x="92" y="34" width="56" height="44" rx="4" fill="#dbeafe" />
+      <path d="M88 36l32-18 32 18z" fill="#93c5fd" />
+      <rect x="114" y="56" width="12" height="22" rx="2" fill="#60a5fa" />
+      {[100, 134].map((x) => <rect key={x} x={x} y="46" width="9" height="8" rx="1.5" fill="#fff" />)}
+      <path d="M120 18v-10M120 8h9l-3 3 3 3h-9" stroke="#f59e0b" strokeWidth="2" fill="#fbbf24" />
+      {/* child 1 */}
+      <rect x="28" y="70" width="26" height="30" rx="8" fill="#1d4ed8" />
+      <path d="M30 122V96h22v26" fill="#334155" />
+      <path d="M26 100c0-18 6-30 15-30s15 12 15 30z" fill="#f8fafc" />
+      <circle cx="41" cy="56" r="13" fill="#f2c4a0" />
+      <path d="M28 54c0-10 6-15 13-15 8 0 14 6 12 14-4-5-9-6-14-5-5 1-8 3-11 6z" fill="#1f2937" />
+      <path d="M37 76l4 8 4-8" fill="none" stroke="#cbd5e1" strokeWidth="2" />
+      {/* child 2 */}
+      <rect x="64" y="78" width="24" height="26" rx="8" fill="#f59e0b" />
+      <path d="M68 122V100h18v22" fill="#334155" />
+      <path d="M62 102c0-16 5-26 13-26s13 10 13 26z" fill="#f8fafc" />
+      <circle cx="75" cy="64" r="11" fill="#e8b48f" />
+      <path d="M63 62c0-9 5-13 12-13 7 0 12 5 11 12-3-4-8-5-12-4-5 1-8 2-11 5z" fill="#3f2a1d" />
+      <path d="M64 60c-3 4-3 9-1 12M86 60c3 4 3 9 1 12" stroke="#3f2a1d" strokeWidth="3" strokeLinecap="round" />
+    </svg>
+  );
+}

@@ -93,6 +93,9 @@ const personalFields = {
   bloodGroup: z.preprocess(emptyToUndefined, z.enum(BLOOD_GROUPS).optional()),
   nationality: optionalText(60),
   address: requiredText(500, "Address"),
+  // Where the family lived before; or the same as now.
+  previousAddress: optionalText(500),
+  previousAddressSame: z.boolean().optional(),
   previousSchool: optionalText(200),
   father: person.optional(),
   mother: person.optional(),

@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Icon from "../../components/common/Icon";
 import Link from "next/link";
 import Layout from "../../components/layout/layout";
 import { Avatar, Card, Dialog, EmptyState, ErrorState, Loading, NoAccess, Notice, PageHeader } from "../../components/common";
@@ -8,17 +9,85 @@ import { api } from "../../services/api";
 import { classLabel, formatDate } from "../../constants";
 import TabBar from "../../components/common/TabBar";
 
+// Fees are never shared between schools.
 const SCOPES = [
   ["academic", "Academic results"],
   ["attendance", "Attendance"],
   ["personal", "Personal details (address, parents, contacts)"],
-  ["fees", "Fees"],
 ];
 const scopeLabel = (s) => SCOPES.find(([k]) => k === s)?.[0];
 const STATUS = { pending: "badge-warning", approved: "badge-success", rejected: "badge-error", revoked: "badge-ghost" };
 
+// Find the student at another school: type part of the name or admission
+// number, then pick them. Only name, number, class and school are shown.
+function StudentFinder({ chosen, onChoose }) {
+  const [q, setQ] = useState("");
+  const [state, setState] = useState({ rows: [], busy: false, error: null, searched: "" });
+  useEffect(() => {
+    const term = q.trim();
+    if (term.length < 3) { setState((x) => ({ ...x, rows: [], error: null, searched: "" })); return undefined; }
+    let gone = false;
+    const t = setTimeout(async () => {
+      setState((x) => ({ ...x, busy: true }));
+      try {
+        const r = await api.shares.find(term);
+        if (!gone) setState({ rows: r.data, busy: false, error: null, searched: term });
+      } catch (err) {
+        if (!gone) setState({ rows: [], busy: false, error: err.message, searched: term });
+      }
+    }, 300);
+    return () => { gone = true; clearTimeout(t); };
+  }, [q]);
+
+  if (chosen) {
+    return (
+      <div className="flex items-center gap-3 rounded-xl border border-primary/40 bg-primary/5 p-3">
+        <span className="w-9 h-9 shrink-0 rounded-full bg-primary/15 text-primary grid place-items-center"><Icon name="students" className="w-5 h-5" /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold text-slate-900 truncate">{chosen.name}</span>
+          <span className="block text-xs text-slate-600">{chosen.admissionNumber} · {classLabel(chosen.className)}{chosen.section ? ` – ${chosen.section}` : ""}</span>
+          <span className="block text-xs font-medium text-slate-700">{chosen.school.name}</span>
+        </span>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={() => onChoose(null)}>Change</button>
+      </div>
+    );
+  }
+  return (
+    <div>
+      <label className="form-control">
+        <span className="label-text mb-1">Find the student</span>
+        <span className="relative">
+          <Icon name="search" className="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
+          <input className="input input-bordered w-full pl-10" placeholder="Name or admission number" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" />
+        </span>
+      </label>
+      <p className="text-xs text-slate-500 mt-1" aria-live="polite">
+        {q.trim().length < 3 ? "Type at least 3 letters. Only students of other schools and classes are listed." : state.busy ? "Searching…" : state.error || (state.searched && !state.rows.length ? "No students found." : "")}
+      </p>
+      {state.rows.length > 0 && (
+        <ul className="mt-2 divide-y divide-slate-100 rounded-xl border border-slate-200" aria-label="Students found">
+          {state.rows.map((r) => (
+            <li key={r.admissionNumber}>
+              <button type="button" disabled={Boolean(r.request)} onClick={() => onChoose(r)} className="w-full flex items-center gap-3 px-3 py-2.5 text-left hover:bg-slate-50 disabled:opacity-60 disabled:cursor-not-allowed">
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold text-slate-900 truncate">{r.name}</span>
+                  <span className="block text-xs text-slate-500">{r.admissionNumber} · {classLabel(r.className)}{r.section ? ` – ${r.section}` : ""}</span>
+                  <span className="block text-xs font-medium text-slate-700">{r.school.name}</span>
+                </span>
+                {r.request ? <span className="badge badge-sm">{r.request === "pending" ? "Already asked" : "Access given"}</span> : <Icon name="chevronRight" className="w-4 h-4 text-slate-400" />}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 function RequestForm({ onDone }) {
-  const [f, setF] = useState({ admissionNumber: "", scopes: ["academic"], reason: "", days: 30 });
+  const blank = { scopes: ["academic"], reason: "", days: 30 };
+  const [f, setF] = useState(blank);
+  const [chosen, setChosen] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const toggle = (s) => setF((x) => ({ ...x, scopes: x.scopes.includes(s) ? x.scopes.filter((y) => y !== s) : [...x.scopes, s] }));
@@ -27,11 +96,13 @@ function RequestForm({ onDone }) {
       className="space-y-3"
       onSubmit={async (e) => {
         e.preventDefault();
+        if (!chosen) { setError({ message: "Find and choose the student first." }); return; }
         setBusy(true);
         setError(null);
         try {
-          const r = await api.shares.request({ ...f, admissionNumber: f.admissionNumber.trim(), reason: f.reason.trim() });
-          setF({ admissionNumber: "", scopes: ["academic"], reason: "", days: 30 });
+          const r = await api.shares.request({ ...f, admissionNumber: chosen.admissionNumber, reason: f.reason.trim() });
+          setF(blank);
+          setChosen(null);
           onDone(r.message);
         } catch (err) {
           setError(err.errors?.length ? { message: err.errors.map((x) => x.message).join(". ") } : err);
@@ -40,10 +111,7 @@ function RequestForm({ onDone }) {
         }
       }}
     >
-      <label className="form-control">
-        <span className="label-text mb-1">Student&apos;s admission number</span>
-        <input className="input input-bordered uppercase" placeholder="e.g. SMMS-2026-00004" value={f.admissionNumber} onChange={(e) => setF({ ...f, admissionNumber: e.target.value })} />
-      </label>
+      <StudentFinder chosen={chosen} onChoose={setChosen} />
       <fieldset>
         <legend className="label-text mb-1">What do you need to see?</legend>
         {SCOPES.map(([k, label]) => (
@@ -52,6 +120,7 @@ function RequestForm({ onDone }) {
             <span className="label-text">{label}</span>
           </label>
         ))}
+        <p className="text-xs text-slate-500 mt-1 flex items-center gap-1.5"><Icon name="lock" className="w-3.5 h-3.5" />Fees are never shared between schools.</p>
       </fieldset>
       <label className="form-control">
         <span className="label-text mb-1">Reason</span>

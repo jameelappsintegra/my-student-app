@@ -11,7 +11,7 @@ EduPro is a school management app. This repository holds three parts:
 ## What works today
 
 - **Schools**: add, edit, deactivate, and delete (only when the school has no records). Each school's short code starts its admission numbers, e.g. `GVPS-2026-00001`.
-- **Admissions**: apply → review → request documents → approve or reject → enrol. Duplicate applications are blocked. Enrolment creates the student record and its admission number in one transaction.
+- **Admissions**: apply → review → request documents → approve or reject → enrol. A rejected application can be **reopened for review** (with a reason), unless the child is already enrolled or has another open application. Duplicate applications are blocked. Enrolment creates the student record and its admission number in one transaction.
 - **Students**: create, view, edit, change status and delete (a soft delete).
   - Filter by school, class, section and status.
   - Each student has a photo, stored in the database (`photos` table) and re-encoded to a 512 px JPEG with its metadata (such as GPS location) removed.
@@ -80,7 +80,7 @@ EduPro is a school management app. This repository holds three parts:
 | School admin (school office / enroller) | Their own school | Admissions (enter, review, approve, enrol), student records, bulk import, fees, attendance, reports, certificates and announcements. No schools, users or audit log | Blue |
 | Principal (head of school or department) | Their own schools | Dashboard, all students, attendance, marks, fees (view), every report; approves sharing requests | Teal |
 | Teacher | Their assigned classes | Attendance register, marks, student photos, class reports; can request records from other schools | Green |
-| Parent | Their own children | Profile, attendance, published results and fees (read-only); can update their child's photo; requests leave | Orange |
+| Parent | Their own children | Profile, attendance, published results and fees (read-only); can update their child's photo and **current / previous address**; requests leave | Orange |
 | Student | Their own record | Profile, attendance, published results, timetable, calendar, library catalogue and reservations; hands in homework online | Violet |
 | Librarian | Their school's library | Catalogue, lending, returns, renewals, fines, reservations, reminders and book import; finds students to lend to but can't open their records | Amber |
 
@@ -90,7 +90,7 @@ EduPro is a school management app. This repository holds three parts:
 - **Admission notices**: a submitted application notifies the super admins, that school's admins and principals, and the teachers of the class applied for (every section). Teachers' notices open that class, since they can't open applications. When it's enrolled, the class teachers and principals hear that a new student joined.
 - **Schools** are records in the database (the `schools` collection), created and edited by the super admin on the Schools page. A new school can take students straight away; its short code starts every admission number and must be unique.
 - **Profile photos** (yours, a student's or a staff member's) open a crop step first: drag to position, zoom with the slider or a pinch, rotate, then *Use photo*. The saved photo is a 512 × 512 square. Photos the browser can't preview (HEIC outside Safari) upload as they are and the server crops them.
-- **Cross-school sharing**: a teacher or principal requests a student by admission number and says which kinds of record they need: academic, attendance, personal or fees. The student's principal (or an admin) approves, possibly narrowing the request, or rejects it. Shared access is read-only, expires automatically (30 days by default) and can be revoked.
+- **Cross-school sharing**: a teacher or principal finds the student by name or admission number (the search shows only name, admission number, class and school) and says which kinds of record they need: academic, attendance or personal details (parents, address, contacts). **Fees are never shared between schools**, including on older requests. The student's principal (or an admin) approves, possibly narrowing the request, or rejects it. Shared access is read-only, expires automatically (30 days by default) and can be revoked.
 - **Profile photos**: everyone can set their own under My account. Staff photos are visible to signed-in users; a parent's photo is visible only to them and to admins.
 
 ## Bulk import and Aadhaar

@@ -5,6 +5,7 @@ import AadhaarFill from "./AadhaarFill";
 import useSchools from "../../hooks/useSchools";
 import { ApiError } from "../../services/api";
 import { BLOOD_GROUPS, CLASSES, GENDERS, TRANSPORT, academicYearOptions } from "../../constants";
+import AddressFields from "./AddressFields";
 
 const PHONE_RE = /^\+?[0-9][0-9\s-]{6,18}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -26,6 +27,8 @@ export function blankStudent() {
     academicYear: academicYearOptions()[0],
     admissionDate: "",
     address: "",
+    previousAddress: "",
+    previousAddressSame: false,
     phone: "",
     email: "",
     transport: "",
@@ -50,6 +53,7 @@ export function fromStudent(s) {
   f.dateOfBirth = s.dateOfBirth ? s.dateOfBirth.slice(0, 10) : "";
   f.admissionDate = s.admissionDate ? s.admissionDate.slice(0, 10) : "";
   f.medicalNotes = "";
+  f.previousAddressSame = Boolean(s.previousAddressSame);
   return f;
 }
 
@@ -211,9 +215,9 @@ export default function StudentForm({ initial, isNew, onSubmit, submitLabel, onA
 
       <Card title="Address, contact and transport">
         <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Field errors={errors} path="address" label="Home address" required className="sm:col-span-2 lg:col-span-3">
-            <textarea {...props("address")} rows={2} className={`textarea textarea-bordered w-full ${errors.address ? "textarea-error" : ""}`} />
-          </Field>
+          <div className="sm:col-span-2 lg:col-span-3">
+            <AddressFields idPrefix="s" value={f} errors={errors} onChange={set} />
+          </div>
           <Field errors={errors} path="phone" label="Student phone"><input {...props("phone", { type: "tel", inputMode: "tel" })} /></Field>
           <Field errors={errors} path="email" label="Student email"><input {...props("email", { type: "email", inputMode: "email" })} /></Field>
           <Field errors={errors} path="transport" label="Transport">{select("transport", Object.entries(TRANSPORT), "Not recorded")}</Field>

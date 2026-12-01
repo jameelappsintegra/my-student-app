@@ -1,11 +1,12 @@
 import { useState } from "react";
 import Chips from "../../components/common/Chips";
 import Layout from "../../components/layout/layout";
-import { Card, EmptyState, ErrorState, Loading, NoAccess, PageHeader, Pagination } from "../../components/common";
-import useApi from "../../hooks/useApi";
+import { Card, EmptyState, ErrorState, Loading, NoAccess, PageHeader, LoadMore, Pagination } from "../../components/common";
 import { useAuth } from "../../context/auth";
 import { api } from "../../services/api";
 import { formatDateTime } from "../../constants";
+import usePagedApi from "../../hooks/usePagedApi";
+import useIsPhone from "../../hooks/useIsPhone";
 
 // "fee.payment.remove" -> "Fee payment removed"
 const VERB = { create: "added", delete: "deleted", update: "changed", mark: "marked", clear: "cleared", remove: "removed", reset: "reset", set: "changed", request: "requested", revoke: "revoked", decision: "decided", payment: "payment recorded", login: "signed in", logout: "signed out", publish: "published", promote: "promoted", issue: "issued", return: "returned", lend: "lent", submit: "submitted", review: "reviewed", import: "imported", renew: "renewed", approve: "approved", reject: "rejected", enroll: "enrolled", cancel: "cancelled", send: "sent", remind: "reminded" };
@@ -20,8 +21,12 @@ export default function Audit() {
   const { can } = useAuth();
   const [f, setF] = useState({ event: "", actor: "", from: "", to: "" });
   const [page, setPage] = useState(1);
-  const key = JSON.stringify([f, page]);
-  const { data, pagination, loading, error, reload } = useApi(() => (can("audit.view") ? api.audit.list({ ...f, page }) : Promise.resolve({ data: { items: [], events: [] } })), [key]);
+  const phone = useIsPhone();
+  const { data, pagination, loading, loadingMore, error, reload } = usePagedApi(
+    (p) => (can("audit.view") ? api.audit.list({ ...f, page: p }) : Promise.resolve({ data: { items: [], events: [] } })),
+    [f],
+    { page, append: phone, itemsKey: "items" }
+  );
   if (!can("audit.view")) return <Layout title="Audit log"><NoAccess /></Layout>;
   const set = (k) => (e) => { setPage(1); setF({ ...f, [k]: e.target.value }); };
   return (
@@ -55,7 +60,7 @@ export default function Audit() {
             </table>
           </div>
         )}
-        <Pagination pagination={pagination} onPage={setPage} />
+        {phone ? <LoadMore pagination={pagination} loading={loadingMore} onMore={() => setPage(pagination.page + 1)} /> : <Pagination pagination={pagination} onPage={setPage} />}
       </Card>
     </Layout>
   );

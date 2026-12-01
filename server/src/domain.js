@@ -13,7 +13,7 @@ function buildDedupeKey({ firstName, lastName, dateOfBirth }) {
 // Columns copied between an application and a student record.
 const PERSONAL_FIELDS = [
   "firstName", "middleName", "lastName", "dateOfBirth", "gender", "bloodGroup", "nationality", "address",
-  "previousSchool", "father", "mother", "guardian", "emergencyContact",
+  "previousAddress", "previousAddressSame", "previousSchool", "father", "mother", "guardian", "emergencyContact",
 ];
 const JSON_FIELDS = ["father", "mother", "guardian", "emergencyContact"];
 
@@ -25,6 +25,8 @@ function personRow(input) {
     if (v === undefined) continue;
     out[k] = JSON_FIELDS.includes(k) && v !== null ? JSON.stringify(v) : v;
   }
+  // "Same as current": no separate previous address is kept.
+  if (out.previousAddressSame === true) out.previousAddress = null;
   return out;
 }
 
@@ -49,7 +51,8 @@ function studentPublic(row, school) {
 const ATTENDANCE_STATUSES = ["present", "absent", "late", "half_day", "leave", "holiday"];
 const PAYMENT_METHODS = ["cash", "upi", "card", "bank_transfer", "cheque"];
 const CERTIFICATE_TYPES = ["transfer", "bonafide", "character", "study"];
-const SHARE_SCOPES = ["academic", "attendance", "personal", "fees"];
+// What another school may ask to see. Fees are never shared between schools.
+const SHARE_SCOPES = ["academic", "attendance", "personal"];
 const SHARE_STATUSES = ["pending", "approved", "rejected", "revoked"];
 const AUDIENCES = ["everyone", "parents", "students", "staff"];
 const NOTIFICATION_TYPES = ["announcement", "attendance", "result", "fee", "homework", "leave", "share", "timetable", "transport", "library", "certificate", "admission", "general"];

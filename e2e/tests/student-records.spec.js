@@ -19,7 +19,7 @@ test("add a student, upload a photo, edit, then delete", async ({ page }, testIn
   await page.getByLabel("Last name *").fill(child.lastName);
   await page.getByLabel("Date of birth *").fill("2014-02-10");
   await pick(page, "Gender *", "female");
-  await page.getByLabel("Home address *").fill("5 Church Street, Parangipettai");
+  await page.getByLabel("Current address *").fill("5 Church Street, Parangipettai");
   await pick(page, "Transport", "school_bus");
   await page.getByLabel("Bus route").fill("Route 4");
   await page.getByLabel("Father's name").fill("Thomas Tester");

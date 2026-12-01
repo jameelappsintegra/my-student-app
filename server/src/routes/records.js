@@ -87,7 +87,8 @@ router.get("/report-card", shareAllows("academic"), h(async (req, res) => {
   });
 }));
 
-router.get("/fees", shareAllows("fees"), (req, res, next) => (req.share ? next() : perm("fees.view")(req, res, next)), h(async (req, res) => {
+// Fees are never shared with another school.
+router.get("/fees", (req, res, next) => (req.share ? next(new ApiError(403, "Shared records never include fees.")) : perm("fees.view")(req, res, next)), h(async (req, res) => {
   sendSuccess(res, { message: "Fees", data: await r.listFees(req.params.id) });
 }));
 router.post("/fees", perm("fees.manage"), validate(v.createInvoice), h(async (req, res) => {

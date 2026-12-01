@@ -46,7 +46,8 @@ const ADMISSION_TRANSITIONS = {
   under_review: ["documents_required", "approved", "rejected"],
   documents_required: ["under_review", "rejected"],
   approved: ["rejected"],
-  rejected: [],
+  // A rejected application can be reopened for another review.
+  rejected: ["under_review"],
   enrolled: [],
 };
 

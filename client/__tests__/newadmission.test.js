@@ -23,7 +23,7 @@ async function fillValid(user) {
   await user.type(screen.getByLabelText(/date of birth/i), "14/03/2018");
   await user.keyboard("{Escape}");
   await pick(user, /^gender/i, "female");
-  await user.type(screen.getByLabelText(/^address/i), "12 Main Street");
+  await user.type(screen.getByLabelText(/^current address/i), "12 Main Street");
   await pick(user, /class applied for/i, "2");
   await user.type(screen.getByLabelText(/father's name/i), "Imran");
   await user.type(document.getElementById("father.phone"), "9876543210");
@@ -123,5 +123,5 @@ test("shows server errors next to the right fields", async () => {
   );
   await user.click(screen.getByRole("button", { name: /submit application/i }));
   expect(await screen.findByText("Address is too long")).toBeInTheDocument();
-  await waitFor(() => expect(screen.getByLabelText(/^address/i)).toHaveAttribute("aria-invalid", "true"));
+  await waitFor(() => expect(screen.getByLabelText(/^current address/i)).toHaveAttribute("aria-invalid", "true"));
 });

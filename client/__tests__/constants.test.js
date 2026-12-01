@@ -23,7 +23,7 @@ test("client transitions match the server rules", () => {
     under_review: ["documents_required", "approved", "rejected"],
     documents_required: ["under_review", "rejected"],
     approved: ["rejected"],
-    rejected: [],
+    rejected: ["under_review"],
     enrolled: [],
   });
 });

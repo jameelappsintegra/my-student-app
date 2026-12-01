@@ -23,6 +23,7 @@ The rest of the journey (review, documents, approval, enrolment) is in **[[Admis
   - **Add photo**
   - **Add marks** and **Add fee**
   - mark or correct **attendance** on the calendar
+  - **Edit address**: current and previous address ("Same as current address" if the family hasn't moved)
 - **Students → Import CSV:** add many students at once. Download the template, fill it in Excel and upload.
   - EduPro checks every row first and lists problems by row and column.
   - Nothing is saved until the whole file is clean.

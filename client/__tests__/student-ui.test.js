@@ -85,7 +85,7 @@ describe("StudentForm", () => {
     await user.type(screen.getByLabelText(/^Last name/), "Iyer");
     await user.type(screen.getByLabelText(/^Date of birth/), "2016-04-02");
     await pick(user, /^Gender/, "female");
-    await user.type(screen.getByLabelText(/^Home address/), "4 Temple Road");
+    await user.type(screen.getByLabelText(/^Current address/), "4 Temple Road");
     await user.type(screen.getByLabelText(/^Roll number/), "3");
     expect(screen.queryByLabelText("Bus route")).not.toBeInTheDocument();
     await pick(user, "Transport", "school_bus");

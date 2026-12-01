@@ -12,12 +12,14 @@ import {
   ErrorState,
   Loading,
   PageHeader,
-  Pagination,
+  LoadMore, Pagination,
   FilterPanel,
 } from "../../components/common";
-import useApi from "../../hooks/useApi";
 import { api } from "../../services/api";
 import useSchools from "../../hooks/useSchools";
+import useIsPhone from "../../hooks/useIsPhone";
+import { SchoolKidsIllustration } from "../../components/home/Illustrations";
+import usePagedApi from "../../hooks/usePagedApi";
 import {
   ADMISSION_STATUS,
   NEXT_ACTIONS,
@@ -33,6 +35,78 @@ const ACTION_LABEL = {
   rejected: "Reject",
 };
 
+// Reopening a rejected application uses its own wording.
+const labelFor = (from, to) => (from === "rejected" && to === "under_review" ? "Reopen for review" : ACTION_LABEL[to]);
+
+// Phone cards: colour per status (stripe, initials tile, status pill).
+const PHONE_TONE = {
+  draft: { bar: "bg-slate-400", tile: "bg-slate-100 text-slate-600", pill: "bg-slate-100 text-slate-600", icon: "edit" },
+  submitted: { bar: "bg-blue-500", tile: "bg-blue-100 text-blue-700", pill: "bg-blue-100 text-blue-700", icon: "send" },
+  under_review: { bar: "bg-sky-500", tile: "bg-sky-100 text-sky-700", pill: "bg-sky-100 text-sky-700", icon: "eye" },
+  documents_required: { bar: "bg-amber-500", tile: "bg-amber-100 text-amber-700", pill: "bg-amber-100 text-amber-700", icon: "fileText" },
+  approved: { bar: "bg-emerald-500", tile: "bg-emerald-100 text-emerald-700", pill: "bg-emerald-100 text-emerald-700", icon: "checkCircle" },
+  rejected: { bar: "bg-rose-500", tile: "bg-rose-100 text-rose-600", pill: "bg-rose-100 text-rose-600", icon: "circleX" },
+  enrolled: { bar: "bg-indigo-500", tile: "bg-indigo-100 text-indigo-700", pill: "bg-indigo-100 text-indigo-700", icon: "cap" },
+};
+
+// Softer tiles and pills in dark mode.
+for (const t of Object.values(PHONE_TONE)) { t.tile += " dark:bg-white/10"; t.pill += " dark:bg-white/10"; }
+
+function Row({ icon, label, children }) {
+  return (
+    <div className="flex items-start justify-between gap-3 py-1">
+      <span className="flex items-center gap-2 text-sm text-slate-500 shrink-0"><Icon name={icon} className="w-4 h-4 text-slate-400" />{label}</span>
+      <span className="min-w-0 text-right text-sm font-semibold text-slate-900">{children}</span>
+    </div>
+  );
+}
+
+// One application as a card on phones.
+function ApplicationCard({ a, actions, onAction }) {
+  const tone = PHONE_TONE[a.status] || PHONE_TONE.draft;
+  const { primary, canEnroll, canReject } = actions;
+  const st = ADMISSION_STATUS[a.status] || { label: a.status };
+  const initials = `${a.firstName?.[0] || ""}${a.lastName?.[0] || ""}`.toUpperCase();
+  return (
+    <article className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 pl-5 shadow-[0_2px_10px_rgba(15,23,42,0.05)]" aria-label={`${a.firstName} ${a.lastName}, ${st.label}`}>
+      <span className={`absolute left-0 inset-y-0 w-1.5 ${tone.bar}`} aria-hidden="true" />
+      <div className="flex gap-3">
+        <span className={`w-14 h-14 shrink-0 rounded-2xl grid place-items-center text-lg font-bold ${tone.tile}`} aria-hidden="true">{initials}</span>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-[17px] font-semibold text-slate-900 leading-snug">{a.firstName} {a.lastName}</h2>
+          <p className="flex items-center gap-1.5 text-sm text-slate-500 mt-0.5"><Icon name="calendar" className="w-4 h-4 text-slate-400" />Born {formatDate(a.dateOfBirth)}</p>
+        </div>
+      </div>
+      <div className="mt-3 pt-2 border-t border-slate-100">
+        <Row icon="fileText" label="Application"><span className="font-mono text-[13px]">{a.applicationNumber}</span></Row>
+        <Row icon="cap" label="Class">
+          {classLabel(a.classApplied)}
+          <span className="block text-xs font-normal text-slate-500">{a.school?.code} · {a.academicYear}</span>
+        </Row>
+      </div>
+      <div className="mt-2 pt-2 border-t border-slate-100">
+        <Row icon="checkCircle" label="Submitted">{formatDate(a.createdAt)}</Row>
+        <Row icon="activity" label="Status">
+          <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${tone.pill}`}><Icon name={tone.icon} className="w-3.5 h-3.5" />{st.label}</span>
+        </Row>
+      </div>
+      {(primary.length > 0 || canEnroll || canReject) && (
+        <div className="mt-3 flex flex-wrap justify-end gap-2">
+          {primary.map((x) => (
+            <button key={x} type="button" className="btn btn-sm rounded-xl" onClick={() => onAction(x)}>{labelFor(a.status, x)}</button>
+          ))}
+          {canEnroll && (
+            <button type="button" className="btn btn-sm btn-primary rounded-xl gap-1.5" onClick={() => onAction("enroll")}><Icon name="filePlus" className="w-4 h-4" />Enrol</button>
+          )}
+          {canReject && (
+            <button type="button" className="btn btn-sm btn-outline btn-error rounded-xl gap-1.5" onClick={() => onAction("rejected")}><Icon name="circleX" className="w-4 h-4" />Reject</button>
+          )}
+        </div>
+      )}
+    </article>
+  );
+}
+
 function StatusBadge({ status }) {
   const s = ADMISSION_STATUS[status] || { label: status, badge: "" };
   return <span className={`badge ${s.badge} whitespace-nowrap`}>{s.label}</span>;
@@ -47,6 +121,7 @@ function ActionDialog({ admission, action, onClose, onDone }) {
   const [error, setError] = useState(null);
   const enrolling = action === "enroll";
   const destructive = action === "rejected";
+  const reopening = admission.status === "rejected";
 
   const confirm = async () => {
     setBusy(true);
@@ -69,7 +144,7 @@ function ActionDialog({ admission, action, onClose, onDone }) {
     <div className="modal modal-open" role="dialog" aria-modal="true">
       <div className="modal-box">
         <h3 className="font-semibold text-lg">
-          {enrolling ? "Enrol student" : ACTION_LABEL[action]}:{" "}
+          {enrolling ? "Enrol student" : labelFor(admission.status, action)}:{" "}
           {admission.firstName} {admission.lastName}
         </h3>
         <p className="text-sm text-slate-500 mt-1">
@@ -110,14 +185,14 @@ function ActionDialog({ admission, action, onClose, onDone }) {
           </div>
         ) : (
           <label className="form-control mt-4">
-            <span className="label-text mb-1">Note (optional)</span>
+            <span className="label-text mb-1">{reopening ? "Why is it being reopened?" : "Note (optional)"}</span>
             <textarea
               className="textarea textarea-bordered"
               rows={3}
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder={
-                destructive ? "Reason for rejection" : "Visible in the history"
+                destructive ? "Reason for rejection" : reopening ? "For example: documents received after the decision" : "Visible in the history"
               }
             />
           </label>
@@ -132,9 +207,9 @@ function ActionDialog({ admission, action, onClose, onDone }) {
               busy ? "loading" : ""
             }`}
             onClick={confirm}
-            disabled={busy}
+            disabled={busy || (reopening && !note.trim())}
           >
-            {enrolling ? "Enrol" : ACTION_LABEL[action]}
+            {enrolling ? "Enrol" : labelFor(admission.status, action)}
           </button>
         </div>
       </div>
@@ -156,9 +231,11 @@ const Admissions = () => {
   const [dialog, setDialog] = useState(null);
   const [notice, setNotice] = useState(null);
 
-  const { data, pagination, loading, error, reload } = useApi(
-    () => api.admissions.list({ page, limit: 10, status, school, search: query }),
-    [page, status, school, query]
+  const phone = useIsPhone();
+  const { data, pagination, loading, loadingMore, error, reload } = usePagedApi(
+    (p) => api.admissions.list({ page: p, limit: 10, status, school, search: query }),
+    [status, school, query],
+    { page, append: phone }
   );
 
   const actionsFor = (a) => {
@@ -171,11 +248,25 @@ const Admissions = () => {
     };
   };
 
+  const Wrap = phone ? "div" : Card;
+
   return (
     <Layout title="Admissions">
+      {phone && manage && (
+        <section className="admission-banner relative overflow-hidden rounded-2xl mb-3 flex items-center gap-3 p-3 pr-4">
+          <span className="shrink-0 rounded-xl bg-white/60 p-1"><SchoolKidsIllustration className="w-24 h-20" /></span>
+          <div className="min-w-0">
+            <h2 className="text-lg font-bold text-slate-900 leading-tight">New Admission</h2>
+            <p className="text-xs text-slate-600 mt-0.5">Start a child&apos;s learning journey</p>
+            <Link href="/newadmission">
+              <a className="btn btn-primary btn-sm rounded-full mt-2 gap-1 normal-case"><Icon name="plus" className="w-4 h-4" />New admission<Icon name="chevronRight" className="w-4 h-4" /></a>
+            </Link>
+          </div>
+        </section>
+      )}
       <PageHeader
         title="Admissions"
-        actions={manage && (
+        actions={manage && !phone && (
           <Link href="/newadmission">
             <a className="btn btn-primary gap-1"><Icon name="plus" className="w-4 h-4" />New admission</a>
           </Link>
@@ -191,7 +282,7 @@ const Admissions = () => {
         </div>
       )}
 
-      <Card>
+      <Wrap>
         <form
           className="grid grid-cols-2 gap-2 mb-4 sm:flex sm:flex-wrap sm:items-end"
           onSubmit={(e) => {
@@ -248,6 +339,10 @@ const Admissions = () => {
                 : "Applications submitted from New Admission will appear here."
             }
           />
+        ) : phone ? (
+          <div className="space-y-3">
+            {data.map((a) => <ApplicationCard key={a.id} a={a} actions={actionsFor(a)} onAction={(action) => setDialog({ admission: a, action })} />)}
+          </div>
         ) : (
           <div className="xl:overflow-x-auto">
             <table className="table table-compact w-full table-stack">
@@ -289,7 +384,7 @@ const Admissions = () => {
                               className="btn btn-xs"
                               onClick={() => setDialog({ admission: a, action: s })}
                             >
-                              {ACTION_LABEL[s]}
+                              {labelFor(a.status, s)}
                             </button>
                           ))}
                           {canEnroll && (
@@ -321,8 +416,8 @@ const Admissions = () => {
             </table>
           </div>
         )}
-        <Pagination pagination={pagination} onPage={setPage} />
-      </Card>
+        {phone ? <LoadMore pagination={pagination} loading={loadingMore} onMore={() => setPage(pagination.page + 1)} /> : <Pagination pagination={pagination} onPage={setPage} />}
+      </Wrap>
 
       {dialog && (
         <ActionDialog

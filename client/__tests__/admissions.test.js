@@ -49,7 +49,8 @@ test("shows the actions each status allows", async () => {
 
   expect(within(await rowFor("approved")).getByRole("button", { name: "Enrol" })).toBeInTheDocument();
   expect(within(await rowFor("enrolled")).queryAllByRole("button")).toHaveLength(0);
-  expect(within(await rowFor("rejected")).queryAllByRole("button")).toHaveLength(0);
+  // A rejected application can only be reopened.
+  expect(within(await rowFor("rejected")).getAllByRole("button").map((b) => b.textContent)).toEqual(["Reopen for review"]);
 });
 
 test("approving goes through a confirmation dialog and reloads", async () => {
@@ -119,4 +120,27 @@ test("empty and error states", async () => {
   expect(await screen.findByText("Cannot reach the EduPro server.")).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Retry" }));
   expect(await screen.findByText("APP-2026-submitted")).toBeInTheDocument();
+});
+
+test("on a phone each application is a card with its status and the actions it allows", async () => {
+  const before = window.matchMedia;
+  window.matchMedia = (q) => ({ matches: q.includes("max-width"), addEventListener: () => {}, removeEventListener: () => {} });
+  try {
+    api.admissions.list.mockResolvedValue(listOf([row("approved", { school: { code: "SIS" } }), row("rejected")]));
+    const user = userEvent.setup();
+    render(<Admissions />);
+    const card = await screen.findByRole("article", { name: "Kid approved, Approved" });
+    expect(within(card).getByText("APP-2026-approved")).toBeInTheDocument();
+    expect(within(card).getByText("SIS · 2026-2027")).toBeInTheDocument();
+    expect(within(card).getByText("Born 14 Mar 2018")).toBeInTheDocument();
+    expect(within(card).getByRole("button", { name: "Enrol" })).toBeInTheDocument();
+    expect(within(card).getByRole("button", { name: "Reject" })).toBeInTheDocument();
+    expect(within(screen.getByRole("article", { name: "Kid rejected, Rejected" })).getAllByRole("button").map((b) => b.textContent)).toEqual(["Reopen for review"]);
+    // No table on phones; the actions open the same dialog.
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    await user.click(within(card).getByRole("button", { name: "Enrol" }));
+    expect(screen.getByRole("dialog")).toHaveTextContent("Enrol student");
+  } finally {
+    window.matchMedia = before;
+  }
 });

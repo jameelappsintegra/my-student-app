@@ -40,9 +40,10 @@ async function ownApplication(req) {
 
 exports.updateStatus = async (req, res) => {
   await ownApplication(req);
+  const before = await service.getAdmission(req.params.id);
   const admission = await service.updateStatus(req.params.id, req.valid.body);
   sendSuccess(res, {
-    message: `Application marked ${admission.status.replace("_", " ")}`,
+    message: before.status === "rejected" ? "Application reopened for review" : `Application marked ${admission.status.replace("_", " ")}`,
     data: admission,
   });
 };

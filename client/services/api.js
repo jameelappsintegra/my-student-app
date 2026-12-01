@@ -113,6 +113,7 @@ export const api = {
   search: (q) => request("GET", "/search", { params: { q } }),
   shares: {
     list: (box) => request("GET", "/shares", { params: { box } }),
+    find: (q) => request("GET", "/shares/find", { params: { q } }),
     request: (body) => request("POST", "/shares", { body }),
     decide: (id, body) => request("POST", `/shares/${id}/decision`, { body }),
     revoke: (id) => request("POST", `/shares/${id}/revoke`, { body: {} }),
@@ -229,6 +230,7 @@ export const api = {
   students: {
     list: (params) => request("GET", "/students", { params }),
     get: (id) => request("GET", `/students/${id}`),
+    updateAddress: (id, body) => request("PUT", `/students/${id}/address`, { body }),
     create: (body) => request("POST", "/students", { body }),
     update: (id, body) => request("PUT", `/students/${id}`, { body }),
     setStatus: (id, status) => request("PATCH", `/students/${id}/status`, { body: { status } }),

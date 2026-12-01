@@ -114,7 +114,7 @@ describe("cross-school sharing", () => {
     const incoming = (await oth.get("/api/shares?box=incoming")).body.data;
     expect(incoming).toEqual([expect.objectContaining({ status: "pending", scopes: ["academic", "personal"], requester: expect.objectContaining({ name: "TS Teacher" }), student: expect.objectContaining({ name: "Shared Kid" }) })]);
     expect((await tsHead.post(`/api/shares/${incoming[0].id}/decision`).send({ approve: true })).status).toBe(404);
-    const ok = await oth.post(`/api/shares/${incoming[0].id}/decision`).send({ approve: true, scopes: ["academic", "fees"], days: 7 });
+    const ok = await oth.post(`/api/shares/${incoming[0].id}/decision`).send({ approve: true, scopes: ["academic", "attendance"], days: 7 });
     expect(ok.body.data.scopes).toEqual(["academic"]); // can't widen
     expect((await oth.post(`/api/shares/${incoming[0].id}/decision`).send({ approve: false })).status).toBe(400);
 
@@ -138,6 +138,40 @@ describe("cross-school sharing", () => {
 
     expect((await oth.post(`/api/shares/${incoming[0].id}/revoke`).send({})).status).toBe(200);
     expect((await ts.get(`/api/students/${otherStudent.id}`)).status).toBe(404);
+  });
+
+  test("find a student at another school by name or number, showing only what's needed to pick them", async () => {
+    expect((await ts.get("/api/shares/find?q=sh")).status).toBe(400); // at least 3 letters
+    const found = (await ts.get("/api/shares/find?q=shared k")).body.data;
+    expect(found).toEqual([{ admissionNumber: "OTH-2026-00001", name: "Shared Kid", className: "6", section: "A", school: { name: "Other School", code: "OTH" } }]);
+    // Nothing private: no date of birth, address, parents, photo or id.
+    expect(Object.keys(found[0]).sort()).toEqual(["admissionNumber", "className", "name", "school", "section"]);
+    expect((await ts.get("/api/shares/find?q=oth-2026")).body.data).toHaveLength(1);
+    // Wildcards are taken literally.
+    expect((await ts.get("/api/shares/find?q=%25%25%25")).body.data).toEqual([]);
+    // After asking, the result says so.
+    await ts.post("/api/shares").send({ admissionNumber: "OTH-2026-00001", scopes: ["academic"], reason: "Transfer assessment for next term" });
+    expect((await ts.get("/api/shares/find?q=shared")).body.data[0].request).toBe("pending");
+    // Own classes' students aren't listed; parents can't search.
+    await admin.post("/api/students").send({ school: schoolId(), firstName: "Shared", lastName: "Local", dateOfBirth: "2015-05-05", gender: "male", address: "1 Road", className: "6", section: "A", academicYear: "2026-2027", father: { name: "F", phone: "9123456780" } });
+    expect((await ts.get("/api/shares/find?q=shared")).body.data.map((x) => x.name)).toEqual(["Shared Kid"]);
+    await admin.post("/api/users").send({ username: "parent.x", password: PW, role: "parent", name: "P", children: [otherStudent.id] });
+    expect((await (await login("parent.x")).get("/api/shares/find?q=shared")).status).toBe(403);
+  });
+
+  test("fees are never shared with another school, even on older requests", async () => {
+    const asked = await ts.post("/api/shares").send({ admissionNumber: "OTH-2026-00001", scopes: ["academic", "fees"], reason: "Transfer assessment for next term" });
+    expect(asked.status).toBe(400);
+    expect(asked.body.errors.map((e) => e.message).join(" ")).toMatch(/fees are never shared/);
+    // A request saved before this rule, with fees, approved.
+    const teacher = await db("users").where({ username: "teacher.ts" }).first("id");
+    await db("accessShares").insert({ studentId: otherStudent.id, ownerSchoolId: other, requesterId: teacher.id, scopes: ["fees", "academic"], reason: "Older request with fees", days: 7, status: "approved", expiresAt: new Date(Date.now() + 86400000) });
+    expect((await ts.get(`/api/students/${otherStudent.id}`)).body.data.sharedAccess.scopes).toEqual(["academic"]);
+    const fees = await ts.get(`/api/students/${otherStudent.id}/fees`);
+    expect(fees.status).toBe(403);
+    expect(fees.body.message).toBe("Shared records never include fees.");
+    expect((await ts.get("/api/shares")).body.data[0].scopes).toEqual(["academic"]);
+    expect((await ts.get("/api/me/shared")).body.data[0].scopes).toEqual(["academic"]);
   });
 
   test("rejection, expiry, unknown numbers, own students and parents", async () => {
