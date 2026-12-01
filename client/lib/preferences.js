@@ -1,10 +1,11 @@
-// Per-device preferences: appearance (system / light / dark) and language.
+// Per-device preferences: appearance (system / light / dark), language and
+// whether the desktop side menu is open or collapsed.
 // Stored in localStorage; every read and write is guarded because storage
 // can be unavailable (private windows, blocked site data).
 import { useEffect, useState } from "react";
 
-const KEYS = { mode: "edupro.mode", lang: "edupro.lang" };
-const DEFAULTS = { mode: "system", lang: "en" };
+const KEYS = { mode: "edupro.mode", lang: "edupro.lang", sidebar: "edupro.sidebar" };
+const DEFAULTS = { mode: "system", lang: "en", sidebar: "open" };
 const listeners = new Set();
 
 export function getPref(name) {
@@ -29,6 +30,7 @@ const current = { ...DEFAULTS };
 if (typeof window !== "undefined") {
   current.mode = getPref("mode");
   current.lang = getPref("lang");
+  current.sidebar = getPref("sidebar");
 }
 
 export function systemDark() {

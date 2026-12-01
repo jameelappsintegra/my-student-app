@@ -46,7 +46,7 @@ const ta = {
   "Bills, payments and printable receipts for your children.": "உங்கள் குழந்தைகளின் கட்டணங்கள், செலுத்தியவை, அச்சிடக்கூடிய ரசீதுகள்.",
   "Billed": "விதிக்கப்பட்டது", "Due": "நிலுவை", "Bills": "கட்டணங்கள்", "Payments": "செலுத்தியவை", "Receipt": "ரசீது", "Nil": "இல்லை",
   // Getting started
-  "Getting started": "தொடங்குவது எப்படி", "Got it": "புரிந்தது",
+  "Getting started": "தொடங்குவது எப்படி", "Getting Started": "தொடங்குவது எப்படி", "Got it": "புரிந்தது", "View Guide": "வழிகாட்டி", "Hide Getting Started": "இதை மறை", "Show on home screen": "முகப்பில் காட்டு", "Done": "முடிந்தது",
   // Getting-started tips (parents and students)
   "Marks, attendance and homework": "மதிப்பெண், வருகை, வீட்டுப்பாடம்", "Bills and receipts": "கட்டணங்களும் ரசீதுகளும்", "Ask for leave": "விடுப்பு கேளுங்கள்", "Tamil, Hindi or dark mode": "தமிழ், இந்தி அல்லது இருள் தோற்றம்",
   "Hand in homework online": "வீட்டுப்பாடத்தை இணையத்தில் சமர்ப்பி", "Your marks and attendance": "உங்கள் மதிப்பெண்களும் வருகையும்", "Reserve a library book": "நூலை முன்பதிவு செய்", "Today's timetable": "இன்றைய கால அட்டவணை",
@@ -81,7 +81,7 @@ const hi = {
   "Missing": "जमा नहीं", "Late": "देर से", "Passed": "उत्तीर्ण", "Needs re-test": "पुनः परीक्षा आवश्यक",
   "Bills, payments and printable receipts for your children.": "आपके बच्चों के बिल, भुगतान और प्रिंट करने योग्य रसीदें।",
   "Billed": "कुल बिल", "Due": "बकाया", "Bills": "बिल", "Payments": "भुगतान", "Receipt": "रसीद", "Nil": "शून्य",
-  "Getting started": "शुरुआत", "Got it": "समझ गया",
+  "Getting started": "शुरुआत", "Getting Started": "शुरुआत", "Got it": "समझ गया", "View Guide": "गाइड देखें", "Hide Getting Started": "इसे छिपाएँ", "Show on home screen": "होम पर दिखाएँ", "Done": "हो गया",
   "Marks, attendance and homework": "अंक, उपस्थिति और गृहकार्य", "Bills and receipts": "बिल और रसीदें", "Ask for leave": "छुट्टी माँगें", "Tamil, Hindi or dark mode": "तमिल, हिन्दी या गहरा रूप",
   "Hand in homework online": "गृहकार्य ऑनलाइन जमा करें", "Your marks and attendance": "आपके अंक और उपस्थिति", "Reserve a library book": "किताब आरक्षित करें", "Today's timetable": "आज की समय-सारणी",
 };

@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import Icon from "../common/Icon";
 import { useRouter } from "next/router";
 import { api } from "../../services/api";
 import { useT } from "../../lib/i18n";
@@ -75,6 +76,7 @@ export default function GlobalSearch({ autoFocus = false, onNavigate, className 
   return (
     <div className={`relative ${className}`}>
       <label htmlFor={`${listId}-input`} className="sr-only">Search students</label>
+      <Icon name="search" className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
       <input
         ref={inputRef}
         id={`${listId}-input`}
@@ -86,7 +88,7 @@ export default function GlobalSearch({ autoFocus = false, onNavigate, className 
         aria-activedescendant={showList && items[active] ? `${listId}-opt-${active}` : undefined}
         autoComplete="off"
         placeholder={t("Search students by name or admission no.")}
-        className="input input-bordered w-full"
+        className="input input-bordered w-full pl-12 rounded-xl bg-white shadow-sm"
         value={q}
         onChange={(e) => {
           setQ(e.target.value);

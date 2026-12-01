@@ -19,6 +19,7 @@ function apiRouter(options = {}) {
   // Everything below requires a signed-in user.
   router.use(requireAuth);
   router.use("/me", require("./me"));
+  router.use("/appearance", require("./appearance"));
   router.get("/dashboard", perm("dashboard.view"), h(summary));
   router.use("/admissions", require("./admissions"));
   router.use("/students", require("./students"));

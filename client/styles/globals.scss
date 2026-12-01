@@ -10,6 +10,11 @@ body {
   @apply bg-slate-50 text-slate-800;
 }
 
+/* Body text is 14px; rem sizes (spacing, headings) stay on the 16px base. */
+body {
+  font-size: 14px;
+}
+
 a {
   color: inherit;
   text-decoration: none;
@@ -194,4 +199,35 @@ html.dark {
   .badge-error { color: #fca5a5; }
   .badge-warning { color: #fcd34d; }
   .badge-info { color: #7dd3fc; }
+}
+
+/* Side menu: deep navy whatever the role colour or light/dark mode. */
+.side-nav {
+  background: linear-gradient(180deg, #12306a 0%, #102b5c 45%, #0e2652 100%);
+}
+/* Light blue-grey page canvas behind the cards. */
+html:not(.dark) .app-canvas { background-color: #f4f7ff; }
+html:not(.dark) .app-canvas-bar { background-color: rgb(244 247 255 / 0.9); }
+
+.side-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.15) transparent;
+}
+
+/* Classic home: the Getting Started banner. */
+.getting-started {
+  background:
+    radial-gradient(40% 90% at 90% 100%, rgb(255 255 255 / 0.6), transparent 70%),
+    linear-gradient(100deg, #d6e3fb 0%, #e3ebfc 45%, #eaf0fd 100%);
+}
+
+.promo-card {
+  background: linear-gradient(135deg, #e6f6f1 0%, #d9f1ea 55%, #c9ece2 100%);
+}
+
+/* The "Welcome" look's banner: a blue sky with soft light. */
+.welcome-hero {
+  background:
+    radial-gradient(60% 120% at 85% 20%, rgb(255 255 255 / 0.25), transparent 60%),
+    linear-gradient(120deg, #3b5bdb 0%, #4c6ef5 45%, #74a7fe 100%);
 }

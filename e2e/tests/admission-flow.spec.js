@@ -17,7 +17,7 @@ test("apply → review → approve → enrol → appears in students and dashboa
   await ensureSchool(page.request);
   const child = uniqueChild();
   await page.goto("/");
-  const before = Number(await page.getByText("Active students").locator("xpath=following-sibling::span[1]").innerText());
+  const before = Number(await page.getByText("Active students").locator("xpath=following-sibling::p[1]").innerText());
 
   await page.goto("/admissions");
   await page.getByRole("link", { name: "New admission" }).click();
@@ -57,7 +57,7 @@ test("apply → review → approve → enrol → appears in students and dashboa
   await expect(studentRow).toContainText("E2E Test School");
 
   await page.getByRole("link", { name: "Home", exact: true }).click();
-  await expect(page.getByText("Active students").locator("xpath=following-sibling::span[1]")).toHaveText(String(before + 1));
+  await expect(page.getByText("Active students").locator("xpath=following-sibling::p[1]")).toHaveText(String(before + 1));
   await expect(page.locator("canvas")).toBeVisible();
 });
 

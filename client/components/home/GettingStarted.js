@@ -3,6 +3,8 @@ import Link from "next/link";
 import { useAuth } from "../../context/auth";
 import { useT } from "../../lib/i18n";
 import Icon from "../common/Icon";
+import { Dialog } from "../common";
+import { BooksIllustration } from "./Illustrations";
 
 // A few tips per role, shown on the home screen until dismissed (per
 // person, on this device).
@@ -16,16 +18,15 @@ const TIPS = {
   librarian: [["/library", "Lend a book"], ["/library?tab=loans&status=overdue", "Remind overdue readers"], ["/library?tab=reservations", "Reservations queue"], ["/library?tab=import", "Import books from a spreadsheet"]],
 };
 
+// Opens the guide from anywhere on the home screen (e.g. "Learn More").
+export const openGuide = () => window.dispatchEvent(new Event("edupro:guide"));
+
 export default function GettingStarted() {
   const { user } = useAuth();
   const t = useT();
   const key = user ? `edupro.tour.${user.id}` : null;
   const [show, setShow] = useState(false);
-  // Open on wide screens; a one-line bar on phones.
-  const [wide, setWide] = useState(false);
-  useEffect(() => {
-    try { setWide(window.matchMedia("(min-width: 1024px)").matches); } catch { setWide(false); }
-  }, []);
+  const [guide, setGuide] = useState(false);
   useEffect(() => {
     if (!key) return;
     try {
@@ -34,27 +35,72 @@ export default function GettingStarted() {
       setShow(false);
     }
   }, [key]);
+  useEffect(() => {
+    const open = () => setGuide(true);
+    window.addEventListener("edupro:guide", open);
+    return () => window.removeEventListener("edupro:guide", open);
+  }, []);
   const tips = TIPS[user?.role];
-  if (!show || !tips) return null;
-  const done = () => {
+  if (!tips) return null;
+  const hide = () => {
     try { window.localStorage.setItem(key, "done"); } catch { /* not saved */ }
     setShow(false);
+    setGuide(false);
   };
+  const steps = (cls) => tips.map(([href, text], i) => (
+    <li key={i}>
+      <Link href={href}>
+        <a className={cls}>
+          <span className="w-7 h-7 shrink-0 rounded-full bg-primary text-primary-content text-sm font-semibold grid place-items-center">{i + 1}</span>
+          <span className="leading-snug">{t(text)}</span>
+        </a>
+      </Link>
+    </li>
+  ));
   return (
-    <details className="group rounded-xl border border-primary/30 bg-primary/5 mb-4" open={wide} aria-labelledby="getting-started">
-      <summary className="flex items-center gap-3 px-4 py-3 cursor-pointer list-none">
-        <Icon name="info" className="w-5 h-5 text-primary shrink-0" />
-        <span id="getting-started" className="font-semibold text-slate-900 flex-1">{t("Getting started")} <span className="font-normal text-slate-500">· {tips.length}</span></span>
-        <Icon name="chevronDown" className="w-4 h-4 text-slate-500 transition-transform group-open:rotate-180" />
-        <button type="button" className="btn btn-ghost btn-sm btn-circle" aria-label={t("Got it")} onClick={(e) => { e.preventDefault(); done(); }}><Icon name="x" className="w-4 h-4" /></button>
-      </summary>
-      <ol className="px-4 pb-3 grid grid-cols-1 gap-1 sm:grid-cols-2">
-        {tips.map(([href, text], i) => (
-          <li key={i}>
-            <Link href={href}><a className="flex items-center gap-3 rounded-lg px-2 py-1.5 text-sm text-slate-700 hover:bg-white/60"><span className="w-6 h-6 shrink-0 rounded-full bg-primary text-primary-content text-xs font-semibold grid place-items-center">{i + 1}</span>{t(text)}</a></Link>
-          </li>
-        ))}
-      </ol>
-    </details>
+    <>
+      {show && (
+        <section aria-labelledby="getting-started" className="getting-started relative overflow-hidden rounded-2xl mb-5 border border-white shadow-sm px-4 py-4 md:pl-3 md:pr-6 md:py-4">
+          <svg className="pointer-events-none absolute right-48 top-7 hidden lg:block text-primary/25" width="44" height="40" aria-hidden="true">
+            {[[22, 4], [8, 12], [22, 20], [36, 12], [8, 28], [22, 36], [36, 28]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="2.6" fill="currentColor" />)}
+          </svg>
+          <div className="flex items-center gap-5">
+            <BooksIllustration className="hidden md:block w-40 h-32 shrink-0 -my-3" />
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-start gap-3">
+                <div className="min-w-0 flex-1">
+                  <h2 id="getting-started" className="text-2xl md:text-[28px] font-bold text-slate-900 leading-tight">{t("Getting Started")}</h2>
+                  <p className="text-sm text-slate-700 mt-1">{t("Quick actions to manage your school efficiently")}</p>
+                </div>
+                <button type="button" onClick={() => setGuide(true)} className="btn btn-sm h-10 min-h-0 rounded-xl border-primary bg-white/70 text-primary hover:bg-white hover:border-primary gap-2 normal-case text-sm font-semibold px-4">
+                  {t("View Guide")}<Icon name="arrowRight" className="w-4 h-4" />
+                </button>
+              </div>
+              <ol className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:flex xl:flex-nowrap [&>li]:min-w-0">
+                {steps("flex h-full items-center gap-3 rounded-xl bg-white/95 px-3.5 py-2.5 text-sm font-medium text-slate-800 shadow-sm hover:shadow-md hover:text-primary transition")}
+              </ol>
+            </div>
+          </div>
+        </section>
+      )}
+      {guide && (
+        <Dialog
+          title={t("Getting Started")}
+          onClose={() => setGuide(false)}
+          footer={(
+            <>
+              {show && <button type="button" className="btn btn-ghost" onClick={hide}>{t("Hide Getting Started")}</button>}
+              {!show && <button type="button" className="btn btn-ghost" onClick={() => { try { window.localStorage.removeItem(key); } catch { /* not saved */ } setShow(true); setGuide(false); }}>{t("Show on home screen")}</button>}
+              <button type="button" className="btn btn-primary" onClick={() => setGuide(false)}>{t("Done")}</button>
+            </>
+          )}
+        >
+          <p className="text-sm text-slate-600 mb-4">{t("Start with these steps. Each one opens the right page.")}</p>
+          <ol className="space-y-2">
+            {steps("flex items-center gap-3 rounded-xl border border-slate-200 px-3 py-3 text-sm font-medium text-slate-800 hover:border-primary hover:text-primary")}
+          </ol>
+        </Dialog>
+      )}
+    </>
   );
 }

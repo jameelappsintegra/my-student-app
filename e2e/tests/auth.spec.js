@@ -19,7 +19,7 @@ test.describe("signed out", () => {
     await page.getByRole("button", { name: "Sign in" }).click();
     await expect(page).toHaveURL(/\/admissions$/);
     await expect(page.getByRole("heading", { level: 1, name: "Admissions" })).toBeVisible();
-    await expect(page.getByText("E2E Admin")).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Main" }).getByText("E2E Admin")).toBeVisible();
   });
 
   test("the API refuses data without a session", async ({ page }) => {
