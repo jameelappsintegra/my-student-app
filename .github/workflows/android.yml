@@ -17,6 +17,9 @@ on:
   push:
     branches: [main]
     paths: ["android/**", ".github/workflows/android.yml"]
+  # Also on pull requests that change the app, so a broken build shows before merging.
+  pull_request:
+    paths: ["android/**", ".github/workflows/android.yml"]
   workflow_dispatch:
 
 permissions:
