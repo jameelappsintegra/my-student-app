@@ -36,6 +36,9 @@ router.post("/", manage, validate(v.createStudent), h(c.create));
 router.get("/:id", validateId, perm("students.view"), access, h(c.get));
 router.put("/:id", validateId, manage, access, validate(v.updateStudent), h(c.update));
 router.patch("/:id/status", validateId, manage, access, validate(v.updateStatus), h(c.updateStatus));
+// Parents may update their own child's addresses (access checks it's their child).
+const addressEditor = (req, res, next) => (req.user.role === "parent" ? next() : manage(req, res, next));
+router.put("/:id/address", validateId, addressEditor, access, validate(v.updateAddress), h(c.updateAddress));
 router.delete("/:id", validateId, manage, access, h(c.remove));
 
 router.get("/:id/photo", validateId, perm("students.view"), access, h(c.getPhoto));

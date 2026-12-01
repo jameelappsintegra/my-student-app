@@ -7,7 +7,7 @@ Draft ─► Submitted ─► Under review ─► Approved ─► Enrolled
                           │    ▲           (student record + admission number)
                           ▼    │
                    Documents required
-   Any stage before enrolment ─► Rejected
+   Any stage before enrolment ─► Rejected ─► (Reopen for review) ─► Under review
 ```
 
 ## Steps
@@ -21,6 +21,7 @@ Draft ─► Submitted ─► Under review ─► Approved ─► Enrolled
 3. **Review:** open the application and move it to **Under review**.
 4. **Missing papers?** Choose **Documents required**. When they arrive, move it back to **Under review**.
 5. **Decide:** **Approve** or **Reject**.
+   - **Changed your mind?** A rejected application has a **Reopen for review** button. Say why (for example "documents received after the decision"); it goes back to **Under review**, and you can approve and enrol it as usual. EduPro won't reopen it if the child is already enrolled or has another open application.
 6. **Enrol** an approved application.
    - EduPro creates the student record and gives the next admission number, for example `GVPS-2026-00042`.
    - The class teachers and principal are told that a new student has joined.

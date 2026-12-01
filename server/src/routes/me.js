@@ -1,4 +1,5 @@
 // The signed-in teacher's classes and parent's children.
+const { SHARE_SCOPES } = require("../domain");
 const router = require("express").Router();
 const db = require("../db");
 const { studentPublic } = require("../domain");
@@ -51,7 +52,8 @@ router.get("/shared", h(async (req, res) => {
   const data = rows.map(({ shareId, scopes, shareExpiresAt, schoolName, schoolCode, ...st }) => ({
     ...studentPublic(st, { id: st.schoolId, name: schoolName, code: schoolCode }),
     shareId,
-    scopes,
+    // Older requests could include fees; they are never shared.
+    scopes: (scopes || []).filter((x) => SHARE_SCOPES.includes(x)),
     expiresAt: shareExpiresAt,
   }));
   sendSuccess(res, { message: "Shared with you", data });

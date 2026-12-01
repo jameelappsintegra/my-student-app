@@ -20,6 +20,7 @@ If you have more than one child, choose the child at the top of the page. With o
 | Reserve a library book | **Library**: find the book and reserve it if all copies are out. You'll be told when it's ready to collect. |
 | Read school news | **Announcements** and **Calendar** (holidays, events, homework due dates) |
 | Change my child's photo | Child's profile **→ photo** |
+| Update our address | Child's profile **→ Address and contact → Edit address**: the **current address**, and the **previous address** or **Same as current address** if you haven't moved |
 
 ## Notifications you'll get
 - your child was **absent** today

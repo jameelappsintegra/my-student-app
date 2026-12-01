@@ -27,7 +27,8 @@ const TABS = [
 ];
 
 // The student and its record summaries (fees only for roles that see them).
-const TAB_SCOPE = { academics: "academic", attendance: "attendance", parents: "personal", fees: "fees" };
+// Fees are never shared with another school.
+const TAB_SCOPE = { academics: "academic", attendance: "attendance", parents: "personal" };
 
 // A record type the viewer can't see (403, e.g. a limited share) is null.
 const orNull = (p) => p.catch((err) => (err.status === 403 ? { data: null } : Promise.reject(err)));
@@ -39,14 +40,14 @@ async function loadAll(id, withFees) {
   const [attendance, results, fees] = await Promise.all([
     allow("attendance") ? orNull(api.students.attendance(id)) : { data: null },
     allow("academic") ? orNull(api.students.results(id)) : { data: null },
-    (scopes ? scopes.includes("fees") : withFees) ? orNull(api.students.fees(id)) : { data: null },
+    !scopes && withFees ? orNull(api.students.fees(id)) : { data: null },
   ]);
   return { data: { student: student.data, attendance: attendance.data, results: results.data, fees: fees.data } };
 }
 
 export default function StudentProfile() {
   const router = useRouter();
-  const { can } = useAuth();
+  const { can, user } = useAuth();
   const { id, tab: tabParam, added, saved } = router.query;
   const { data, loading, error, reload } = useApi(() => (id ? loadAll(id, can("fees.view")) : new Promise(() => {})), [id]);
   // Under a cross-school share, only the approved kinds of record show.
@@ -141,7 +142,13 @@ export default function StudentProfile() {
             </TabBar>
           </div>
           <div role="tabpanel" aria-label={tabs.find(([k]) => k === tab)[1]}>
-            {tab === "overview" && <OverviewTab s={s} />}
+            {tab === "overview" && (
+              <OverviewTab
+                s={s}
+                canEditAddress={!shared && (can("students.manage") || user?.role === "parent")}
+                onChange={(updated, msg) => { setStudent(updated); setNotice(msg); }}
+              />
+            )}
             {tab === "academics" && data.results && <AcademicsTab studentId={s.id} results={data.results} onChanged={changed} canEdit={!shared && can("results.manage")} />}
             {tab === "attendance" && data.attendance && <AttendanceTab studentId={s.id} yearSummary={data.attendance} onChanged={changed} canEdit={!shared && can("attendance.mark")} />}
             {tab === "parents" && <ParentsTab s={s} />}

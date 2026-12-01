@@ -102,6 +102,37 @@ describe("admissions", () => {
     expect(reapply.status).toBe(409);
   });
 
+  test("a rejected application can be reopened with a reason, reviewed, approved and enrolled", async () => {
+    const { body } = await agent.post("/api/admissions").send(validApplication());
+    const id = body.data.id;
+    await agent.patch(`/api/admissions/${id}/status`).send({ status: "rejected", note: "Birth certificate missing" });
+    // Rejected can only go back to review, and only with a reason.
+    expect((await agent.patch(`/api/admissions/${id}/status`).send({ status: "approved" })).status).toBe(400);
+    const noReason = await agent.patch(`/api/admissions/${id}/status`).send({ status: "under_review" });
+    expect(noReason.status).toBe(400);
+    expect(noReason.body.message).toMatch(/why/i);
+    const reopened = await agent.patch(`/api/admissions/${id}/status`).send({ status: "under_review", note: "Certificate received" });
+    expect(reopened.status).toBe(200);
+    expect(reopened.body.message).toBe("Application reopened for review");
+    expect(reopened.body.data.status).toBe("under_review");
+    expect(reopened.body.data.statusHistory.at(-1)).toMatchObject({ status: "under_review", reopened: true, note: "Certificate received" });
+    // It is the child's open application again: a duplicate is refused.
+    expect((await agent.post("/api/admissions").send(validApplication())).status).toBe(409);
+    expect((await agent.patch(`/api/admissions/${id}/status`).send({ status: "approved" })).status).toBe(200);
+    const enrolled = await agent.post(`/api/admissions/${id}/enroll`).send({ section: "A" });
+    expect(enrolled.status).toBe(201);
+  });
+
+  test("a rejected application can't be reopened while the child has another open application", async () => {
+    const first = (await agent.post("/api/admissions").send(validApplication())).body.data;
+    await agent.patch(`/api/admissions/${first.id}/status`).send({ status: "rejected", note: "Class full" });
+    const second = await agent.post("/api/admissions").send(validApplication());
+    expect(second.status).toBe(201);
+    const res = await agent.patch(`/api/admissions/${first.id}/status`).send({ status: "under_review", note: "Seat freed" });
+    expect(res.status).toBe(409);
+    expect(res.body.message).toContain(second.body.data.applicationNumber);
+  });
+
   test("a rejected child may re-apply", async () => {
     const { body } = await agent.post("/api/admissions").send(validApplication());
     await agent

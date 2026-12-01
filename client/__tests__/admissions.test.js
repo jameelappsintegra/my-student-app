@@ -49,7 +49,8 @@ test("shows the actions each status allows", async () => {
 
   expect(within(await rowFor("approved")).getByRole("button", { name: "Enrol" })).toBeInTheDocument();
   expect(within(await rowFor("enrolled")).queryAllByRole("button")).toHaveLength(0);
-  expect(within(await rowFor("rejected")).queryAllByRole("button")).toHaveLength(0);
+  // A rejected application can only be reopened.
+  expect(within(await rowFor("rejected")).getAllByRole("button").map((b) => b.textContent)).toEqual(["Reopen for review"]);
 });
 
 test("approving goes through a confirmation dialog and reloads", async () => {

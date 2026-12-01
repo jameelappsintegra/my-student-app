@@ -95,7 +95,16 @@ test("rejecting with a reason closes the application", async ({ page }) => {
   await dialog.getByRole("textbox").fill("Class is full");
   await dialog.getByRole("button", { name: "Reject" }).click();
   await expect(row).toContainText("Rejected");
-  await expect(row.getByRole("button")).toHaveCount(0);
+  // The only action left is to reopen it, with a reason.
+  await expect(row.getByRole("button")).toHaveCount(1);
+  await row.getByRole("button", { name: "Reopen for review" }).click();
+  const reopen = page.getByRole("dialog");
+  await expect(reopen.getByRole("button", { name: "Reopen for review" })).toBeDisabled();
+  await reopen.getByRole("textbox").fill("A seat became free");
+  await reopen.getByRole("button", { name: "Reopen for review" }).click();
+  await expect(page.getByText("Application reopened for review")).toBeVisible();
+  await expect(row).toContainText("Under review");
+  await expect(row.getByRole("button", { name: "Approve" })).toBeVisible();
 });
 
 test("enrolment conflict is shown in the dialog and nothing changes", async ({ page }) => {

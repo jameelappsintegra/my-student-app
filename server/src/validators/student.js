@@ -69,6 +69,15 @@ const createStudent = z
   })
   .strict();
 
+// A parent or the office updating just the addresses.
+const updateAddress = z
+  .object({
+    address: personalFields.address,
+    previousAddress: personalFields.previousAddress,
+    previousAddressSame: z.boolean().default(false),
+  })
+  .strict();
+
 // The school and admission number are fixed once a student exists.
 const updateStudent = z
   .object({
@@ -88,4 +97,4 @@ const updateStatus = z
   .object({ status: z.enum(STUDENT_STATUSES) })
   .strict();
 
-module.exports = { listStudents, createStudent, updateStudent, updateStatus };
+module.exports = { listStudents, createStudent, updateStudent, updateStatus, updateAddress };

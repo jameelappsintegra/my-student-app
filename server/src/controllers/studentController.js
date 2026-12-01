@@ -9,7 +9,7 @@ exports.list = async (req, res) => {
 };
 
 // Personal details are hidden unless a share includes them.
-const PERSONAL = ["address", "phone", "email", "father", "mother", "guardian", "emergencyContact", "dateOfBirth", "transport", "busRoute", "bloodGroup", "nationality", "previousSchool"];
+const PERSONAL = ["address", "previousAddress", "previousAddressSame", "phone", "email", "father", "mother", "guardian", "emergencyContact", "dateOfBirth", "transport", "busRoute", "bloodGroup", "nationality", "previousSchool"];
 
 exports.get = async (req, res) => {
   const student = await service.getStudent(req.params.id);
@@ -35,6 +35,18 @@ exports.update = async (req, res) => {
   const student = await service.updateStudent(req.params.id, req.valid.body);
   req.log.info({ event: "student.update", studentId: student.id, fields: Object.keys(req.valid.body) }, "Student updated");
   sendSuccess(res, { message: "Student updated", data: student });
+};
+
+// Current and previous address: the school office or the child's parent.
+exports.updateAddress = async (req, res) => {
+  const b = req.valid.body;
+  const student = await service.updateStudent(req.params.id, {
+    address: b.address,
+    previousAddressSame: Boolean(b.previousAddressSame),
+    previousAddress: b.previousAddressSame ? undefined : b.previousAddress,
+  });
+  req.log.info({ event: "student.address", studentId: student.id, by: req.user.role }, "Student address updated");
+  sendSuccess(res, { message: "Address saved", data: student });
 };
 
 exports.updateStatus = async (req, res) => {

@@ -21,7 +21,7 @@ jest.mock("../services/api", () => {
       schools: { list: jest.fn(() => Promise.resolve({ data: [{ id: "s1", name: "Green Valley", code: "GVPS", active: true }] })) },
       users: { list: jest.fn(), create: jest.fn(), update: jest.fn(), resetPassword: jest.fn(), remove: jest.fn(), uploadPhoto: jest.fn() },
       students: { ...actual.api.students, importCsv: jest.fn() },
-      shares: { list: jest.fn(), request: jest.fn(), decide: jest.fn(), revoke: jest.fn() },
+      shares: { list: jest.fn(), find: jest.fn(), request: jest.fn(), decide: jest.fn(), revoke: jest.fn() },
       identity: { aadhaarOffline: jest.fn() },
     },
   };
@@ -133,12 +133,25 @@ test("sharing: request another school's student; principal approves a narrowed r
   const user = userEvent.setup();
   api.shares.list.mockResolvedValue({ data: [] });
   api.shares.request.mockResolvedValue({ message: "Request sent to St. Mary's." });
+  api.shares.find.mockResolvedValue({ data: [
+    { admissionNumber: "SMMS-2026-00004", name: "Asha Kumar", className: "6", section: "A", school: { name: "St. Mary's", code: "SMMS" } },
+    { admissionNumber: "SMMS-2026-00009", name: "Asha Rao", className: "7", school: { name: "St. Mary's", code: "SMMS" }, request: "pending" },
+  ] });
   await renderAs(<Shares />, "teacher");
-  await user.type(await screen.findByLabelText("Student's admission number"), " smms-2026-00004 ");
+  // Find the student by name, then pick them; one already asked for can't be picked.
+  await user.type(await screen.findByLabelText("Find the student"), "asha");
+  const found = await screen.findByRole("list", { name: "Students found" });
+  expect(api.shares.find).toHaveBeenLastCalledWith("asha");
+  expect(within(found).getByRole("button", { name: /Asha Rao/ })).toBeDisabled();
+  await user.click(within(found).getByRole("button", { name: /Asha Kumar/ }));
+  expect(screen.getByText("Asha Kumar")).toBeInTheDocument();
+  // Fees can't be asked for.
+  expect(screen.queryByLabelText("Fees")).not.toBeInTheDocument();
+  expect(screen.getByText("Fees are never shared between schools.")).toBeInTheDocument();
   await user.click(screen.getByLabelText("Attendance"));
   await user.type(screen.getByLabelText(/Reason/), "Transferring to our school next term");
   await user.click(screen.getByRole("button", { name: "Send request" }));
-  expect(api.shares.request).toHaveBeenCalledWith({ admissionNumber: "smms-2026-00004", scopes: ["academic", "attendance"], reason: "Transferring to our school next term", days: 30 });
+  expect(api.shares.request).toHaveBeenCalledWith({ admissionNumber: "SMMS-2026-00004", scopes: ["academic", "attendance"], reason: "Transferring to our school next term", days: 30 });
   expect(await screen.findByText("Request sent to St. Mary's.")).toBeInTheDocument();
 });
 

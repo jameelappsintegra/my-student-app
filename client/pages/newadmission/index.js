@@ -7,6 +7,7 @@ import { Card, PageHeader } from "../../components/common";
 import { api, ApiError } from "../../services/api";
 import useSchools from "../../hooks/useSchools";
 import AadhaarFill from "../../components/forms/AadhaarFill";
+import AddressFields from "../../components/forms/AddressFields";
 import {
   CLASSES,
   GENDERS,
@@ -26,6 +27,8 @@ const initialForm = () => ({
   bloodGroup: "",
   nationality: "Indian",
   address: "",
+  previousAddress: "",
+  previousAddressSame: false,
   previousSchool: "",
   classApplied: "",
   academicYear: academicYearOptions()[0],
@@ -298,20 +301,9 @@ const NewAdmission = () => {
               <input {...input("previousSchool")} />
             </Field>
 
-            <Field
-              label="Address"
-              required
-              error={errors.address}
-              className="md:col-span-3"
-            >
-              <textarea
-                {...input("address")}
-                rows={3}
-                className={`textarea textarea-bordered w-full ${
-                  errors.address ? "textarea-error" : ""
-                }`}
-              />
-            </Field>
+            <div className="md:col-span-3">
+              <AddressFields idPrefix="a" value={form} errors={errors} onChange={set} rows={3} />
+            </div>
           </div>
         </Card>
 

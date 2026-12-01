@@ -45,8 +45,8 @@ test("toPublic keeps ids, renames references and hides internals", () => {
   expect(out).toEqual({ id: "abc", school: "s1", author: "u1", requestId: "r1", firstName: "A" });
 });
 
-test("admission transitions never allow leaving a terminal state or jumping to enrolled", () => {
-  expect(ADMISSION_TRANSITIONS.rejected).toEqual([]);
+test("admission transitions: enrolled is final, rejected can only be reopened for review, nothing jumps to enrolled", () => {
+  expect(ADMISSION_TRANSITIONS.rejected).toEqual(["under_review"]);
   expect(ADMISSION_TRANSITIONS.enrolled).toEqual([]);
   for (const s of ADMISSION_STATUSES) {
     expect(ADMISSION_TRANSITIONS[s]).not.toContain("enrolled");

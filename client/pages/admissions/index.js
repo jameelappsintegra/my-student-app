@@ -33,6 +33,9 @@ const ACTION_LABEL = {
   rejected: "Reject",
 };
 
+// Reopening a rejected application uses its own wording.
+const labelFor = (from, to) => (from === "rejected" && to === "under_review" ? "Reopen for review" : ACTION_LABEL[to]);
+
 function StatusBadge({ status }) {
   const s = ADMISSION_STATUS[status] || { label: status, badge: "" };
   return <span className={`badge ${s.badge} whitespace-nowrap`}>{s.label}</span>;
@@ -47,6 +50,7 @@ function ActionDialog({ admission, action, onClose, onDone }) {
   const [error, setError] = useState(null);
   const enrolling = action === "enroll";
   const destructive = action === "rejected";
+  const reopening = admission.status === "rejected";
 
   const confirm = async () => {
     setBusy(true);
@@ -69,7 +73,7 @@ function ActionDialog({ admission, action, onClose, onDone }) {
     <div className="modal modal-open" role="dialog" aria-modal="true">
       <div className="modal-box">
         <h3 className="font-semibold text-lg">
-          {enrolling ? "Enrol student" : ACTION_LABEL[action]}:{" "}
+          {enrolling ? "Enrol student" : labelFor(admission.status, action)}:{" "}
           {admission.firstName} {admission.lastName}
         </h3>
         <p className="text-sm text-slate-500 mt-1">
@@ -110,14 +114,14 @@ function ActionDialog({ admission, action, onClose, onDone }) {
           </div>
         ) : (
           <label className="form-control mt-4">
-            <span className="label-text mb-1">Note (optional)</span>
+            <span className="label-text mb-1">{reopening ? "Why is it being reopened?" : "Note (optional)"}</span>
             <textarea
               className="textarea textarea-bordered"
               rows={3}
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder={
-                destructive ? "Reason for rejection" : "Visible in the history"
+                destructive ? "Reason for rejection" : reopening ? "For example: documents received after the decision" : "Visible in the history"
               }
             />
           </label>
@@ -132,9 +136,9 @@ function ActionDialog({ admission, action, onClose, onDone }) {
               busy ? "loading" : ""
             }`}
             onClick={confirm}
-            disabled={busy}
+            disabled={busy || (reopening && !note.trim())}
           >
-            {enrolling ? "Enrol" : ACTION_LABEL[action]}
+            {enrolling ? "Enrol" : labelFor(admission.status, action)}
           </button>
         </div>
       </div>
@@ -289,7 +293,7 @@ const Admissions = () => {
                               className="btn btn-xs"
                               onClick={() => setDialog({ admission: a, action: s })}
                             >
-                              {ACTION_LABEL[s]}
+                              {labelFor(a.status, s)}
                             </button>
                           ))}
                           {canEnroll && (

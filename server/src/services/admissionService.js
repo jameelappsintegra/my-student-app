@@ -110,13 +110,30 @@ async function updateStatus(id, { status, note }) {
       `Cannot change status from ${admission.status} to ${status}.`
     );
   }
-  const history = [...(admission.statusHistory || []), { status, ...(note ? { note } : {}), at: new Date() }];
-  await db("admissions").where({ id }).update({
-    status,
-    statusHistory: JSON.stringify(history),
-    ...(status === "rejected" ? { isActiveApplication: false } : {}),
-    updatedAt: db.fn.now(),
-  });
+  // Reopening a rejected application: say why, and only while the child
+  // isn't enrolled or applying again in another application.
+  const reopening = admission.status === "rejected";
+  if (reopening) {
+    if (!note?.trim()) throw ApiError.badRequest("Say why the application is being reopened.");
+    const student = await db("students").where({ dedupeKey: admission.dedupeKey }).whereNull("deletedAt").first("admissionNumber");
+    if (student) throw ApiError.conflict(`This child is already enrolled (admission number ${student.admissionNumber}).`);
+    const other = await db("admissions").where({ dedupeKey: admission.dedupeKey, academicYear: admission.academicYear, isActiveApplication: true }).whereNot({ id }).first("applicationNumber");
+    if (other) throw ApiError.conflict(`This child has another open application (${other.applicationNumber}). Use that one instead.`);
+  }
+  const history = [...(admission.statusHistory || []), { status, ...(reopening ? { reopened: true } : {}), ...(note ? { note } : {}), at: new Date() }];
+  try {
+    await db("admissions").where({ id }).update({
+      status,
+      statusHistory: JSON.stringify(history),
+      ...(status === "rejected" ? { isActiveApplication: false } : {}),
+      ...(reopening ? { isActiveApplication: true } : {}),
+      updatedAt: db.fn.now(),
+    });
+  } catch (err) {
+    // Two people reopening at once: the database allows one open application.
+    if (err.code === "23505") throw ApiError.conflict("This child already has an open application.");
+    throw err;
+  }
   return getAdmission(id);
 }
 
