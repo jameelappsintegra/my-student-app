@@ -3,7 +3,11 @@ import Chips from "../common/Chips";
 import { Card, ConfirmDialog, Dialog, EmptyState } from "../common";
 import { api, ApiError } from "../../services/api";
 import { academicYearOptions, formatDate } from "../../constants";
+import Icon from "../common/Icon";
 
+// Grade chips on phones (soft colour per band).
+const gradeChip = (g = "") => (g.startsWith("A") ? "bg-emerald-100 text-emerald-700" : g.startsWith("B") ? "bg-sky-100 text-sky-700" : g.startsWith("C") ? "bg-amber-100 text-amber-700" : "bg-rose-100 text-rose-700");
+const BARS = ["bg-violet-500", "bg-primary", "bg-emerald-500", "bg-amber-500"];
 const gradeTone = (g) => (g.startsWith("A") ? "badge-success" : g.startsWith("B") ? "badge-info" : g.startsWith("C") ? "badge-warning" : "badge-error");
 
 function ResultDialog({ studentId, existing, suggestedSubjects, onClose, onSaved }) {
@@ -112,22 +116,23 @@ export default function AcademicsTab({ studentId, results, onChanged, canEdit = 
       {results.length === 0 ? (
         <Card><EmptyState title="No exam results yet" message="Add marks after each exam to build this student's record." /></Card>
       ) : (
-        results.map((r) => (
-          <Card key={r.id}>
+        results.map((r, i) => (
+          <Card key={r.id} className="relative overflow-hidden">
+            <span className={`sm:hidden absolute left-0 top-5 h-10 w-1 rounded-r ${BARS[i % BARS.length]}`} aria-hidden="true" />
             <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
               <div>
-                <h3 className="font-semibold text-slate-900">{r.exam}</h3>
+                <h3 className="font-semibold text-slate-900 text-lg sm:text-base">{r.exam}</h3>
                 <p className="text-xs text-slate-500">{r.academicYear}{r.examDate ? ` · ${formatDate(r.examDate)}` : ""}</p>
               </div>
               <div className="flex items-center gap-2">
-                {r.status === "draft" && <span className="badge badge-ghost" title="Parents can't see draft results">Draft</span>}
-                <span className="text-lg font-semibold">{r.percentage}%</span>
-                <span className={`badge ${gradeTone(r.grade)}`}>{r.grade}</span>
-                <span className={`badge ${r.passed ? "badge-success badge-outline" : "badge-error"}`}>{r.passed ? "Pass" : "Needs re-test"}</span>
+                {r.status === "draft" && <span className="badge badge-ghost sm:badge-ghost rounded-full border-0 bg-sky-100 text-sky-700 sm:bg-slate-100 sm:text-slate-600" title="Parents can't see draft results">Draft</span>}
+                <span className="text-xl sm:text-lg font-bold sm:font-semibold tabular-nums">{r.percentage}%</span>
+                <span className={`badge rounded-full ${gradeTone(r.grade)}`}>{r.grade}</span>
+                <span className={`badge gap-1 rounded-full ${r.passed ? "badge-success badge-outline" : "badge-error"}`}>{r.passed && <Icon name="checkCircle" className="w-3.5 h-3.5" />}{r.passed ? "Pass" : "Needs re-test"}</span>
               </div>
             </div>
-            <div className="overflow-x-auto">
-              <table className="table table-compact w-full">
+            <div className="overflow-x-auto rounded-xl sm:rounded-none border border-slate-100 sm:border-0">
+              <table className="table table-compact w-full [&_thead_th]:bg-slate-50 sm:[&_thead_th]:bg-transparent">
                 <thead><tr><th>Subject</th><th className="text-right">Marks</th><th className="text-right">%</th><th>Grade</th></tr></thead>
                 <tbody>
                   {r.subjects.map((s) => (
@@ -135,7 +140,7 @@ export default function AcademicsTab({ studentId, results, onChanged, canEdit = 
                       <td>{s.subject}</td>
                       <td className="text-right tabular-nums">{s.marks} / {s.maxMarks}</td>
                       <td className="text-right tabular-nums">{s.percentage}</td>
-                      <td><span className={`badge badge-sm ${gradeTone(s.grade)}`}>{s.grade}</span></td>
+                      <td><span className={`inline-block min-w-[2.25rem] text-center rounded-full px-2 py-0.5 text-xs font-semibold ${gradeChip(s.grade)}`}>{s.grade}</span></td>
                     </tr>
                   ))}
                   <tr className="font-semibold"><td>Total</td><td className="text-right tabular-nums">{r.total} / {r.maxTotal}</td><td className="text-right tabular-nums">{r.percentage}</td><td>{r.grade}</td></tr>

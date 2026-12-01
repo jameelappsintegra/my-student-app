@@ -112,6 +112,21 @@ a {
 html.dark .admission-banner { background: linear-gradient(110deg, #1e3a8a55, #1e293b); }
 html.dark .admission-banner h2 { color: #f1f5f9; }
 
+// Student profile on phones: the banner, and the open tab in the brand colour.
+.profile-banner {
+  background: radial-gradient(60% 120% at 85% 0%, rgb(255 255 255 / 0.3), transparent 60%), linear-gradient(120deg, #1769f5 0%, #4f8cff 55%, #9cc0ff 100%);
+}
+html.dark .profile-banner path:last-child { fill: #1e293b; fill-opacity: 1; }
+@media (max-width: 639px) {
+  .tabs-boxed.tabs-primary .tab-active:not(.tab-disabled):not([disabled]),
+  .tabs-boxed.tabs-primary .tab-active:not(.tab-disabled):not([disabled]):hover,
+  html.dark .tabs-boxed.tabs-primary .tab-active:not(.tab-disabled):not([disabled]) {
+    background-color: hsl(var(--p));
+    color: hsl(var(--pc));
+    box-shadow: 0 8px 16px -8px hsl(var(--p) / 0.7);
+  }
+}
+
 // ---------- Sign-in page ----------
 .login-page {
   position: relative;

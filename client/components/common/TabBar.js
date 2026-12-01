@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Icon from "./Icon";
 
-export default function TabBar({ label, className = "", children }) {
+export default function TabBar({ label, className = "", tone, children }) {
   const ref = useRef(null);
   const frame = useRef(null);
   const [edges, setEdges] = useState({ left: false, right: false });
@@ -86,7 +86,7 @@ export default function TabBar({ label, className = "", children }) {
 
   return (
     <div className={`tab-bar relative min-w-0 ${className}`}>
-      <div ref={ref} role="tablist" aria-label={label} className="tabs tabs-boxed tabs-scroll">
+      <div ref={ref} role="tablist" aria-label={label} className={`tabs tabs-boxed tabs-scroll ${tone === "primary" ? "tabs-primary" : ""}`}>
         {children}
       </div>
       {edges.left && edge("left", -1)}

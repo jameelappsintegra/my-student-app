@@ -18,12 +18,12 @@ import Icon from "../../../components/common/Icon";
 import { setDirection, swipeHandlers, takeDirection, useStudentNeighbours } from "../../../lib/studentNav";
 
 const TABS = [
-  ["overview", "Overview"],
-  ["academics", "Academics"],
-  ["attendance", "Attendance"],
-  ["parents", "Parents"],
-  ["fees", "Fees"],
-  ["services", "Bus & library"],
+  ["overview", "Overview", "account"],
+  ["academics", "Academics", "cap"],
+  ["attendance", "Attendance", "calendar"],
+  ["parents", "Parents", "users"],
+  ["fees", "Fees", "wallet"],
+  ["services", "Bus & library", "bus"],
 ];
 
 // The student and its record summaries (fees only for roles that see them).
@@ -127,16 +127,16 @@ export default function StudentProfile() {
             onDeleted={() => router.replace("/students")}
           />
           <div>
-            <TabBar label="Student details">
-              {tabs.map(([k, label]) => (
+            <TabBar label="Student details" tone="primary">
+              {tabs.map(([k, label, icon]) => (
                 <button
                   key={k}
                   role="tab"
                   aria-selected={tab === k}
-                  className={`tab whitespace-nowrap ${tab === k ? "tab-active" : ""}`}
+                  className={`tab whitespace-nowrap gap-2 ${tab === k ? "tab-active" : ""}`}
                   onClick={() => selectTab(k)}
                 >
-                  {label}
+                  <Icon name={icon} className="sm:hidden w-4 h-4" />{label}
                 </button>
               ))}
             </TabBar>
