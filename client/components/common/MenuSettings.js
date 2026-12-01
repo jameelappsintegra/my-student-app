@@ -61,9 +61,9 @@ export default function MenuSettings() {
         {t("Choose which menu items each role sees. Home and My account always show; what people may open still follows their role.")}
       </p>
       {manage.global && (
-        <div className="tabs tabs-boxed bg-slate-100 p-1 inline-flex mb-4" role="tablist" aria-label={t("Who it applies to")}>
-          <button type="button" role="tab" aria-selected={scope === "global"} className={`tab tab-sm h-9 ${scope === "global" ? "tab-active" : ""}`} onClick={() => pickScope("global")}>{t("Everyone in a role")}</button>
-          <button type="button" role="tab" aria-selected={scope === "school"} className={`tab tab-sm h-9 ${scope === "school" ? "tab-active" : ""}`} onClick={() => pickScope("school")}>{t("One school")}</button>
+        <div className="tabs tabs-boxed inline-flex mb-4" role="tablist" aria-label={t("Who it applies to")}>
+          <button type="button" role="tab" aria-selected={scope === "global"} className={`tab tab-sm ${scope === "global" ? "tab-active" : ""}`} onClick={() => pickScope("global")}>{t("Everyone in a role")}</button>
+          <button type="button" role="tab" aria-selected={scope === "school"} className={`tab tab-sm ${scope === "school" ? "tab-active" : ""}`} onClick={() => pickScope("school")}>{t("One school")}</button>
         </div>
       )}
       <div className="grid gap-3 sm:grid-cols-2 max-w-xl">

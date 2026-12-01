@@ -99,7 +99,7 @@ export default function StudentProfile() {
             onDeleted={() => router.replace("/students")}
           />
           <div>
-            <div className="tabs tabs-boxed bg-white border border-slate-200 flex flex-wrap gap-1 sm:inline-flex" role="tablist" aria-label="Student details">
+            <div className="tabs tabs-boxed" role="tablist" aria-label="Student details">
               {tabs.map(([k, label]) => (
                 <button
                   key={k}

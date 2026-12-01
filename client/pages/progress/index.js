@@ -158,9 +158,9 @@ export default function Progress() {
       ) : (
         <>
           {kids.length > 1 && (
-            <div className="flex flex-wrap gap-2 mb-4" role="tablist" aria-label="Child">
+            <div className="tabs tabs-boxed mb-4" role="tablist" aria-label="Child">
               {kids.map((k) => (
-                <button key={k.id} role="tab" aria-selected={k.id === id} onClick={() => setId(k.id)} className={`btn btn-sm gap-2 normal-case ${k.id === id ? "btn-primary" : "btn-ghost bg-white border-slate-200"}`}>
+                <button key={k.id} role="tab" aria-selected={k.id === id} onClick={() => setId(k.id)} className={`tab gap-2 ${k.id === id ? "tab-active" : ""}`}>
                   <Avatar student={k} size="w-6 h-6" text="text-[10px]" />{k.firstName}
                 </button>
               ))}

@@ -114,9 +114,9 @@ export default function Insights() {
                 <option value="name">Name A–Z</option>
               </Chips>
             </div>
-            <div className="flex flex-wrap gap-2 mb-4" role="tablist" aria-label="Show">
+            <div className="tabs tabs-boxed mb-4" role="tablist" aria-label="Show">
               {[["all", `All (${d.rows.length})`], ["attention", `Need attention (${d.summary.needsAttention})`], ...Object.entries(FLAGS).filter(([k]) => counts[k]).map(([k, [l]]) => [k, `${l} (${counts[k]})`])].map(([k, l]) => (
-                <button key={k} role="tab" aria-selected={filter === k} className={`btn btn-xs normal-case ${filter === k ? "btn-primary" : "btn-ghost bg-slate-100"}`} onClick={() => setFilter(k)}>{l}</button>
+                <button key={k} role="tab" aria-selected={filter === k} className={`tab tab-sm ${filter === k ? "tab-active" : ""}`} onClick={() => setFilter(k)}>{l}</button>
               ))}
             </div>
             {rows.length === 0 ? <EmptyState title={filter === "all" ? "No active students" : "Nobody here"} message={filter === "all" ? "" : "No students match this filter."} /> : (
