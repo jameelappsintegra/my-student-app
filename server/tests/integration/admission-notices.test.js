@@ -135,7 +135,7 @@ test("the super admin picks the look and which roles may switch it", async () =>
   const head = await as("head.ts");
   const teacher = await as("teach.2a");
   // Default: everyone sees the classic look; only the super admin may switch.
-  expect((await teacher.get("/api/appearance")).body.data).toEqual({ theme: "classic", canSwitch: false, themes: ["classic", "welcome"] });
+  expect((await teacher.get("/api/appearance")).body.data).toEqual({ theme: "classic", canSwitch: false, themes: ["classic", "welcome"], menu: { hidden: [] } });
   expect((await teacher.put("/api/appearance/me").send({ theme: "welcome" })).status).toBe(403);
   const mine = (await admin.get("/api/appearance")).body.data;
   expect(mine).toMatchObject({ theme: "classic", canSwitch: true, settings: { defaultTheme: "classic", themeSwitchRoles: [] } });
@@ -159,4 +159,41 @@ test("the super admin picks the look and which roles may switch it", async () =>
   expect((await teacher.get("/api/appearance")).body.data).toMatchObject({ theme: "welcome", canSwitch: false });
   // The super admin's own choice.
   expect((await admin.put("/api/appearance/me").send({ theme: "classic" })).body.data.theme).toBe("classic");
+});
+
+test("menus: the super admin sees platform pages; principals tidy their school's menus", async () => {
+  const head = await as("head.ts");
+  const teacher = await as("teach.2a");
+  const otherHead = await as("head.oth");
+  const menuOf = async (agent) => (await agent.get("/api/appearance")).body.data.menu;
+
+  // By default the super admin's menu leaves out the school's day-to-day pages.
+  const mine = await menuOf(admin);
+  expect(mine.hidden).toEqual(expect.arrayContaining(["/attendance", "/announcements", "/homework", "/library"]));
+  expect(mine.hidden).not.toContain("/schools");
+  expect(mine.manage.global.roles).toContain("teacher");
+  expect(mine.manage.permissions.teacher).toContain("attendance.mark");
+  // Others see their full menu and can't change anything.
+  expect(await menuOf(teacher)).toEqual({ hidden: [] });
+  expect((await menuOf(head)).manage.school.schools.map((x) => x.name)).toEqual(["Test School"]);
+
+  // The super admin shows Attendance again for themselves and hides Reports for teachers.
+  expect((await admin.put("/api/appearance/menu").send({ role: "admin", hidden: ["/announcements"] })).body.data.menu.hidden).toEqual(["/announcements"]);
+  await admin.put("/api/appearance/menu").send({ role: "teacher", hidden: ["/reports"] });
+  expect((await menuOf(teacher)).hidden).toEqual(["/reports"]);
+  expect((await head.put("/api/appearance/menu").send({ role: "teacher", hidden: [] })).status).toBe(403);
+  expect((await admin.put("/api/appearance/menu").send({ role: "teacher", hidden: ["/nowhere"] })).status).toBe(400);
+
+  // The principal hides Calendar for their school's teachers.
+  const saved = await head.put("/api/appearance/school-menu").send({ school: schoolId(), role: "teacher", hidden: ["/calendar"] });
+  expect(saved.status).toBe(200);
+  expect(saved.body.data.menu.manage.school.schools[0].hidden.teacher).toEqual(["/calendar"]);
+  expect((await menuOf(teacher)).hidden.sort()).toEqual(["/calendar", "/reports"]);
+  // Not for another school, not for principals, and teachers can't.
+  expect((await otherHead.put("/api/appearance/school-menu").send({ school: schoolId(), role: "teacher", hidden: [] })).status).toBe(404);
+  expect((await head.put("/api/appearance/school-menu").send({ school: schoolId(), role: "principal", hidden: [] })).status).toBe(400);
+  expect((await teacher.put("/api/appearance/school-menu").send({ school: schoolId(), role: "teacher", hidden: [] })).status).toBe(403);
+  // School settings saved later keep the menu choice.
+  await head.put(`/api/schools/${schoolId()}/settings`).send({ passPercentage: 40 });
+  expect((await menuOf(teacher)).hidden).toContain("/calendar");
 });

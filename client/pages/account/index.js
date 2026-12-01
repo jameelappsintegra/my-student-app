@@ -3,6 +3,7 @@ import Layout from "../../components/layout/layout";
 import Icon from "../../components/common/Icon";
 import LanguageSelect from "../../components/common/LanguageSelect";
 import LookSettings from "../../components/common/LookSettings";
+import MenuSettings from "../../components/common/MenuSettings";
 import { Avatar, Card, Notice, PageHeader } from "../../components/common";
 import { useAuth } from "../../context/auth";
 import { api, ApiError } from "../../services/api";
@@ -120,6 +121,7 @@ export default function Account() {
         </Card>
         <DisplaySettings />
         <LookSettings />
+        <MenuSettings />
         <Card title="Change password">
           <form onSubmit={changePassword} noValidate className="space-y-2">
             {[["current", "Current password", "current-password"], ["next", "New password (12+ characters)", "new-password"], ["confirm", "New password again", "new-password"]].map(([k, label, ac]) => (

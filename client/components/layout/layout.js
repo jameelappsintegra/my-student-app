@@ -9,6 +9,8 @@ import GlobalSearch from "../search/GlobalSearch";
 import Icon from "../common/Icon";
 import NotificationBell from "../common/NotificationBell";
 import UserMenu from "../common/UserMenu";
+import ThemeMenu from "../common/ThemeMenu";
+import { useHiddenMenu } from "../../hooks/useAppearance";
 import { useT } from "../../lib/i18n";
 
 // Desktop: sidebar + top search bar. Phone: app bar, bottom tab bar and a
@@ -18,6 +20,7 @@ const Layout = ({ title, back, children }) => {
   const { can, user } = useAuth();
   const t = useT();
   const canSearch = can("students.search");
+  const hidden = useHiddenMenu();
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
 
@@ -52,6 +55,7 @@ const Layout = ({ title, back, children }) => {
               </label>
             )}
             <span className="font-semibold text-slate-900 truncate flex-1 px-1">{title ? t(`nav.${title}`) : "EduPro"}</span>
+            <ThemeMenu />
             <NotificationBell />
             {canSearch && (
               <button className="btn btn-ghost btn-sm btn-circle" aria-label="Search students" onClick={() => setSearchOpen(true)}>
@@ -64,6 +68,7 @@ const Layout = ({ title, back, children }) => {
           <div className="hidden lg:flex items-center gap-4 sticky top-0 z-30 bg-slate-50/90 app-canvas-bar backdrop-blur px-8 py-3">
             {canSearch ? <GlobalSearch className="max-w-2xl flex-1 top-search" /> : <div className="flex-1" />}
             <div className="ml-auto flex items-center gap-3">
+              <ThemeMenu />
               <NotificationBell />
               <span className="h-8 w-px bg-slate-200" aria-hidden="true" />
               <UserMenu />
@@ -74,7 +79,7 @@ const Layout = ({ title, back, children }) => {
 
           {/* Phone bottom tabs */}
           <nav className="btm-nav lg:hidden z-30 border-t border-slate-200 bg-white h-16 pb-[env(safe-area-inset-bottom)] box-content" aria-label="Tabs">
-            {tabItems(can, user?.role).map((item) => {
+            {tabItems(can, user?.role, hidden).map((item) => {
                 const active = isActive(router.pathname, item.link);
                 return (
                   <Link key={item.link} href={item.link}>

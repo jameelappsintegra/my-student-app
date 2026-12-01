@@ -18,9 +18,10 @@ export function PageHeader({ title, subtitle, actions }) {
   );
 }
 
-export function Card({ title, children, className = "" }) {
+export function Card({ title, children, className = "", id }) {
   return (
     <section
+      id={id}
       className={`bg-white rounded-2xl border border-slate-200 p-4 md:p-5 ${className}`}
     >
       {title && (

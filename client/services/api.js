@@ -98,6 +98,8 @@ export const api = {
     get: () => request("GET", "/appearance"),
     setMine: (theme) => request("PUT", "/appearance/me", { body: { theme } }),
     save: (body) => request("PUT", "/appearance", { body }),
+    saveMenu: (role, hidden) => request("PUT", "/appearance/menu", { body: { role, hidden } }),
+    saveSchoolMenu: (school, role, hidden) => request("PUT", "/appearance/school-menu", { body: { school, role, hidden } }),
   },
   admissions: {
     list: (params) => request("GET", "/admissions", { params }),
