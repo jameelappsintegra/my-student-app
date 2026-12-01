@@ -160,6 +160,9 @@ describe("students and dashboard", () => {
     expect(res.body.data.totalStudents).toBe(1);
     expect(res.body.data.pendingAdmissions).toBe(1);
     expect(res.body.data.studentsByClass).toEqual([{ className: "2", count: 1 }]);
+    // Real comparisons for the cards: one student enrolled this month, two
+    // applications this week (the enrolled one and Omar's), no attendance yet.
+    expect(res.body.data.trends).toEqual({ newStudentsThisMonth: 1, newApplicationsThisWeek: 2, attendanceChange: null, attendancePreviousDate: null });
   });
 
   test("invalid ids and unknown routes", async () => {

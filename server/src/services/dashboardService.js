@@ -53,8 +53,27 @@ async function getSummary({ school } = {}) {
       .limit(5),
   ]);
 
-  // Latest day with attendance marked (today on a school day).
+  // Latest day with attendance marked (today on a school day), and the one
+  // before it for comparison.
   const latest = await bySchool(db("attendance").whereNot({ status: "holiday" })).orderBy("date", "desc").first("date");
+  const before = latest ? await bySchool(db("attendance").whereNot({ status: "holiday" })).where("date", "<", latest.date).orderBy("date", "desc").first("date") : null;
+  const now = new Date();
+  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  const weekAgo = new Date(now.getTime() - 7 * 86400000);
+  const sixMonthsAgo = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 5, 1));
+  const { rows: monthly } = await db.raw(
+    `select to_char(date at time zone 'UTC', 'YYYY-MM') as month,
+            round(100.0 * sum(case when status in ('present', 'late') then 1 when status = 'half_day' then 0.5 else 0 end)
+                  / nullif(count(*), 0), 1)::float as percentage
+     from attendance where status <> 'holiday' and date >= ? ${school ? "and school_id = ?" : ""}
+     group by 1 order by 1`,
+    school ? [sixMonthsAgo, school] : [sixMonthsAgo]
+  );
+  const [newStudentsThisMonth, newApplicationsThisWeek, previousAttendance] = await Promise.all([
+    count(bySchool(db("students").whereNull("deletedAt").where({ status: "active" }).where("createdAt", ">=", monthStart))),
+    count(bySchool(db("admissions").whereNot({ status: "draft" }).where("createdAt", ">=", weekAgo))),
+    before ? attendanceOn(before.date, school) : null,
+  ]);
   const [schools, counts, attendance, fees] = await Promise.all([
     db("schools").modify((q) => { if (school) q.where({ id: school }); }).select("id", "name", "code", "active").orderBy([{ column: "name" }, { column: "id" }]),
     db("students").whereNull("deletedAt").where({ status: "active" }).groupBy("schoolId").select("schoolId").count({ n: "*" }),
@@ -64,6 +83,16 @@ async function getSummary({ school } = {}) {
   const bySchoolCount = new Map(counts.map((r) => [r.schoolId, r.n]));
 
   return {
+    // Real comparisons for the dashboard cards (no made-up trends).
+    trends: {
+      newStudentsThisMonth,
+      newApplicationsThisWeek,
+      attendanceChange: attendance?.percentage != null && previousAttendance?.percentage != null
+        ? Math.round((attendance.percentage - previousAttendance.percentage) * 10) / 10
+        : null,
+      attendancePreviousDate: previousAttendance?.date || null,
+    },
+    attendanceByMonth: monthly.map((m) => ({ month: m.month, percentage: m.percentage })),
     studentsBySchool: schools.map((s) => ({ id: s.id, name: s.name, code: s.code, active: s.active, count: bySchoolCount.get(s.id) || 0 })),
     attendance,
     fees,

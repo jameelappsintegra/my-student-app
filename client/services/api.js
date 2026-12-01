@@ -94,6 +94,11 @@ export const api = {
     logout: () => request("POST", "/auth/logout", { body: {} }),
   },
   dashboard: (school) => request("GET", "/dashboard", { params: { school } }),
+  appearance: {
+    get: () => request("GET", "/appearance"),
+    setMine: (theme) => request("PUT", "/appearance/me", { body: { theme } }),
+    save: (body) => request("PUT", "/appearance", { body }),
+  },
   admissions: {
     list: (params) => request("GET", "/admissions", { params }),
     get: (id) => request("GET", `/admissions/${id}`),

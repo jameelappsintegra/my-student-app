@@ -130,3 +130,33 @@ test("a school admin must be linked to a school", async () => {
   expect(res.status).toBe(400);
   expect(res.body.errors.map((e) => e.message)).toContain("Choose the school they work for");
 });
+
+test("the super admin picks the look and which roles may switch it", async () => {
+  const head = await as("head.ts");
+  const teacher = await as("teach.2a");
+  // Default: everyone sees the classic look; only the super admin may switch.
+  expect((await teacher.get("/api/appearance")).body.data).toEqual({ theme: "classic", canSwitch: false, themes: ["classic", "welcome"] });
+  expect((await teacher.put("/api/appearance/me").send({ theme: "welcome" })).status).toBe(403);
+  const mine = (await admin.get("/api/appearance")).body.data;
+  expect(mine).toMatchObject({ theme: "classic", canSwitch: true, settings: { defaultTheme: "classic", themeSwitchRoles: [] } });
+  expect(mine.grantableRoles).toEqual(expect.arrayContaining(["teacher", "principal", "schooladmin"]));
+  expect(mine.grantableRoles).not.toContain("admin");
+
+  // Only the super admin changes the rules.
+  expect((await head.put("/api/appearance").send({ themeSwitchRoles: ["principal"] })).status).toBe(403);
+  expect((await admin.put("/api/appearance").send({ themeSwitchRoles: ["admin"] })).status).toBe(400);
+  const saved = await admin.put("/api/appearance").send({ defaultTheme: "welcome", themeSwitchRoles: ["teacher"] });
+  expect(saved.body.data.settings).toEqual({ defaultTheme: "welcome", themeSwitchRoles: ["teacher"] });
+
+  // Everyone now sees the new default; teachers may pick their own.
+  expect((await head.get("/api/appearance")).body.data).toMatchObject({ theme: "welcome", canSwitch: false });
+  expect((await teacher.put("/api/appearance/me").send({ theme: "classic" })).body.data).toMatchObject({ theme: "classic", canSwitch: true });
+  expect((await teacher.get("/api/appearance")).body.data.theme).toBe("classic");
+  expect((await teacher.put("/api/appearance/me").send({ theme: "neon" })).status).toBe(400);
+
+  // Taking the permission away brings back the default look.
+  await admin.put("/api/appearance").send({ themeSwitchRoles: [] });
+  expect((await teacher.get("/api/appearance")).body.data).toMatchObject({ theme: "welcome", canSwitch: false });
+  // The super admin's own choice.
+  expect((await admin.put("/api/appearance/me").send({ theme: "classic" })).body.data.theme).toBe("classic");
+});

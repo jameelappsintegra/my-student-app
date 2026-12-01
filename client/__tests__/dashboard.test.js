@@ -27,6 +27,7 @@ test("renders live counts and the per-class chart", async () => {
       totalStudents: 3,
       pendingAdmissions: 2,
       approvedAwaitingEnrolment: 1,
+      trends: { newStudentsThisMonth: 2, newApplicationsThisWeek: 1, attendanceChange: -1.5, attendancePreviousDate: "2026-11-16" },
       studentsByClass: [{ className: "2", count: 2 }, { className: "LKG", count: 1 }],
       recentAdmissions: [
         { id: "1", firstName: "Aisha", lastName: "Rahman", classApplied: "2", status: "submitted", createdAt: "2026-11-13T00:00:00Z" },
@@ -36,7 +37,11 @@ test("renders live counts and the per-class chart", async () => {
   render(<Dashboard />);
   expect(await screen.findByText("95%")).toBeInTheDocument();
   expect(screen.getByText("₹30,000")).toBeInTheDocument();
-  expect(screen.getByText(/₹12,000 overdue on 3 bills/)).toBeInTheDocument();
+  expect(screen.getByText("₹12,000 overdue")).toBeInTheDocument();
+  // Real comparisons, not made-up trends.
+  expect(screen.getByText("+2 this month")).toBeInTheDocument();
+  expect(screen.getByText("+1 this week")).toBeInTheDocument();
+  expect(screen.getByText(/^-1.5% vs /)).toBeInTheDocument();
   expect(screen.getByText("3 students")).toBeInTheDocument();
   expect(screen.getByText("Aisha Rahman")).toBeInTheDocument();
   // LKG, UKG, 1, 2, ... in class order.
@@ -57,6 +62,8 @@ test("shows empty states when the school has no data", async () => {
   expect(await screen.findByText("No students enrolled yet")).toBeInTheDocument();
   expect(screen.getByText("No applications yet")).toBeInTheDocument();
   expect(screen.queryByTestId("chart")).not.toBeInTheDocument();
+  expect(screen.getByText("Not marked yet")).toBeInTheDocument();
+  expect(screen.getByText("Nothing overdue")).toBeInTheDocument();
 });
 
 test("choosing a school reloads the dashboard for that school", async () => {

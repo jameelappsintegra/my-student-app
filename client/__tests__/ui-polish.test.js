@@ -115,3 +115,69 @@ test("confirmations: nothing happens until confirmed", async () => {
   await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Remove" }));
   expect(yes).toHaveBeenCalledTimes(1);
 });
+
+test("the side menu hides to an icon rail and shows again, remembered on this device", async () => {
+  as("admin");
+  act(() => setPref("sidebar", "open"));
+  const user = userEvent.setup();
+  render(<AuthProvider><Account /></AuthProvider>);
+  const nav = await screen.findByRole("navigation", { name: "Main" });
+  const hide = within(nav).getByRole("button", { name: "Hide menu" });
+  expect(hide).toHaveAttribute("aria-expanded", "true");
+  expect(nav.className).not.toMatch(/lg:w-20/);
+  await user.click(hide);
+  const show = within(nav).getByRole("button", { name: "Show menu" });
+  expect(show).toHaveAttribute("aria-expanded", "false");
+  expect(nav.className).toMatch(/lg:w-20/);
+  expect(window.localStorage.getItem("edupro.sidebar")).toBe("collapsed");
+  // Labels stay readable to screen readers and as tooltips.
+  expect(within(nav).getByRole("link", { name: "Home" })).toHaveAttribute("title", "Home");
+  await user.click(show);
+  expect(within(nav).getByRole("button", { name: "Hide menu" })).toBeInTheDocument();
+  expect(window.localStorage.getItem("edupro.sidebar")).toBe("open");
+});
+
+describe("dashboard look", () => {
+  const appearance = (data) => {
+    api.appearance = {
+      get: jest.fn(() => Promise.resolve({ data })),
+      setMine: jest.fn((theme) => Promise.resolve({ data: { ...data, theme } })),
+      save: jest.fn((body) => Promise.resolve({ message: "Appearance settings saved", data: { ...data, settings: { ...data.settings, ...body } } })),
+    };
+  };
+
+  test("the super admin picks a look, the default and which roles may switch", async () => {
+    as("admin");
+    appearance({ theme: "classic", canSwitch: true, themes: ["classic", "welcome"], settings: { defaultTheme: "classic", themeSwitchRoles: [] }, grantableRoles: ["schooladmin", "principal", "teacher"] });
+    const user = userEvent.setup();
+    render(<AuthProvider><Account /></AuthProvider>);
+    const mine = await screen.findByRole("radiogroup", { name: "Your dashboard look" });
+    await user.click(within(mine).getByRole("radio", { name: /Welcome/ }));
+    expect(api.appearance.setMine).toHaveBeenCalledWith("welcome");
+    await user.click(within(screen.getByRole("radiogroup", { name: "Default look" })).getByRole("radio", { name: /Welcome/ }));
+    await user.click(screen.getByRole("checkbox", { name: "Teachers" }));
+    await user.click(screen.getByRole("checkbox", { name: "Principals" }));
+    expect(screen.getByRole("checkbox", { name: "Super admin (always)" })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Save for everyone" }));
+    expect(api.appearance.save).toHaveBeenCalledWith({ defaultTheme: "welcome", themeSwitchRoles: ["teacher", "principal"] });
+    expect(await screen.findByText("Appearance settings saved")).toBeInTheDocument();
+  });
+
+  test("people whose role may not switch don't see the choice", async () => {
+    as("teacher");
+    appearance({ theme: "welcome", canSwitch: false, themes: ["classic", "welcome"] });
+    render(<AuthProvider><Account /></AuthProvider>);
+    await screen.findByRole("heading", { name: "My account" });
+    await waitFor(() => expect(api.appearance.get).toHaveBeenCalled());
+    expect(screen.queryByRole("radiogroup", { name: "Your dashboard look" })).not.toBeInTheDocument();
+  });
+});
+
+test("the welcome banner greets by name with one next step for the role", async () => {
+  const WelcomeHero = require("../components/home/WelcomeHero").default;
+  as("teacher");
+  render(<AuthProvider><WelcomeHero /></AuthProvider>);
+  expect(await screen.findByRole("heading", { name: "Welcome back, Meena Raj!" })).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Take attendance" })).toHaveAttribute("href", "/attendance");
+  expect(document.querySelectorAll("a a")).toHaveLength(0);
+});

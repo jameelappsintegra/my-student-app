@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useAuth } from "../../context/auth";
 import { useT } from "../../lib/i18n";
 import Icon from "../common/Icon";
+import { BooksIllustration } from "./Illustrations";
 
 // A few tips per role, shown on the home screen until dismissed (per
 // person, on this device).
@@ -21,11 +22,6 @@ export default function GettingStarted() {
   const t = useT();
   const key = user ? `edupro.tour.${user.id}` : null;
   const [show, setShow] = useState(false);
-  // Open on wide screens; a one-line bar on phones.
-  const [wide, setWide] = useState(false);
-  useEffect(() => {
-    try { setWide(window.matchMedia("(min-width: 1024px)").matches); } catch { setWide(false); }
-  }, []);
   useEffect(() => {
     if (!key) return;
     try {
@@ -41,20 +37,32 @@ export default function GettingStarted() {
     setShow(false);
   };
   return (
-    <details className="group rounded-xl border border-primary/30 bg-primary/5 mb-4" open={wide} aria-labelledby="getting-started">
-      <summary className="flex items-center gap-3 px-4 py-3 cursor-pointer list-none">
-        <Icon name="info" className="w-5 h-5 text-primary shrink-0" />
-        <span id="getting-started" className="font-semibold text-slate-900 flex-1">{t("Getting started")} <span className="font-normal text-slate-500">· {tips.length}</span></span>
-        <Icon name="chevronDown" className="w-4 h-4 text-slate-500 transition-transform group-open:rotate-180" />
-        <button type="button" className="btn btn-ghost btn-sm btn-circle" aria-label={t("Got it")} onClick={(e) => { e.preventDefault(); done(); }}><Icon name="x" className="w-4 h-4" /></button>
-      </summary>
-      <ol className="px-4 pb-3 grid grid-cols-1 gap-1 sm:grid-cols-2">
-        {tips.map(([href, text], i) => (
-          <li key={i}>
-            <Link href={href}><a className="flex items-center gap-3 rounded-lg px-2 py-1.5 text-sm text-slate-700 hover:bg-white/60"><span className="w-6 h-6 shrink-0 rounded-full bg-primary text-primary-content text-xs font-semibold grid place-items-center">{i + 1}</span>{t(text)}</a></Link>
-          </li>
-        ))}
-      </ol>
-    </details>
+    <section aria-labelledby="getting-started" className="relative overflow-hidden rounded-2xl mb-6 border border-primary/15 bg-gradient-to-r from-primary/15 via-primary/5 to-sky-100/60 p-4 md:p-6">
+      <svg className="pointer-events-none absolute right-24 top-6 hidden md:block text-primary/30" width="60" height="40" aria-hidden="true">
+        {[0, 1, 2].map((r) => [0, 1, 2, 3].map((c) => <circle key={`${r}${c}`} cx={6 + c * 14} cy={6 + r * 14} r="2.5" fill="currentColor" />))}
+      </svg>
+      <button type="button" className="btn btn-ghost btn-sm btn-circle absolute right-2 top-2" aria-label={t("Got it")} title={t("Got it")} onClick={done}>
+        <Icon name="x" className="w-4 h-4" />
+      </button>
+      <div className="flex items-center gap-6">
+        <BooksIllustration className="hidden md:block w-40 h-32 shrink-0" />
+        <div className="min-w-0 flex-1">
+          <h2 id="getting-started" className="text-xl md:text-2xl font-bold text-slate-900">{t("Getting started")}</h2>
+          <p className="hidden sm:block text-sm text-slate-600 mt-1">{t("Quick actions to get you going")}</p>
+          <ol className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+            {tips.map(([href, text], i) => (
+              <li key={i}>
+                <Link href={href}>
+                  <a className="flex h-full items-center gap-3 rounded-xl bg-white/90 px-3 py-2.5 text-sm font-medium text-slate-700 shadow-sm hover:shadow-md hover:text-primary transition">
+                    <span className="w-7 h-7 shrink-0 rounded-full bg-primary text-primary-content text-xs font-semibold grid place-items-center">{i + 1}</span>
+                    <span className="leading-snug">{t(text)}</span>
+                  </a>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </section>
   );
 }

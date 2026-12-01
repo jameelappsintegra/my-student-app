@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import Layout from "../../components/layout/layout";
 import Icon from "../../components/common/Icon";
 import LanguageSelect from "../../components/common/LanguageSelect";
+import LookSettings from "../../components/common/LookSettings";
 import { Avatar, Card, Notice, PageHeader } from "../../components/common";
 import { useAuth } from "../../context/auth";
 import { api, ApiError } from "../../services/api";
@@ -118,6 +119,7 @@ export default function Account() {
           {cropping && <PhotoCropper file={cropping} title="Your photo" onCancel={() => setCropping(null)} onDone={upload} />}
         </Card>
         <DisplaySettings />
+        <LookSettings />
         <Card title="Change password">
           <form onSubmit={changePassword} noValidate className="space-y-2">
             {[["current", "Current password", "current-password"], ["next", "New password (12+ characters)", "new-password"], ["confirm", "New password again", "new-password"]].map(([k, label, ac]) => (

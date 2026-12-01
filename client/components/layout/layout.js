@@ -8,6 +8,7 @@ import { useAuth } from "../../context/auth";
 import GlobalSearch from "../search/GlobalSearch";
 import Icon from "../common/Icon";
 import NotificationBell from "../common/NotificationBell";
+import UserMenu from "../common/UserMenu";
 import { useT } from "../../lib/i18n";
 
 // Desktop: sidebar + top search bar. Phone: app bar, bottom tab bar and a
@@ -60,12 +61,16 @@ const Layout = ({ title, back, children }) => {
           </header>
 
           {/* Desktop search bar */}
-          <div className="hidden lg:flex items-center gap-3 sticky top-0 z-30 bg-slate-50/95 backdrop-blur border-b border-slate-200 px-8 py-3">
-            {canSearch ? <GlobalSearch className="max-w-xl flex-1" /> : <div className="flex-1" />}
-            <NotificationBell />
+          <div className="hidden lg:flex items-center gap-4 sticky top-0 z-30 bg-slate-50/90 backdrop-blur px-8 py-3">
+            {canSearch ? <GlobalSearch className="max-w-2xl flex-1 top-search" /> : <div className="flex-1" />}
+            <div className="ml-auto flex items-center gap-3">
+              <NotificationBell />
+              <span className="h-8 w-px bg-slate-200" aria-hidden="true" />
+              <UserMenu />
+            </div>
           </div>
 
-          <main className="flex-1 p-4 md:p-8 pb-24 lg:pb-8 max-w-6xl w-full">{children}</main>
+          <main className="flex-1 p-4 md:p-8 pb-24 lg:pb-8 max-w-[96rem] w-full">{children}</main>
 
           {/* Phone bottom tabs */}
           <nav className="btm-nav lg:hidden z-30 border-t border-slate-200 bg-white h-16 pb-[env(safe-area-inset-bottom)] box-content" aria-label="Tabs">

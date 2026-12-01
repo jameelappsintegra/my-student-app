@@ -195,3 +195,19 @@ html.dark {
   .badge-warning { color: #fcd34d; }
   .badge-info { color: #7dd3fc; }
 }
+
+/* Side menu: deep navy whatever the role colour or light/dark mode. */
+.side-nav {
+  background: linear-gradient(180deg, #172463 0%, #0f1a4d 55%, #0b1340 100%);
+}
+.side-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.15) transparent;
+}
+
+/* The "Welcome" look's banner: a blue sky with soft light. */
+.welcome-hero {
+  background:
+    radial-gradient(60% 120% at 85% 20%, rgb(255 255 255 / 0.25), transparent 60%),
+    linear-gradient(120deg, #3b5bdb 0%, #4c6ef5 45%, #74a7fe 100%);
+}
