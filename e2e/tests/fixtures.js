@@ -26,6 +26,9 @@ async function api(request, method, path, data) {
 // Picks a choice in a chip group (or the dropdown a long list falls back
 // to): pick(page, "School", { label: "E2E Test School" }) or pick(page, "Class", "4").
 async function pick(page, name, choice) {
+  // Choices (schools, children) load after the page opens; on a slow
+  // machine they can take a few seconds, so wait for loading to finish.
+  await page.waitForLoadState("networkidle").catch(() => {});
   const group = page.getByRole("radiogroup", { name });
   const select = page.getByRole("combobox", { name });
   // A single choice (one school, one child) is picked automatically and not shown.
