@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.edupro.school",
+      "sha256_cert_fingerprints": [
+        "A8:CA:3E:0D:27:65:E9:71:58:77:D6:38:DA:5A:CD:D0:0B:1C:E1:AA:87:B8:02:E3:73:8F:EF:75:88:AD:6E:C1"
+      ]
+    }
+  }
+]
