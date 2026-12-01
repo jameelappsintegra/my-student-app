@@ -72,9 +72,11 @@ EduPro is a school management app. This repository holds three parts:
 
 ## Roles
 
+> 📘 **User guide:** step-by-step workflows for every role are in [`docs/wiki`](docs/wiki/Home.md), written as GitHub wiki pages.
+
 | Role | Sees | Can do | Theme |
 | --- | --- | --- | --- |
-| Super admin | All schools | Everything, including creating schools, user accounts and the audit log | Indigo |
+| Super admin | All schools | Everything, including creating schools, user accounts and the audit log | Blue |
 | School admin (school office / enroller) | Their own school | Admissions (enter, review, approve, enrol), student records, bulk import, fees, attendance, reports, certificates and announcements. No schools, users or audit log | Blue |
 | Principal (head of school or department) | Their own schools | Dashboard, all students, attendance, marks, fees (view), every report; approves sharing requests | Teal |
 | Teacher | Their assigned classes | Attendance register, marks, student photos, class reports; can request records from other schools | Green |
