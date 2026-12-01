@@ -198,6 +198,13 @@ html.dark {
   }
 }
 
+// Student profile: the next / previous student slides in.
+@keyframes student-in-next { from { opacity: 0; transform: translateX(2.5rem); } to { opacity: 1; transform: none; } }
+@keyframes student-in-prev { from { opacity: 0; transform: translateX(-2.5rem); } to { opacity: 1; transform: none; } }
+.student-enter-next { animation: student-in-next 0.22s ease-out; }
+.student-enter-prev { animation: student-in-prev 0.22s ease-out; }
+@media (prefers-reduced-motion: reduce) { .student-enter-next, .student-enter-prev { animation: none; } }
+
 // ---------- Tabs ----------
 // One look for every tab bar: a soft grey track with plain labels; the
 // open tab is a white raised pill.

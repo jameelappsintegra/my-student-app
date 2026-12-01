@@ -263,11 +263,13 @@ export function Details({ items }) {
   const shown = items.filter(([, v]) => v !== undefined && v !== null && v !== "");
   if (!shown.length) return <p className="text-sm text-slate-500">Nothing recorded.</p>;
   return (
-    <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
+    // Phones: one row per item, the label on the left in grey and the value
+    // on the right in bold, with a line between rows. Wider: two columns.
+    <dl className="grid grid-cols-1 divide-y divide-slate-100 sm:divide-y-0 sm:grid-cols-2 sm:gap-x-6 sm:gap-y-3">
       {shown.map(([label, value]) => (
-        <div key={label} className="min-w-0">
-          <dt className="text-xs uppercase tracking-wide text-slate-500">{label}</dt>
-          <dd className="text-sm text-slate-800 break-words">{value}</dd>
+        <div key={label} className="min-w-0 flex items-baseline justify-between gap-4 py-2.5 first:pt-0 last:pb-0 sm:block sm:py-0">
+          <dt className="shrink-0 text-sm text-slate-500 sm:text-xs sm:uppercase sm:tracking-wide">{label}</dt>
+          <dd className="min-w-0 text-right text-[15px] font-semibold text-slate-900 break-words sm:text-left sm:text-sm sm:font-medium sm:text-slate-800">{value}</dd>
         </div>
       ))}
     </dl>

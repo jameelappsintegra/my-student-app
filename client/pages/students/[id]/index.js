@@ -14,6 +14,8 @@ import { api } from "../../../services/api";
 import { formatDate, fullName } from "../../../constants";
 import { useAuth } from "../../../context/auth";
 import TabBar from "../../../components/common/TabBar";
+import Icon from "../../../components/common/Icon";
+import { setDirection, swipeHandlers, takeDirection, useStudentNeighbours } from "../../../lib/studentNav";
 
 const TABS = [
   ["overview", "Overview"],
@@ -73,6 +75,17 @@ export default function StudentProfile() {
     router.replace({ pathname: router.pathname, query: { id, ...(k === "overview" ? {} : { tab: k }) } }, undefined, { shallow: true, scroll: false });
 
   const s = student || data?.student;
+  const nav = useStudentNeighbours(s, !shared);
+  // Same tab on the next student; replace (not push) so Back still returns to the list.
+  const go = (target, dir) => {
+    if (!target) return;
+    setDirection(dir);
+    router.replace({ pathname: router.pathname, query: { id: target.id, ...(tab === "overview" ? {} : { tab }) } });
+  };
+  const swipe = swipeHandlers((dir) => go(dir === "next" ? nav?.next : nav?.prev, dir));
+  const [enter, setEnter] = useState(null);
+  useEffect(() => { if (s?.id) setEnter(takeDirection()); }, [s?.id]);
+
   return (
     <Layout title={s ? fullName(s) : "Student"} back>
       {loading && !data ? (
@@ -80,8 +93,21 @@ export default function StudentProfile() {
       ) : error ? (
         <ErrorState error={error.status === 404 ? { message: "This student doesn't exist or has been deleted." } : error} onRetry={reload} />
       ) : (
-        <div className="space-y-4">
+        <div key={s.id} className={`space-y-4 ${enter ? `student-enter-${enter}` : ""}`} {...swipe}>
           <Notice message={notice} onDismiss={() => setNotice(null)} />
+          {nav && (
+            <nav aria-label="Other students" className="flex items-center gap-2 -mb-1">
+              <button type="button" className="btn btn-ghost btn-sm gap-1 px-2 normal-case min-w-0" disabled={!nav.prev} onClick={() => go(nav.prev, "prev")} aria-label={nav.prev ? `Previous student: ${nav.prev.name}` : "No previous student"}>
+                <Icon name="back" className="w-4 h-4 shrink-0" /><span className="hidden sm:inline truncate max-w-[12rem]">{nav.prev?.name || "Previous"}</span>
+              </button>
+              <p className="flex-1 text-center text-xs text-slate-500">
+                {nav.position} of {nav.total}<span className="sm:hidden"> · swipe to move</span>
+              </p>
+              <button type="button" className="btn btn-ghost btn-sm gap-1 px-2 normal-case min-w-0" disabled={!nav.next} onClick={() => go(nav.next, "next")} aria-label={nav.next ? `Next student: ${nav.next.name}` : "No next student"}>
+                <span className="hidden sm:inline truncate max-w-[12rem]">{nav.next?.name || "Next"}</span><Icon name="chevronRight" className="w-4 h-4 shrink-0" />
+              </button>
+            </nav>
+          )}
           {shared && (
             <div className="alert alert-info py-2" role="status">
               <span>Shared with you by {s.school?.name}, read-only, until {formatDate(shared.expiresAt)}. Includes: {shared.scopes.join(", ")}.</span>
@@ -122,6 +148,15 @@ export default function StudentProfile() {
             {tab === "services" && <ServicesTab studentId={s.id} />}
             {tab === "fees" && data.fees && <FeesTab studentId={s.id} fees={data.fees} onChanged={changed} canEdit={!shared && can("fees.manage")} />}
           </div>
+          {nav?.next && (
+            <button type="button" onClick={() => go(nav.next, "next")} className="w-full flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-left hover:border-primary/50 transition">
+              <span className="min-w-0 flex-1">
+                <span className="block text-xs text-slate-500">Next student · {nav.position + 1} of {nav.total}</span>
+                <span className="block font-semibold text-slate-900 truncate">{nav.next.name}</span>
+              </span>
+              <span className="w-10 h-10 shrink-0 rounded-full bg-primary/10 text-primary grid place-items-center"><Icon name="arrowRight" className="w-5 h-5" /></span>
+            </button>
+          )}
         </div>
       )}
     </Layout>

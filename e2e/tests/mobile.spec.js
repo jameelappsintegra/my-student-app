@@ -95,3 +95,31 @@ test("a long page scrolls with a finger and the app bar stays on top", async ({ 
   // Next.js returns to the top once the new page has rendered.
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
 });
+
+test("on a phone, swipe a student's profile to the next student; Back returns to the list", async ({ page }) => {
+  await seedStudent(page.request, uniqueChild());
+  await seedStudent(page.request, uniqueChild());
+  await page.goto("/students");
+  await page.waitForLoadState("networkidle");
+  const href = await page.locator("main a:visible").evaluateAll((as) => as.map((a) => a.getAttribute("href")).find((h) => /^\/students\/[0-9a-f-]{36}$/.test(h || "")));
+  await page.locator(`main a[href="${href}"]:visible`).first().click();
+  await expect(page).toHaveURL(/\/students\/[0-9a-f-]{36}/);
+  const first = page.url();
+  const others = page.getByRole("navigation", { name: "Other students" });
+  await expect(others).toContainText(/1 of \d+/);
+  // Details read as rows: grey label on the left, bold value on the right.
+  const row = page.getByRole("tabpanel").locator("dl > div").first();
+  expect(await row.evaluate((r) => getComputedStyle(r).display)).toBe("flex");
+  // Swipe left with a finger.
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 320, y: 450 }] });
+  for (let i = 1; i <= 8; i++) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: 320 - i * 30, y: 452 }] });
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await expect(page).not.toHaveURL(first);
+  await expect(others).toContainText(/2 of \d+/);
+  // The arrow goes back, and the app's Back returns to the list (not student by student).
+  await others.getByRole("button", { name: /Previous student/ }).click();
+  await expect(page).toHaveURL(first);
+  await page.getByRole("button", { name: "Back" }).click();
+  await expect(page).toHaveURL(/\/students$/);
+});

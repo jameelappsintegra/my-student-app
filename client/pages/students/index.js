@@ -12,6 +12,7 @@ import { api } from "../../services/api";
 import { SortTh } from "../../components/common/SortTh";
 import { CLASSES, STUDENT_STATUS, classLabel, formatDate, fullName, humanize } from "../../constants";
 import { useAuth } from "../../context/auth";
+import { rememberStudents } from "../../lib/studentNav";
 
 const Students = () => {
   const { schools } = useSchools();
@@ -44,6 +45,8 @@ const Students = () => {
       }),
     [page, school, className, section, query, sort]
   );
+  // The profile moves to the next / previous student in this list.
+  useEffect(() => { if (data) rememberStudents(data); }, [data]);
   const filtered = Boolean(school || className || section || query);
   const reset = (fn) => (e) => {
     setPage(1);
