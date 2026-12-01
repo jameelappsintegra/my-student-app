@@ -105,6 +105,13 @@ a {
   .table-stack-always tbody { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
+// Admissions on phones: the "New Admission" banner.
+.admission-banner {
+  background: radial-gradient(60% 90% at 90% 0%, rgb(255 255 255 / 0.7), transparent 70%), linear-gradient(110deg, #dbe7fd 0%, #e8effe 60%, #eef3ff 100%);
+}
+html.dark .admission-banner { background: linear-gradient(110deg, #1e3a8a55, #1e293b); }
+html.dark .admission-banner h2 { color: #f1f5f9; }
+
 // ---------- Sign-in page ----------
 .login-page {
   position: relative;
