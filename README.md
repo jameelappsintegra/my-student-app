@@ -70,6 +70,10 @@ EduPro is a school management app. This repository holds three parts:
 > - The session cookie is httpOnly and SameSite=Strict, and expires after 8 hours.
 > - Five failed attempts lock the account for 15 minutes, and sign-ins are rate limited per IP.
 
+## Android app
+
+`android/` holds a small Android app that opens EduPro full-screen (a Trusted Web Activity). GitHub Actions builds the APK (Actions → *Android app* → Artifacts); see [`android/README.md`](android/README.md) for signing and installing.
+
 ## Roles
 
 > 📘 **User guide:** step-by-step workflows for every role are in [`docs/wiki`](docs/wiki/Home.md), written as GitHub wiki pages.

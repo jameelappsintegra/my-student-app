@@ -1,0 +1,62 @@
+// EduPro for Android: a Trusted Web Activity that opens the EduPro website
+// full-screen (no browser bar) once the site's /.well-known/assetlinks.json
+// lists this app's signing certificate.
+plugins {
+    id "com.android.application"
+}
+
+def host = project.findProperty("eduproHost") ?: "edupro-a0nc.onrender.com"
+
+// Release signing comes from environment variables (CI secrets) or a local
+// keystore; nothing secret is kept in the repository.
+def ks = System.getenv("ANDROID_KEYSTORE_FILE")
+
+android {
+    namespace "com.edupro.school"
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.edupro.school"
+        minSdk 21
+        targetSdk 34
+        versionCode Integer.parseInt(System.getenv("ANDROID_VERSION_CODE") ?: "1")
+        versionName System.getenv("ANDROID_VERSION_NAME") ?: "1.0.0"
+        resValue "string", "app_name", "EduPro"
+        resValue "string", "launch_url", "https://${host}/"
+        resValue "string", "host_name", host
+        resValue "string", "asset_statements", """[{ \\"relation\\": [\\"delegate_permission/common.handle_all_urls\\"], \\"target\\": { \\"namespace\\": \\"web\\", \\"site\\": \\"https://${host}\\" } }]"""
+        manifestPlaceholders = [hostName: host]
+    }
+
+    signingConfigs {
+        release {
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig ks ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    // The app is a thin wrapper around the website; skip the release lint pass.
+    lint {
+        checkReleaseBuilds false
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation "com.google.androidbrowserhelper:androidbrowserhelper:2.5.0"
+}
