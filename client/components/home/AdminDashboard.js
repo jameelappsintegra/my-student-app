@@ -27,9 +27,9 @@ const TONES = {
 function MetricCard({ tone, icon, label, value, valueClass = "", trend, href }) {
   const c = TONES[tone];
   const body = (
-    <div className="relative h-full overflow-hidden rounded-2xl bg-white border border-slate-100 pl-4 pr-3 pt-4 pb-7 md:pl-5 shadow-[0_2px_10px_rgba(15,23,42,0.06)] transition hover:shadow-md">
+    <div className="relative h-full overflow-hidden rounded-2xl bg-white border border-slate-100 pl-3.5 pr-3 pt-3 pb-5 sm:pl-4 sm:pt-4 sm:pb-7 md:pl-5 shadow-[0_2px_10px_rgba(15,23,42,0.06)] transition hover:shadow-md">
       <div className="relative z-10 flex items-start gap-3">
-        <span className={`w-12 h-12 xl:w-14 xl:h-14 shrink-0 rounded-full grid place-items-center ${c.icon}`}>
+        <span className={`w-11 h-11 sm:w-12 sm:h-12 xl:w-14 xl:h-14 shrink-0 rounded-full grid place-items-center ${c.icon}`}>
           <Icon name={`${icon}Solid`} className="w-6 h-6" strokeWidth={2.2} />
         </span>
         <div className="min-w-0 pt-0.5">

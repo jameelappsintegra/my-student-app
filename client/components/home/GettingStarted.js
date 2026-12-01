@@ -51,7 +51,7 @@ export default function GettingStarted() {
     <li key={i}>
       <Link href={href}>
         <a className={cls}>
-          <span className="w-7 h-7 shrink-0 rounded-full bg-primary text-primary-content text-sm font-semibold grid place-items-center">{i + 1}</span>
+          <span className="w-6 h-6 sm:w-7 sm:h-7 shrink-0 rounded-full bg-primary text-primary-content text-sm font-semibold grid place-items-center">{i + 1}</span>
           <span className="leading-snug">{t(text)}</span>
         </a>
       </Link>
@@ -60,7 +60,7 @@ export default function GettingStarted() {
   return (
     <>
       {show && (
-        <section aria-labelledby="getting-started" className="getting-started relative overflow-hidden rounded-2xl mb-5 border border-white shadow-sm px-4 py-4 md:pl-3 md:pr-6 md:py-4">
+        <section aria-labelledby="getting-started" className="getting-started relative overflow-hidden rounded-2xl mb-4 sm:mb-5 border border-white shadow-sm p-3 sm:px-4 sm:py-4 md:pl-3 md:pr-6 md:py-4">
           <svg className="pointer-events-none absolute right-48 top-7 hidden lg:block text-primary/25" width="44" height="40" aria-hidden="true">
             {[[22, 4], [8, 12], [22, 20], [36, 12], [8, 28], [22, 36], [36, 28]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="2.6" fill="currentColor" />)}
           </svg>
@@ -69,15 +69,15 @@ export default function GettingStarted() {
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-start gap-3">
                 <div className="min-w-0 flex-1">
-                  <h2 id="getting-started" className="text-2xl md:text-[28px] font-bold text-slate-900 leading-tight">{t("Getting Started")}</h2>
-                  <p className="text-sm text-slate-700 mt-1">{t("Quick actions to manage your school efficiently")}</p>
+                  <h2 id="getting-started" className="text-xl sm:text-2xl md:text-[28px] font-bold text-slate-900 leading-tight">{t("Getting Started")}</h2>
+                  <p className="hidden sm:block text-sm text-slate-700 mt-1">{t("Quick actions to manage your school efficiently")}</p>
                 </div>
-                <button type="button" onClick={() => setGuide(true)} className="btn btn-sm h-10 min-h-0 rounded-xl border-primary bg-white/70 text-primary hover:bg-white hover:border-primary gap-2 normal-case text-sm font-semibold px-4">
+                <button type="button" onClick={() => setGuide(true)} className="btn btn-sm h-9 sm:h-10 min-h-0 rounded-xl border-primary bg-white/70 text-primary hover:bg-white hover:border-primary gap-2 normal-case text-sm font-semibold px-3 sm:px-4">
                   {t("View Guide")}<Icon name="arrowRight" className="w-4 h-4" />
                 </button>
               </div>
-              <ol className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:flex xl:flex-nowrap [&>li]:min-w-0">
-                {steps("flex h-full items-center gap-3 rounded-xl bg-white/95 px-3.5 py-2.5 text-sm font-medium text-slate-800 shadow-sm hover:shadow-md hover:text-primary transition")}
+              <ol className="mt-2.5 sm:mt-3 grid grid-cols-2 gap-2 sm:gap-3 xl:flex xl:flex-nowrap [&>li]:min-w-0">
+                {steps("flex h-full items-center gap-2 sm:gap-3 rounded-xl bg-white/95 px-2.5 sm:px-3.5 py-2 sm:py-2.5 text-[13px] sm:text-sm font-medium text-slate-800 shadow-sm hover:shadow-md hover:text-primary transition")}
               </ol>
             </div>
           </div>

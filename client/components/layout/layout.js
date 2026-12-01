@@ -44,7 +44,7 @@ const Layout = ({ title, back, children }) => {
         />
         <div className="drawer-content flex flex-col bg-slate-50 app-canvas min-h-screen">
           {/* Phone app bar */}
-          <header className="lg:hidden sticky top-0 z-30 flex items-center gap-1 bg-white/95 backdrop-blur border-b border-slate-200 px-2 pt-[env(safe-area-inset-top)] h-14 box-content">
+          <header className="lg:hidden sticky top-0 z-30 flex items-center gap-1 bg-white/95 backdrop-blur border-b border-slate-200 px-1.5 pt-[env(safe-area-inset-top)] h-12 box-content">
             {back ? (
               <button className="btn btn-ghost btn-sm btn-circle" aria-label="Back" onClick={() => router.back()}>
                 <Icon name="back" />
@@ -75,10 +75,10 @@ const Layout = ({ title, back, children }) => {
             </div>
           </div>
 
-          <main className="flex-1 p-4 md:px-8 md:pt-5 md:pb-8 lg:pl-8 lg:pr-6 pb-24 lg:pb-8 max-w-[96rem] w-full">{children}</main>
+          <main className="flex-1 px-3 pt-3 pb-[4.75rem] sm:p-4 sm:pb-20 md:px-8 md:pt-5 md:pb-8 lg:pl-8 lg:pr-6 lg:pb-8 max-w-[96rem] w-full">{children}</main>
 
           {/* Phone bottom tabs */}
-          <nav className="btm-nav lg:hidden z-30 border-t border-slate-200 bg-white h-16 pb-[env(safe-area-inset-bottom)] box-content" aria-label="Tabs">
+          <nav className="btm-nav lg:hidden z-30 border-t border-slate-200 bg-white h-14 pb-[env(safe-area-inset-bottom)] box-content" aria-label="Tabs">
             {tabItems(can, user?.role, hidden).map((item) => {
                 const active = isActive(router.pathname, item.link);
                 return (
