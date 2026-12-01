@@ -202,7 +202,7 @@ export default function AttendanceRegister() {
           </Card>
           <p className="text-xs text-slate-500 mt-2">P present · A absent · L late · ½ half day · Lv leave. Tap a name to see that student&apos;s calendar.</p>
           {saveError && <div className="alert alert-error mt-3" role="alert"><span>{saveError.message}</span></div>}
-          <div className={`${changes.length ? "sticky bottom-20 lg:bottom-4" : ""} z-10 flex justify-end mt-4`}>
+          <div className={`${changes.length ? "sticky bottom-[4.25rem] lg:bottom-4" : ""} z-10 flex justify-end mt-4`}>
             <button className={`btn btn-primary shadow-lg ${saving ? "loading" : ""}`} onClick={save} disabled={saving || !changes.length}>
               {changes.length ? `Save attendance (${changes.length} ${changes.length === 1 ? "change" : "changes"})` : "All saved"}
             </button>

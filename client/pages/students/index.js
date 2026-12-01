@@ -194,7 +194,7 @@ const Students = () => {
       {can("students.manage") && <div className="h-20 sm:hidden" aria-hidden="true" />}
       {can("students.manage") && (
         <Link href="/students/new">
-          <a className="sm:hidden btn btn-primary btn-circle btn-lg fixed right-4 bottom-24 z-20 shadow-lg" aria-label="Add student">
+          <a className="sm:hidden btn btn-primary btn-circle btn-lg fixed right-4 bottom-20 z-20 shadow-lg" aria-label="Add student">
             <Icon name="plus" className="w-6 h-6" />
           </a>
         </Link>

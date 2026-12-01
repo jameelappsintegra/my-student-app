@@ -21,9 +21,9 @@ function DisplaySettings() {
       <div className="grid gap-4 grid-cols-1 sm:grid-cols-2">
         <div className="min-w-0">
           <p className="label-text font-medium mb-2" id="appearance-label">{t("Appearance")}</p>
-          <div className="tabs tabs-boxed bg-slate-100 p-1 grid grid-cols-3 w-full" role="radiogroup" aria-labelledby="appearance-label">
+          <div className="tabs tabs-boxed grid grid-cols-3 w-full" role="radiogroup" aria-labelledby="appearance-label">
             {[["system", t("Auto"), "settings"], ["light", t("Light"), "sun"], ["dark", t("Dark"), "moon"]].map(([k, l, icon]) => (
-              <button key={k} type="button" role="radio" aria-checked={prefs.mode === k} className={`tab tab-sm h-9 gap-1.5 rounded-md min-w-0 px-1 ${prefs.mode === k ? "tab-active" : ""}`} onClick={() => setPref("mode", k)}>
+              <button key={k} type="button" role="radio" aria-checked={prefs.mode === k} className={`tab tab-sm gap-1.5 min-w-0 px-1 ${prefs.mode === k ? "tab-active" : ""}`} onClick={() => setPref("mode", k)}>
                 <Icon name={icon} className="w-4 h-4" />{l}
               </button>
             ))}

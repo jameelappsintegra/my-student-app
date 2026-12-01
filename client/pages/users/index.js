@@ -10,6 +10,7 @@ import { useAuth } from "../../context/auth";
 import { api, ApiError } from "../../services/api";
 import { CLASSES, classLabel, formatDateTime, ROLE_LABEL } from "../../constants";
 import PhotoCropper from "../../components/common/PhotoCropper";
+import TabBar from "../../components/common/TabBar";
 
 // Roles linked to whole schools.
 const SCHOOL_LINKED = ["principal", "librarian", "schooladmin"];
@@ -316,11 +317,11 @@ export default function Users() {
       <PageHeader title="Users" actions={<>{role === "student" && <button className="btn btn-outline gap-1" onClick={() => setDialog({ kind: "bulk" })}><Icon name="users" className="w-4 h-4" />Logins for a class</button>}<button className="btn btn-primary gap-1" onClick={() => setDialog({ kind: "edit" })}><Icon name="userPlus" className="w-4 h-4" />New {ROLE_LABEL[role].toLowerCase()}</button></>} />
       <Notice message={notice} onDismiss={() => setNotice(null)} />
       <div className="mb-4">
-        <div className="tabs tabs-boxed bg-white border border-slate-200 flex flex-wrap gap-1 sm:inline-flex" role="tablist">
+        <TabBar label="Role">
           {ROLES.map(([k, label]) => (
             <button key={k} role="tab" aria-selected={role === k} className={`tab whitespace-nowrap ${role === k ? "tab-active" : ""}`} onClick={() => setRole(k)}>{label}</button>
           ))}
-        </div>
+        </TabBar>
       </div>
       <input ref={fileRef} type="file" accept="image/*" className="hidden" aria-label="Choose photo" onChange={(e) => {
         const file = e.target.files?.[0];

@@ -6,6 +6,7 @@ import ClassPicker from "../../components/forms/ClassPicker";
 import { useAuth } from "../../context/auth";
 import { api } from "../../services/api";
 import { classLabel } from "../../constants";
+import TabBar from "../../components/common/TabBar";
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const PERIODS = [1, 2, 3, 4, 5, 6, 7, 8];
@@ -18,10 +19,10 @@ function Grid({ entries, onCell, showClass }) {
   return (
     <>
     <div className="md:hidden">
-      <div className="grid grid-cols-6 gap-1 mb-3" role="tablist" aria-label="Day">
+      <div className="tabs tabs-boxed grid grid-cols-6 mb-3" role="tablist" aria-label="Day">
         {DAYS.map((d, i) => (
           <button key={d} type="button" role="tab" aria-selected={day === i + 1} onClick={() => setDay(i + 1)}
-            className={`btn btn-sm px-0 ${day === i + 1 ? "btn-primary" : "btn-ghost bg-slate-100"}`}>{d}</button>
+            className={`tab tab-sm px-0 ${day === i + 1 ? "tab-active" : ""}`}>{d}</button>
         ))}
       </div>
       <ul className="space-y-2" aria-label={`${DAYS[day - 1]} periods`}>
@@ -134,10 +135,10 @@ export default function Timetable() {
     <Layout title="Timetable">
       <PageHeader title="Timetable" />
       {user?.role === "teacher" && (
-        <div className="tabs tabs-boxed bg-white border border-slate-200 inline-flex flex-wrap mb-4" role="tablist">
+        <TabBar label="Timetable view" className="mb-4">
           <button role="tab" aria-selected={tab === "mine"} className={`tab ${tab === "mine" ? "tab-active" : ""}`} onClick={() => setTab("mine")}>My timetable</button>
           <button role="tab" aria-selected={tab === "class"} className={`tab ${tab === "class" ? "tab-active" : ""}`} onClick={() => setTab("class")}>A class</button>
-        </div>
+        </TabBar>
       )}
       {family ? kids.length > 1 && (
         <Chips aria-label="Child" className="mb-4" value={kids.find((k) => k.school.id === cls.school && k.className === cls.className && (k.section || "") === cls.section)?.id || ""}

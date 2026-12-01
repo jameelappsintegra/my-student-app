@@ -85,7 +85,7 @@ export default function Chips({ value, onChange, children, options, label, name,
         aria-invalid={rest["aria-invalid"]}
         aria-describedby={rest["aria-describedby"]}
         className={segmented
-          ? `tabs tabs-boxed bg-slate-100 p-1 grid w-full ${{ 2: "grid-cols-2", 3: "grid-cols-3", 4: "grid-cols-4" }[opts.length] || "grid-flow-col auto-cols-fr"}`
+          ? `tabs tabs-boxed grid w-full ${{ 2: "grid-cols-2", 3: "grid-cols-3", 4: "grid-cols-4" }[opts.length] || "grid-flow-col auto-cols-fr"}`
           : `flex flex-wrap gap-1.5 ${rest["aria-invalid"] ? "rounded-lg ring-2 ring-error ring-offset-1 p-0.5" : ""}`}
       >
         {opts.map((o, i) => {
@@ -103,7 +103,7 @@ export default function Chips({ value, onChange, children, options, label, name,
               onClick={() => fire(o.value)}
               onKeyDown={(e) => move(e, i)}
               className={segmented
-                ? `tab tab-sm h-8 rounded-md px-2 whitespace-nowrap ${on ? "tab-active" : ""}`
+                ? `tab tab-sm px-2 whitespace-nowrap ${on ? "tab-active" : ""}`
                 : `btn btn-${size} rounded-full px-3 font-medium normal-case ${on ? "btn-primary" : "btn-ghost bg-slate-100 border border-slate-200 text-slate-700"}`}
             >
               {o.label}

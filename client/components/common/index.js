@@ -8,7 +8,7 @@ import { getPref } from "../../lib/preferences";
 // the heading is kept for screen readers only and the subtitle is hidden.
 export function PageHeader({ title, subtitle, actions }) {
   return (
-    <div className={`flex flex-wrap items-start justify-between gap-3 ${actions ? "mb-4" : "mb-0"} lg:mb-6`}>
+    <div className={`flex flex-wrap items-start justify-between gap-3 ${actions ? "mb-3 sm:mb-4" : "mb-0"} lg:mb-6`}>
       <div className="min-w-0">
         <h1 className="sr-only lg:not-sr-only text-2xl md:text-[26px] font-semibold text-slate-900">{title}</h1>
         {subtitle && <p className="hidden lg:block text-sm text-slate-500 mt-1">{subtitle}</p>}
@@ -22,10 +22,10 @@ export function Card({ title, children, className = "", id }) {
   return (
     <section
       id={id}
-      className={`bg-white rounded-2xl border border-slate-200 p-4 md:p-5 ${className}`}
+      className={`bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 md:p-5 ${className}`}
     >
       {title && (
-        <h2 className="text-base font-semibold text-slate-800 mb-4">{title}</h2>
+        <h2 className="text-base font-semibold text-slate-800 mb-3 sm:mb-4">{title}</h2>
       )}
       {children}
     </section>
@@ -288,7 +288,7 @@ export function NoAccess() {
 // under it, and settles at the end of the form.
 export function StickyActions({ children }) {
   return (
-    <div data-sticky-actions className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] lg:bottom-0 z-20 -mx-4 md:-mx-8 lg:ml-[-2rem] lg:mr-[-1.5rem] mt-4 px-4 md:px-8 lg:pr-6 py-3 bg-white/95 backdrop-blur border-t border-slate-200 flex flex-wrap justify-end items-center gap-2">
+    <div data-sticky-actions className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] lg:bottom-0 z-20 -mx-3 sm:-mx-4 md:-mx-8 lg:ml-[-2rem] lg:mr-[-1.5rem] mt-3 sm:mt-4 px-3 sm:px-4 md:px-8 lg:pr-6 py-2.5 sm:py-3 bg-white/95 backdrop-blur border-t border-slate-200 flex flex-wrap justify-end items-center gap-2">
       {children}
     </div>
   );
