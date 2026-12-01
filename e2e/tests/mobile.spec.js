@@ -50,17 +50,47 @@ test("lists show as cards on a phone: nothing scrolls sideways or is cut off", a
       for (const el of document.querySelectorAll("main *")) {
         if (el.offsetParent === null) continue;
         const cs = getComputedStyle(el);
-        if (/(auto|scroll)/.test(cs.overflowX) && el.scrollWidth > el.clientWidth + 2) out.push(`scrolls: ${el.tagName} ${el.className}`);
+        // Tab bars are the one thing meant to scroll sideways (one row, edge arrows).
+        if (/(auto|scroll)/.test(cs.overflowX) && el.scrollWidth > el.clientWidth + 2 && !el.classList.contains("tabs-scroll")) out.push(`scrolls: ${el.tagName} ${el.className}`);
         if (el.matches("table, tr") && el.getBoundingClientRect().right > window.innerWidth + 1) out.push(`cut off: ${el.tagName}`);
       }
       return out;
     });
     expect(problems, path).toEqual([]);
   }
+  // A tab bar that doesn't fit stays on one row and scrolls from its edge arrow.
+  await page.goto("/users");
+  const bar = page.getByRole("tablist", { name: "Role" });
+  const rows = await bar.evaluate((l) => new Set([...l.querySelectorAll("[role=tab]")].map((t) => Math.round(t.getBoundingClientRect().top))).size);
+  expect(rows).toBe(1);
+  await page.locator(".tab-edge-right").first().click();
+  await expect.poll(() => bar.evaluate((l) => l.scrollLeft)).toBeGreaterThan(0);
+  await expect(page.locator(".tab-edge-left").first()).toBeVisible();
   // Rows are cards with labelled values.
   await page.goto("/reports");
   const card = page.locator("tbody tr").first();
   await expect(card).toBeVisible();
   expect(await card.evaluate((tr) => getComputedStyle(tr).display)).toBe("flex");
   expect(await page.locator("thead").first().evaluate((t) => getComputedStyle(t).display)).toBe("none");
+});
+
+test("a long page scrolls with a finger and the app bar stays on top", async ({ page }) => {
+  await page.goto("/students");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  // Make the page long, then swipe up with real touch events.
+  await page.evaluate(() => { const d = document.createElement("div"); d.style.height = "2500px"; document.querySelector("main").appendChild(d); });
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 180, y: 560 }] });
+  for (let i = 1; i <= 12; i++) {
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: 180, y: 560 - i * 35 }] });
+  }
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  // The page itself scrolls (no inner box), so phone browsers handle it natively.
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(200);
+  expect(await page.locator("header").first().evaluate((h) => Math.round(h.getBoundingClientRect().top))).toBe(0);
+  await expect(page.getByRole("navigation", { name: "Tabs" })).toBeInViewport();
+  // And a new page opens at the top.
+  await page.getByRole("navigation", { name: "Tabs" }).getByRole("link", { name: "Home" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });

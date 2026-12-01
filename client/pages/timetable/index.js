@@ -6,6 +6,7 @@ import ClassPicker from "../../components/forms/ClassPicker";
 import { useAuth } from "../../context/auth";
 import { api } from "../../services/api";
 import { classLabel } from "../../constants";
+import TabBar from "../../components/common/TabBar";
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const PERIODS = [1, 2, 3, 4, 5, 6, 7, 8];
@@ -134,10 +135,10 @@ export default function Timetable() {
     <Layout title="Timetable">
       <PageHeader title="Timetable" />
       {user?.role === "teacher" && (
-        <div className="tabs tabs-boxed mb-4" role="tablist" aria-label="Timetable view">
+        <TabBar label="Timetable view" className="mb-4">
           <button role="tab" aria-selected={tab === "mine"} className={`tab ${tab === "mine" ? "tab-active" : ""}`} onClick={() => setTab("mine")}>My timetable</button>
           <button role="tab" aria-selected={tab === "class"} className={`tab ${tab === "class" ? "tab-active" : ""}`} onClick={() => setTab("class")}>A class</button>
-        </div>
+        </TabBar>
       )}
       {family ? kids.length > 1 && (
         <Chips aria-label="Child" className="mb-4" value={kids.find((k) => k.school.id === cls.school && k.className === cls.className && (k.section || "") === cls.section)?.id || ""}

@@ -34,6 +34,7 @@ function sortRows(rows, sort) {
 import { useAuth } from "../../context/auth";
 import { api } from "../../services/api";
 import { classLabel, formatDate, money } from "../../constants";
+import TabBar from "../../components/common/TabBar";
 
 const FLAGS = {
   low_attendance: ["Attendance below 75%", "badge-error"],
@@ -114,11 +115,11 @@ export default function Insights() {
                 <option value="name">Name A–Z</option>
               </Chips>
             </div>
-            <div className="tabs tabs-boxed mb-4" role="tablist" aria-label="Show">
+            <TabBar label="Show" className="mb-4">
               {[["all", `All (${d.rows.length})`], ["attention", `Need attention (${d.summary.needsAttention})`], ...Object.entries(FLAGS).filter(([k]) => counts[k]).map(([k, [l]]) => [k, `${l} (${counts[k]})`])].map(([k, l]) => (
                 <button key={k} role="tab" aria-selected={filter === k} className={`tab tab-sm ${filter === k ? "tab-active" : ""}`} onClick={() => setFilter(k)}>{l}</button>
               ))}
-            </div>
+            </TabBar>
             {rows.length === 0 ? <EmptyState title={filter === "all" ? "No active students" : "Nobody here"} message={filter === "all" ? "" : "No students match this filter."} /> : (
               <div className="xl:overflow-x-auto">
                 <table className="table table-compact w-full table-stack">

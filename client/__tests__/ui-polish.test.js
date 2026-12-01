@@ -269,3 +269,33 @@ describe("menus and the theme switch", () => {
     expect(within(menu).queryByRole("menuitemradio", { name: "Welcome" })).not.toBeInTheDocument();
   });
 });
+
+test("tab bars stay on one row and scroll from the edge arrows when they don't fit", async () => {
+  const TabBar = require("../components/common/TabBar").default;
+  const user = userEvent.setup();
+  const { container } = render(
+    <TabBar label="Sections">
+      {["One", "Two", "Three", "Four", "Five", "Six"].map((n, i) => <button key={n} role="tab" aria-selected={i === 0} className={`tab ${i === 0 ? "tab-active" : ""}`}>{n}</button>)}
+    </TabBar>,
+  );
+  const list = screen.getByRole("tablist", { name: "Sections" });
+  expect(list).toHaveClass("tabs-scroll");
+  // Everything fits: no arrows.
+  expect(container.querySelector(".tab-edge")).toBeNull();
+  // Too wide for the screen: the right arrow appears and moves the bar.
+  Object.defineProperty(list, "scrollWidth", { configurable: true, value: 600 });
+  Object.defineProperty(list, "clientWidth", { configurable: true, value: 300 });
+  list.scrollBy = jest.fn();
+  act(() => { list.dispatchEvent(new Event("scroll")); });
+  const right = container.querySelector(".tab-edge-right");
+  expect(right).not.toBeNull();
+  expect(right).toHaveAttribute("aria-hidden", "true");
+  expect(container.querySelector(".tab-edge-left")).toBeNull();
+  await user.click(right);
+  expect(list.scrollBy).toHaveBeenCalledWith({ left: 210, behavior: "smooth" });
+  // Scrolled to the end: only the left arrow is left.
+  list.scrollLeft = 300;
+  act(() => { list.dispatchEvent(new Event("scroll")); });
+  expect(container.querySelector(".tab-edge-left")).not.toBeNull();
+  expect(container.querySelector(".tab-edge-right")).toBeNull();
+});

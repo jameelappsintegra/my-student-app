@@ -10,6 +10,7 @@ import { api } from "../../services/api";
 import { hideableItems } from "../../data/data";
 import { ROLE_LABEL } from "../../constants";
 import { useT } from "../../lib/i18n";
+import TabBar from "./TabBar";
 
 export default function MenuSettings() {
   const t = useT();
@@ -61,10 +62,10 @@ export default function MenuSettings() {
         {t("Choose which menu items each role sees. Home and My account always show; what people may open still follows their role.")}
       </p>
       {manage.global && (
-        <div className="tabs tabs-boxed inline-flex mb-4" role="tablist" aria-label={t("Who it applies to")}>
+        <TabBar label={t("Who it applies to")} className="inline-block max-w-full mb-4">
           <button type="button" role="tab" aria-selected={scope === "global"} className={`tab tab-sm ${scope === "global" ? "tab-active" : ""}`} onClick={() => pickScope("global")}>{t("Everyone in a role")}</button>
           <button type="button" role="tab" aria-selected={scope === "school"} className={`tab tab-sm ${scope === "school" ? "tab-active" : ""}`} onClick={() => pickScope("school")}>{t("One school")}</button>
-        </div>
+        </TabBar>
       )}
       <div className="grid gap-3 sm:grid-cols-2 max-w-xl">
         {scope === "school" && schools.length > 1 && (

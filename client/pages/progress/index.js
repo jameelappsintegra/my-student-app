@@ -7,6 +7,7 @@ import { useAuth } from "../../context/auth";
 import { api } from "../../services/api";
 import { useT } from "../../lib/i18n";
 import { classLabel, formatDate, money } from "../../constants";
+import TabBar from "../../components/common/TabBar";
 
 const MONTH = (m) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" });
 const HW = { graded: ["Marked", "badge-success"], submitted: ["Handed in", "badge-info"], returned: ["Redo", "badge-warning"], missing: ["Missing", "badge-error"], pending: ["To do", "badge-ghost"], paper: ["On paper", "badge-ghost"] };
@@ -158,13 +159,13 @@ export default function Progress() {
       ) : (
         <>
           {kids.length > 1 && (
-            <div className="tabs tabs-boxed mb-4" role="tablist" aria-label="Child">
+            <TabBar label="Child" className="mb-4">
               {kids.map((k) => (
                 <button key={k.id} role="tab" aria-selected={k.id === id} onClick={() => setId(k.id)} className={`tab gap-2 ${k.id === id ? "tab-active" : ""}`}>
                   <Avatar student={k} size="w-6 h-6" text="text-[10px]" />{k.firstName}
                 </button>
               ))}
-            </div>
+            </TabBar>
           )}
           {id && <ProgressView key={id} id={id} />}
         </>

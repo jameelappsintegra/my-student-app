@@ -11,6 +11,7 @@ import useApi from "../../hooks/useApi";
 import { useAuth } from "../../context/auth";
 import { api } from "../../services/api";
 import { classLabel, formatDate, fineText } from "../../constants";
+import TabBar from "../../components/common/TabBar";
 
 const errText = (err) => (err.errors?.length ? err.errors.map((e) => e.message).join(". ") : err.message);
 
@@ -97,11 +98,11 @@ function Loans({ school, initialStatus }) {
   return (
     <>
       {returning && <ReturnDialog loan={returning} onClose={() => setReturning(null)} onDone={(m) => { setReturning(null); setNotice(m); reload(); }} />}
-      <div className="tabs tabs-boxed mb-3" role="tablist" aria-label="Loan status">
+      <TabBar label="Loan status" className="mb-3">
         {[["open", "On loan"], ["overdue", "Overdue"], ["fines", "Unpaid fines"], ["returned", "Returned"]].map(([k, l]) => (
           <button key={k} role="tab" aria-selected={status === k} className={`tab ${status === k ? "tab-active" : ""}`} onClick={() => setStatus(k)}>{l}</button>
         ))}
-      </div>
+      </TabBar>
       <Notice message={notice} onDismiss={() => setNotice(null)} />
       {status === "overdue" && data?.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 mb-3">
@@ -244,12 +245,12 @@ export default function Library() {
       <div className="flex flex-wrap items-end gap-3 mb-4">
         {!family && <div className="w-64"><SchoolSelect value={school} onChange={setSchool} /></div>}
         {manage && (
-          <div className="tabs tabs-boxed" role="tablist" aria-label="Library">
+          <TabBar label="Library">
             <button role="tab" aria-selected={tab === "books"} className={`tab ${tab === "books" ? "tab-active" : ""}`} onClick={() => setTab("books")}>Catalogue</button>
             <button role="tab" aria-selected={tab === "loans"} className={`tab ${tab === "loans" ? "tab-active" : ""}`} onClick={() => setTab("loans")}>Loans</button>
             <button role="tab" aria-selected={tab === "reservations"} className={`tab ${tab === "reservations" ? "tab-active" : ""}`} onClick={() => setTab("reservations")}>Reservations</button>
             <button role="tab" aria-selected={tab === "import"} className={`tab ${tab === "import" ? "tab-active" : ""}`} onClick={() => setTab("import")}>Import</button>
-          </div>
+          </TabBar>
         )}
       </div>
       {tab === "loans" && manage ? (school ? <Loans school={school} initialStatus={router.query.status} /> : null)

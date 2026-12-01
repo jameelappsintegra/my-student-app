@@ -6,6 +6,7 @@ import useApi from "../../hooks/useApi";
 import { useAuth } from "../../context/auth";
 import { api } from "../../services/api";
 import { classLabel, formatDate } from "../../constants";
+import TabBar from "../../components/common/TabBar";
 
 const SCOPES = [
   ["academic", "Academic results"],
@@ -144,10 +145,10 @@ export default function Shares() {
     <Layout title="Shared records">
       <PageHeader title="Shared records" subtitle="Read-only access to students at other schools, with that school's approval." />
       <Notice message={notice} onDismiss={() => setNotice(null)} />
-      <div className="tabs tabs-boxed mb-4" role="tablist" aria-label="Requests">
+      <TabBar label="Requests" className="mb-4">
         {canRequest && <button role="tab" aria-selected={tab === "outgoing"} className={`tab ${tab === "outgoing" ? "tab-active" : ""}`} onClick={() => setTab("outgoing")}>My requests</button>}
         {canApprove && <button role="tab" aria-selected={tab === "incoming"} className={`tab ${tab === "incoming" ? "tab-active" : ""}`} onClick={() => setTab("incoming")}>To approve{tab === "incoming" && pending ? ` (${pending})` : ""}</button>}
-      </div>
+      </TabBar>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {tab === "outgoing" && canRequest && (
           <Card title="Ask another school" className="lg:col-span-1"><RequestForm onDone={done} /></Card>

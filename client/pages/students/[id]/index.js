@@ -13,6 +13,7 @@ import useApi from "../../../hooks/useApi";
 import { api } from "../../../services/api";
 import { formatDate, fullName } from "../../../constants";
 import { useAuth } from "../../../context/auth";
+import TabBar from "../../../components/common/TabBar";
 
 const TABS = [
   ["overview", "Overview"],
@@ -99,7 +100,7 @@ export default function StudentProfile() {
             onDeleted={() => router.replace("/students")}
           />
           <div>
-            <div className="tabs tabs-boxed" role="tablist" aria-label="Student details">
+            <TabBar label="Student details">
               {tabs.map(([k, label]) => (
                 <button
                   key={k}
@@ -111,7 +112,7 @@ export default function StudentProfile() {
                   {label}
                 </button>
               ))}
-            </div>
+            </TabBar>
           </div>
           <div role="tabpanel" aria-label={tabs.find(([k]) => k === tab)[1]}>
             {tab === "overview" && <OverviewTab s={s} />}
