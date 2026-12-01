@@ -105,6 +105,39 @@ a {
   .table-stack-always tbody { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
+// ---------- Sign-in page ----------
+.login-page {
+  position: relative;
+  background: #fff;
+  @media (min-width: 768px) {
+    background: radial-gradient(60% 70% at 20% 10%, #dfe9ff, transparent 70%), linear-gradient(160deg, #eef3ff 0%, #e3ebff 100%);
+  }
+}
+.login-hero {
+  background:
+    radial-gradient(70% 60% at 85% 10%, rgb(255 255 255 / 0.18), transparent 70%),
+    linear-gradient(150deg, #1769f5 0%, #1456c9 55%, #102b5c 100%);
+}
+.login-button {
+  background: linear-gradient(90deg, #1769f5 0%, #3b82f6 100%);
+  box-shadow: 0 10px 24px -10px rgb(23 105 245 / 0.7);
+  &:hover { background: linear-gradient(90deg, #1257d0 0%, #2f74ea 100%); }
+}
+// The language picker reads well on the blue header.
+.login-lang select { color: #fff; background-color: transparent; }
+.login-lang select option { color: #0f172a; }
+.login-lang svg { color: rgb(255 255 255 / 0.85) !important; }
+.login-surface { background-color: #fff; }
+.login-surface-fill { fill: #fff; }
+html.dark {
+  .login-page { background: #0f172a; }
+  .login-page .md\:bg-white, .login-surface { background-color: #1e293b; }
+  .login-surface-fill { fill: #1e293b; }
+  .login-field { background-color: #273449; color: #f1f5f9; }
+  .login-field:focus { background-color: #1e293b; }
+  .login-field::placeholder { color: #94a3b8; }
+}
+
 // ---------- Phone and tablet scrolling ----------
 // Below the desktop layout the page itself scrolls (not a full-height box
 // inside it). Phone browsers handle this best: swipes always scroll, the
