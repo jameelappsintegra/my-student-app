@@ -80,14 +80,16 @@ test("getting-started tips show once per person until dismissed", async () => {
   as("librarian");
   const user = userEvent.setup();
   const { unmount } = render(<AuthProvider><GettingStarted /></AuthProvider>);
-  expect(await screen.findByText(/Getting started/)).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "Getting Started" })).toBeInTheDocument();
   expect(screen.getByRole("link", { name: /Remind overdue readers/ })).toHaveAttribute("href", "/library?tab=loans&status=overdue");
-  await user.click(screen.getByRole("button", { name: "Got it" }));
-  expect(screen.queryByText(/Getting started/)).not.toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: /View Guide/ }));
+  const guide = screen.getByRole("dialog", { name: "Getting Started" });
+  await user.click(within(guide).getByRole("button", { name: "Hide Getting Started" }));
+  expect(screen.queryByText(/Getting Started/)).not.toBeInTheDocument();
   unmount();
   render(<AuthProvider><GettingStarted /></AuthProvider>);
   await waitFor(() => expect(api.auth.me).toHaveBeenCalledTimes(2));
-  expect(screen.queryByText(/Getting started/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/Getting Started/)).not.toBeInTheDocument();
 });
 
 test("filter panel opens on phones and shows how many filters are on", async () => {

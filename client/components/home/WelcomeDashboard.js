@@ -26,6 +26,9 @@ const QUICK = {
   principal: [["/results", "Publish results", "award"], ["/insights", "Class insights", "trendUp"], ["/certificates", "Certificates", "certificate"], ["/calendar", "View calendar", "calendar"]],
 };
 
+// Line icons for the solid badges here (the classic cards use filled ones).
+const LINE_ICON = { check: "admissions", person: "userCheck" };
+
 const MONTH = (m) => new Date(`${m}-01T00:00:00Z`).toLocaleString("en-IN", { month: "short", timeZone: "UTC" });
 
 export default function WelcomeDashboard({ data, chartTheme, school }) {
@@ -51,7 +54,7 @@ export default function WelcomeDashboard({ data, chartTheme, school }) {
         {headlineCards(data, school).map(({ key, tone, icon, label, value, valueClass, trend, href }) => (
           <Link key={key} href={href}>
             <a className={`block rounded-2xl border p-4 md:p-5 transition hover:shadow-md ${TINTS[tone].card} dark:bg-white`}>
-              <span className={`w-10 h-10 rounded-full grid place-items-center shadow-sm ${TINTS[tone].icon}`}><Icon name={icon} className="w-5 h-5" /></span>
+              <span className={`w-10 h-10 rounded-full grid place-items-center shadow-sm ${TINTS[tone].icon}`}><Icon name={LINE_ICON[icon] || icon} className="w-5 h-5" /></span>
               <p className={`mt-3 ${String(value).length > 8 ? "text-xl md:text-2xl" : "text-2xl md:text-3xl"} font-bold tabular-nums whitespace-nowrap ${valueClass || "text-slate-900"}`}>{value}</p>
               <p className="text-sm text-slate-600 mt-0.5">{label}</p>
               {trend && (

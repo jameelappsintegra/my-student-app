@@ -9,7 +9,7 @@ export default function Document() {
     <Html lang="en" data-theme="edupro">
       <Head>
         <link rel="manifest" href="/manifest.json" />
-        <meta name="theme-color" content="#4f46e5" />
+        <meta name="theme-color" content="#1769f5" />
         <script dangerouslySetInnerHTML={{ __html: EARLY_THEME }} />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="mobile-web-app-capable" content="yes" />

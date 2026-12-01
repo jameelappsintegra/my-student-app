@@ -39,7 +39,7 @@ const Layout = ({ title, back, children }) => {
           checked={menuOpen}
           onChange={(e) => setMenuOpen(e.target.checked)}
         />
-        <div className="drawer-content flex flex-col bg-slate-50 min-h-screen">
+        <div className="drawer-content flex flex-col bg-slate-50 app-canvas min-h-screen">
           {/* Phone app bar */}
           <header className="lg:hidden sticky top-0 z-30 flex items-center gap-1 bg-white/95 backdrop-blur border-b border-slate-200 px-2 pt-[env(safe-area-inset-top)] h-14 box-content">
             {back ? (
@@ -61,7 +61,7 @@ const Layout = ({ title, back, children }) => {
           </header>
 
           {/* Desktop search bar */}
-          <div className="hidden lg:flex items-center gap-4 sticky top-0 z-30 bg-slate-50/90 backdrop-blur px-8 py-3">
+          <div className="hidden lg:flex items-center gap-4 sticky top-0 z-30 bg-slate-50/90 app-canvas-bar backdrop-blur px-8 py-3">
             {canSearch ? <GlobalSearch className="max-w-2xl flex-1 top-search" /> : <div className="flex-1" />}
             <div className="ml-auto flex items-center gap-3">
               <NotificationBell />
@@ -70,7 +70,7 @@ const Layout = ({ title, back, children }) => {
             </div>
           </div>
 
-          <main className="flex-1 p-4 md:p-8 pb-24 lg:pb-8 max-w-[96rem] w-full">{children}</main>
+          <main className="flex-1 p-4 md:px-8 md:pt-5 md:pb-8 lg:pl-8 lg:pr-6 pb-24 lg:pb-8 max-w-[96rem] w-full">{children}</main>
 
           {/* Phone bottom tabs */}
           <nav className="btm-nav lg:hidden z-30 border-t border-slate-200 bg-white h-16 pb-[env(safe-area-inset-bottom)] box-content" aria-label="Tabs">

@@ -48,6 +48,7 @@ EduPro is a school management app. This repository holds three parts:
 
 - **Look and feel**
   - **Two dashboard looks**: *Classic* (getting-started steps, coloured number cards, schools list, students by class) and *Welcome* (a welcome banner, tinted cards, quick-access tiles, attendance by month). The super admin picks the look everyone sees and which roles may choose their own (My account → Dashboard look). The numbers' comparisons are real ("+3 this week", "−1.5% vs 27 Nov"), never made up.
+  - **Design tokens**: Poppins font, Lucide icons (`lucide-react`, through `components/common/Icon.js`), primary `#1769F5` (super admin and school admin; other roles keep their own accent colour), sidebar `#102B5C`, page background `#F4F7FF`, 16px card corners, 20px icons, 14px body text, 24–28px headings. "View Guide" and "Learn More" open the getting-started guide.
   - The side menu (deep navy) can be **hidden to an icon rail** with the arrow at its top; the choice is remembered on that device. Hovering an icon shows the page name.
   - Each role has its own colour, and every colour has a **dark mode**. Under My account, choose *Follow my phone*, *Light* or *Dark*. Certificates, receipts and report cards always stay white so they print correctly.
   - **Tamil and Hindi**: the language is chosen on the sign-in page or under My account. It covers the menus, phone tabs, app frame, sign-in, My account and the parent and student screens (home, Progress, Fees & receipts, getting-started tips). Other staff pages and messages from the server are still in English.

@@ -10,7 +10,7 @@ export function PageHeader({ title, subtitle, actions }) {
   return (
     <div className={`flex flex-wrap items-start justify-between gap-3 ${actions ? "mb-4" : "mb-0"} lg:mb-6`}>
       <div className="min-w-0">
-        <h1 className="sr-only lg:not-sr-only text-2xl font-semibold text-slate-900">{title}</h1>
+        <h1 className="sr-only lg:not-sr-only text-2xl md:text-[26px] font-semibold text-slate-900">{title}</h1>
         {subtitle && <p className="hidden lg:block text-sm text-slate-500 mt-1">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2 justify-end ml-auto">{actions}</div>}
@@ -21,7 +21,7 @@ export function PageHeader({ title, subtitle, actions }) {
 export function Card({ title, children, className = "" }) {
   return (
     <section
-      className={`bg-white rounded-xl border border-slate-200 p-4 md:p-5 ${className}`}
+      className={`bg-white rounded-2xl border border-slate-200 p-4 md:p-5 ${className}`}
     >
       {title && (
         <h2 className="text-base font-semibold text-slate-800 mb-4">{title}</h2>
@@ -56,7 +56,7 @@ export function Loading({ label = "Loading…", rows = 3 }) {
 // A summary number with a label and an optional hint or link.
 export function StatTile({ label, value, hint, tone = "", href, icon, as: As = "div" }) {
   const body = (
-    <As className={`rounded-xl bg-white border border-slate-200 p-3 md:p-4 h-full flex gap-3 ${href ? "transition-colors hover:border-primary/50" : ""}`}>
+    <As className={`rounded-2xl bg-white border border-slate-200 p-3 md:p-4 h-full flex gap-3 ${href ? "transition-colors hover:border-primary/50" : ""}`}>
       {icon && <span className="w-9 h-9 shrink-0 rounded-lg bg-primary/10 text-primary grid place-items-center" aria-hidden="true"><Icon name={icon} className="w-5 h-5" /></span>}
       <span className="min-w-0 flex-1">
         <span className="block text-xs font-medium text-slate-500 truncate">{label}</span>
@@ -66,7 +66,7 @@ export function StatTile({ label, value, hint, tone = "", href, icon, as: As = "
     </As>
   );
   if (!href) return body;
-  return <Link href={href}><a className="block h-full rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">{body}</a></Link>;
+  return <Link href={href}><a className="block h-full rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">{body}</a></Link>;
 }
 
 export function ErrorState({ error, onRetry }) {
@@ -276,7 +276,7 @@ export function Details({ items }) {
 // Shown when someone opens a page their role can't use.
 export function NoAccess() {
   return (
-    <div className="bg-white rounded-xl border border-slate-200 p-5">
+    <div className="bg-white rounded-2xl border border-slate-200 p-5">
       <EmptyState title="You don't have access to this page" message="Ask your school's administrator if you think you should." />
     </div>
   );
@@ -287,7 +287,7 @@ export function NoAccess() {
 // under it, and settles at the end of the form.
 export function StickyActions({ children }) {
   return (
-    <div data-sticky-actions className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] lg:bottom-0 z-20 -mx-4 md:-mx-8 mt-4 px-4 md:px-8 py-3 bg-white/95 backdrop-blur border-t border-slate-200 flex flex-wrap justify-end items-center gap-2">
+    <div data-sticky-actions className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] lg:bottom-0 z-20 -mx-4 md:-mx-8 lg:ml-[-2rem] lg:mr-[-1.5rem] mt-4 px-4 md:px-8 lg:pr-6 py-3 bg-white/95 backdrop-blur border-t border-slate-200 flex flex-wrap justify-end items-center gap-2">
       {children}
     </div>
   );
