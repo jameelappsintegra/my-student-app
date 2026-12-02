@@ -174,7 +174,7 @@ export default function Exams() {
       <PageHeader title="Exams" subtitle={manage ? "Plan exam timetables, publish them to families and print hall tickets." : "Exam timetables and hall tickets."}
         actions={manage && tab === "exams" && <button className="btn btn-primary btn-sm" onClick={() => setEditing("new")}>+ New exam</button>} />
       <Notice message={notice} onDismiss={() => setNotice(null)} />
-      {can("subjects.manage") && <Tabs label="Exam pages" className="mb-3" value={tab} onChange={setTab} tabs={[["exams", "Timetables"], ["subjects", "Subjects"]]} />}
+      {can("subjects.manage") && <Tabs label="Exam pages" className="mb-3" value={tab} onChange={setTab} tabs={[["exams", "Timetables", "calendar"], ["subjects", "Subjects", "book"]]} />}
       {tab === "subjects" ? <Subjects /> : loading && !data ? <Loading /> : error ? <ErrorState error={error} onRetry={reload} /> : data.length === 0 ? (
         <Card><EmptyState icon="exam" title="No exams yet" message={manage ? "Add an exam timetable, then publish it so families can see it." : "When the school publishes an exam timetable, it shows here."} /></Card>
       ) : (

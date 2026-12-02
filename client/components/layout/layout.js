@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
 import Sidemenu, { isActive } from "../sideMenu/sideMenu";
-import { tabItems } from "../../data/data";
+import menuItems, { tabItems } from "../../data/data";
 import { useAuth } from "../../context/auth";
 import GlobalSearch from "../search/GlobalSearch";
 import Icon from "../common/Icon";
@@ -23,6 +23,8 @@ const Layout = ({ title, back, children }) => {
   const hidden = useHiddenMenu();
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  // The page's own menu item (longest matching link), for its icon in the app bar.
+  const page = menuItems.filter((m) => m.link !== "/" && isActive(router.pathname, m.link)).sort((a, b) => b.link.length - a.link.length)[0];
 
   useEffect(() => {
     setMenuOpen(false);
@@ -44,7 +46,7 @@ const Layout = ({ title, back, children }) => {
         />
         <div className="drawer-content flex flex-col bg-slate-50 app-canvas min-h-screen">
           {/* Phone app bar */}
-          <header className="lg:hidden sticky top-0 z-30 flex items-center gap-1 bg-white/95 backdrop-blur border-b border-slate-200 px-1.5 pt-[env(safe-area-inset-top)] h-12 box-content">
+          <header className="app-bar lg:hidden sticky top-0 z-30 flex items-center gap-1 backdrop-blur px-1.5 pt-[env(safe-area-inset-top)] h-14 box-content">
             {back ? (
               <button className="btn btn-ghost btn-sm btn-circle" aria-label="Back" onClick={() => router.back()}>
                 <Icon name="back" />
@@ -54,7 +56,10 @@ const Layout = ({ title, back, children }) => {
                 <Icon name="menu" />
               </label>
             )}
-            <span className="font-semibold text-slate-900 truncate flex-1 px-1">{title ? t(`nav.${title}`) : "EduPro"}</span>
+            <span className="flex items-center gap-2 min-w-0 flex-1 px-1">
+              {page && !back && <Icon name={page.icon} className="w-6 h-6 shrink-0 text-primary" />}
+              <span className="text-lg font-bold text-slate-900 truncate">{title ? t(`nav.${title}`) : "EduPro"}</span>
+            </span>
             <ThemeMenu />
             <NotificationBell />
             {canSearch && (
@@ -75,10 +80,10 @@ const Layout = ({ title, back, children }) => {
             </div>
           </div>
 
-          <main className="flex-1 px-3 pt-3 pb-[4.75rem] sm:p-4 sm:pb-20 md:px-8 md:pt-5 md:pb-8 lg:pl-8 lg:pr-6 lg:pb-8 max-w-[96rem] w-full">{children}</main>
+          <main className="flex-1 px-4 pt-2 pb-[5.5rem] sm:p-4 sm:pb-20 md:px-8 md:pt-5 md:pb-8 lg:pl-8 lg:pr-6 lg:pb-8 max-w-[96rem] w-full">{children}</main>
 
           {/* Phone bottom tabs */}
-          <nav className="btm-nav lg:hidden z-30 border-t border-slate-200 bg-white h-14 pb-[env(safe-area-inset-bottom)] box-content" aria-label="Tabs">
+          <nav className="btm-nav app-tabs lg:hidden z-30 bg-white h-16 pb-[env(safe-area-inset-bottom)] box-content" aria-label="Tabs">
             {tabItems(can, user?.role, hidden).map((item) => {
                 const active = isActive(router.pathname, item.link);
                 return (

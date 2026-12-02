@@ -174,7 +174,14 @@ router.get("/issues", perm("library.manage"), validate(z.object({ school: object
     b.orderByRaw("i.returned_at nulls first, i.due_at, i.id").limit(300);
   });
   const st = await getSettings(q.school || rows[0]?.schoolId);
-  sendSuccess(res, { message: "Loans", data: rows.map((x) => ({ ...present(x, today), currency: st.currency, locale: st.locale })) });
+  // How many loans are in each list, for the filter chips.
+  const [c] = await db("bookIssues as i").where(schoolFilter(req.user, q.school, "i.schoolId")).modify((b) => { if (q.student) b.where("i.studentId", q.student); })
+    .select(
+      db.raw("count(*) filter (where i.returned_at is null)::int as open"),
+      db.raw("count(*) filter (where i.returned_at is null and i.due_at < ?)::int as overdue", [day(today)]),
+      db.raw("count(*) filter (where i.fine_status = 'due')::int as fines"),
+    );
+  sendSuccess(res, { message: "Loans", data: rows.map((x) => ({ ...present(x, today), currency: st.currency, locale: st.locale })), meta: { counts: c } });
 }));
 
 // Lend a book. The copy count is checked and taken in one atomic update so

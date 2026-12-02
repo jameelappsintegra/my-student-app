@@ -135,7 +135,7 @@ export default function FrontOffice() {
   return (
     <Layout title="Front office">
       <PageHeader title="Front office" subtitle="Visitor book, early pick-ups and ID cards." />
-      <Tabs label="Front office" className="mb-3" value={tab} onChange={setTab} tabs={[["visitors", "Visitors"], ["passes", "Gate passes"], ["cards", "ID cards"]]} />
+      <Tabs label="Front office" className="mb-3" value={tab} onChange={setTab} tabs={[["visitors", "Visitors", "door"], ["passes", "Gate passes", "leave"], ["cards", "ID cards", "idCard"]]} />
       {tab !== "cards" && (
         <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] gap-2 mb-3 items-end">
           <SchoolSelect value={school} onChange={setSchool} />

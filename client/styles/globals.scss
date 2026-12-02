@@ -372,7 +372,7 @@ html.dark .table-stack-always tr { background: #1e293b; border-color: #334155; }
   position: fixed;
   left: 50%;
   transform: translateX(-50%);
-  bottom: calc(4.75rem + env(safe-area-inset-bottom));
+  bottom: calc(5.5rem + env(safe-area-inset-bottom));
   z-index: 60;
   width: min(32rem, calc(100vw - 2rem));
 }
@@ -438,3 +438,131 @@ html:not(.dark) .app-canvas-bar { background-color: rgb(244 247 255 / 0.9); }
     radial-gradient(60% 120% at 85% 20%, rgb(255 255 255 / 0.25), transparent 60%),
     linear-gradient(120deg, #3b5bdb 0%, #4c6ef5 45%, #74a7fe 100%);
 }
+
+// ---------- Phone design ----------
+// Phones (under 640px) share one look: tabs as separate pills (the open one
+// filled in the brand colour, with an optional count), soft raised cards
+// with 20px corners, status as soft pills, an app bar with the page's icon
+// and a rounded bottom tab bar with a bar over the open tab.
+$phone-shadow: 0 8px 24px -12px rgb(23 105 245 / 0.18), 0 1px 3px rgb(15 23 42 / 0.05);
+@media (max-width: 639px) {
+  // Tabs: pills on the page instead of a grey track.
+  .tab-bar:not(.tab-bar-track) .tabs-boxed:not(.grid) {
+    gap: 0.4rem;
+    padding: 0.25rem 0.125rem 0.5rem;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    .tab {
+      min-height: 2.75rem;
+      height: auto;
+      gap: 0.5rem;
+      padding-inline: 0.95rem;
+      border-radius: 9999px;
+      border: 1px solid #e6ecf7;
+      background-color: #fff;
+      color: #1e293b;
+      font-size: 0.875rem;
+      box-shadow: 0 4px 12px -8px rgb(15 23 42 / 0.25);
+    }
+    .tab-active:not(.tab-disabled):not([disabled]),
+    .tab-active:not(.tab-disabled):not([disabled]):hover {
+      border-color: transparent;
+      background-color: hsl(var(--p));
+      color: hsl(var(--pc));
+      box-shadow: 0 10px 18px -10px hsl(var(--p) / 0.8);
+    }
+  }
+  .tab-bar:not(.tab-bar-track) .tab-edge {
+    top: 0.25rem;
+    bottom: 0.5rem;
+    &-left { background: linear-gradient(90deg, #f4f7ff 45%, rgb(244 247 255 / 0)); }
+    &-right { background: linear-gradient(270deg, #f4f7ff 45%, rgb(244 247 255 / 0)); }
+  }
+
+  // Cards: soft and raised.
+  main .card-soft,
+  main .table-stack tr,
+  main .table-stack-always tr {
+    border-radius: 1.25rem;
+    border-color: #edf1f8;
+    box-shadow: $phone-shadow;
+  }
+  main .stack-wrap { background: transparent; border: 0; box-shadow: none; padding: 0 !important; }
+
+  // Status badges as soft pills.
+  main .badge {
+    height: auto;
+    min-height: 1.5rem;
+    padding: 0.125rem 0.625rem;
+    border: 0;
+    border-radius: 9999px;
+    font-weight: 600;
+  }
+  main .badge-error { background-color: #fee2e2; color: #b91c1c; }
+  main .badge-warning { background-color: #fef3c7; color: #b45309; }
+  main .badge-success { background-color: #dcfce7; color: #15803d; }
+  main .badge-info { background-color: #dbeafe; color: #1d4ed8; }
+  main .badge-primary { background-color: hsl(var(--p) / 0.12); color: hsl(var(--p)); }
+
+  // Notices inside the page: soft, rounded.
+  main .alert { border-radius: 1rem; border: 0; }
+
+  // Buttons a little rounder and taller.
+  main .btn:not(.btn-circle):not(.btn-square) { border-radius: 0.875rem; }
+}
+
+// Count on a tab ("On loan 1").
+.tab-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  padding-inline: 0.375rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background-color: hsl(var(--p) / 0.1);
+  color: hsl(var(--p));
+}
+.tab-active .tab-count { background-color: #fff; color: hsl(var(--p)); }
+
+// App bar and bottom tabs on phones.
+.app-bar { background-color: rgb(244 247 255 / 0.95); }
+.app-tabs {
+  border-radius: 1.5rem 1.5rem 0 0;
+  box-shadow: 0 -8px 24px -12px rgb(15 23 42 / 0.15);
+  > a { position: relative; border: 0 !important; background: transparent !important; }
+  > a.active::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 2.75rem;
+    height: 3px;
+    border-radius: 0 0 3px 3px;
+    background-color: hsl(var(--p));
+    transform: translateX(-50%);
+  }
+  > a.active .btm-nav-label { font-weight: 600; }
+}
+html.dark {
+  .app-bar { background-color: rgb(15 23 42 / 0.95); }
+  .tab-active .tab-count { background-color: rgb(255 255 255 / 0.9); }
+}
+@media (max-width: 639px) {
+  html.dark .tab-bar:not(.tab-bar-track) .tabs-boxed:not(.grid) .tab:not(.tab-active) { background-color: #1e293b; border-color: #334155; color: #e2e8f0; }
+  html.dark .tab-bar:not(.tab-bar-track) .tab-edge-left { background: linear-gradient(90deg, #0f172a 45%, rgb(15 23 42 / 0)); }
+  html.dark .tab-bar:not(.tab-bar-track) .tab-edge-right { background: linear-gradient(270deg, #0f172a 45%, rgb(15 23 42 / 0)); }
+  html.dark main .card-soft, html.dark main :where(.table-stack, .table-stack-always) tr { box-shadow: none; }
+  html.dark main .badge-error { background-color: #7f1d1d66; color: #fca5a5; }
+  html.dark main .badge-warning { background-color: #78350f66; color: #fcd34d; }
+  html.dark main .badge-success { background-color: #14532d66; color: #86efac; }
+  html.dark main .badge-info { background-color: #1e3a8a66; color: #93c5fd; }
+}
+
+// A card that needs attention (an overdue loan): a bar in the brand colour on its left.
+main .card-soft.card-accent { border-left: 4px solid hsl(var(--p)); }
+// A soft amber action (Remind).
+.btn-amber { background-color: #fbbf24; border-color: #fbbf24; color: #1e293b; }
+.btn-amber:hover { background-color: #f59e0b; border-color: #f59e0b; }

@@ -27,7 +27,7 @@ const menuItems = [
   { name: "Front office", group: "Office", link: "/front-office", icon: "door", perm: "frontoffice.manage" },
   { name: "Enquiries", group: "Office", link: "/enquiries", icon: "enquiry", perm: "enquiries.manage" },
   { name: "Staff", group: "Office", link: "/staff", icon: "briefcase", roles: ["admin", "schooladmin", "principal", "teacher", "librarian"] },
-  { name: "Library", group: "Library & transport", short: "Library", link: "/library", icon: "library", mobile: "librarian" },
+  { name: "Library", group: "Library & transport", short: "Library", link: "/library", icon: "bookOpen", mobile: "librarian" },
   { name: "Transport", group: "Library & transport", link: "/transport", icon: "bus", perm: "transport.manage" },
   { name: "Schools", group: "Admin", link: "/schools", icon: "schools", perm: "schools.manage" },
   { name: "Users", group: "Admin", link: "/users", icon: "users", perm: "users.manage" },

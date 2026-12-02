@@ -241,7 +241,7 @@ export default function Staff() {
   const isStaff = STAFF.includes(user?.role);
   const manage = can("staff.manage");
   const payroll = can("payroll.manage");
-  const tabs = [isStaff && ["me", "My record"], manage && ["attendance", "Attendance"], manage && ["leave", "Leave requests"], payroll && ["payroll", "Payroll"]].filter(Boolean);
+  const tabs = [isStaff && ["me", "My record", "account"], manage && ["attendance", "Attendance", "userCheck"], manage && ["leave", "Leave requests", "leave"], payroll && ["payroll", "Payroll", "wallet"]].filter(Boolean);
   const [tab, setTab] = useState(null);
   const current = tab || (tabs.some(([k]) => k === router.query.tab) ? router.query.tab : tabs[0]?.[0]);
   const [school, setSchool] = useState("");
