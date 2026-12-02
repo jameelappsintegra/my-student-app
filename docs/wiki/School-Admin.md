@@ -40,3 +40,10 @@ See **[[Fees and receipts|Workflow-Fees]]**.
 - **Attendance:** mark a class (see [[Daily attendance|Workflow-Attendance]]).
 - **Announcements:** post to the whole school, a class, parents or staff.
 - **Certificates:** issue TC, bonafide, character and study certificates (see [[Certificates|Workflow-Certificates]]).
+
+## Office work
+- **Exams**: subjects, exam timetables and hall tickets ([[Exam timetables|Workflow-Exams]]).
+- **Front office**: visitor book, gate passes, ID cards ([[Front office|Workflow-Front-Office]]).
+- **Enquiries**: follow up families who call or visit ([[Enquiries and lessons|Workflow-Enquiries-and-Lessons]]).
+- **Staff**: attendance, leave and payroll with payslips ([[Staff|Workflow-Staff]]).
+- **Photo gallery** and the students' **Wellbeing** health records.

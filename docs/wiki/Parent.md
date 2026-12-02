@@ -33,3 +33,9 @@ If you have more than one child, choose the child at the top of the page. With o
 
 ## Language and display
 Under **My account** (or on the sign-in page) choose **English, தமிழ் or हिन्दी**. The palette icon switches **light and dark**.
+
+## Exams, messages, meetings, wellbeing and photos
+- **Exams**: published exam timetables and your child's hall ticket. See [[Exam timetables|Workflow-Exams]].
+- **Messages**: write to your child's teachers or principal. **Parent meetings**: book a time to meet. See [[Messages and meetings|Workflow-Messages-and-Meetings]].
+- Your child's **Wellbeing** tab: keep allergies, conditions and the family doctor up to date; see achievements and notes from school. You are told about sick-room visits and if your child leaves school early.
+- **Photo gallery**: photos from school events and your child's class.

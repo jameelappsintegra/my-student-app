@@ -9,6 +9,7 @@ import AcademicsTab from "../../../components/student/AcademicsTab";
 import AttendanceTab from "../../../components/student/AttendanceTab";
 import FeesTab from "../../../components/student/FeesTab";
 import ServicesTab from "../../../components/student/ServicesTab";
+import WellbeingTab from "../../../components/student/WellbeingTab";
 import useApi from "../../../hooks/useApi";
 import { api } from "../../../services/api";
 import { formatDate, fullName } from "../../../constants";
@@ -22,6 +23,7 @@ const TABS = [
   ["academics", "Academics", "cap"],
   ["attendance", "Attendance", "calendar"],
   ["parents", "Parents", "users"],
+  ["wellbeing", "Wellbeing", "heart"],
   ["fees", "Fees", "wallet"],
   ["services", "Bus & library", "bus"],
 ];
@@ -153,6 +155,7 @@ export default function StudentProfile() {
             {tab === "attendance" && data.attendance && <AttendanceTab studentId={s.id} yearSummary={data.attendance} onChanged={changed} canEdit={!shared && can("attendance.mark")} />}
             {tab === "parents" && <ParentsTab s={s} />}
             {tab === "services" && <ServicesTab studentId={s.id} />}
+            {tab === "wellbeing" && <WellbeingTab studentId={s.id} />}
             {tab === "fees" && data.fees && <FeesTab studentId={s.id} fees={data.fees} onChanged={changed} canEdit={!shared && can("fees.manage")} />}
           </div>
           {nav?.next && (

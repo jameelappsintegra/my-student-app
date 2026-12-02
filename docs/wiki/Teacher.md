@@ -47,3 +47,10 @@ More: [[Exams, results and report cards|Workflow-Results]].
 - **Reports:** class lists and low attendance for your classes.
 - **Shared records → Ask another school:** request a student's records from another school, for example a new joiner. See [[Sharing records|Workflow-Sharing]].
 - If the super admin switched them on for you: **Import students** (into your own classes), **Library** or **Transport**.
+
+## Messages, meetings, wellbeing and lesson plans
+- **Messages**: reply to parents, or write to a student's parent. See [[Messages and meetings|Workflow-Messages-and-Meetings]].
+- **Parent meetings**: offer slots that parents book.
+- On a student's **Wellbeing** tab: add achievements and concerns, record sick-room visits. See [[Wellbeing|Workflow-Wellbeing]].
+- **Lesson plans**: plan the week and mark lessons done. See [[Enquiries and lessons|Workflow-Enquiries-and-Lessons]].
+- **Photo gallery**: albums for your own classes. **Staff**: your attendance, leave requests and payslips.
