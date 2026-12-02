@@ -265,6 +265,6 @@ function paintPrimary(option) {
   if (typeof window === "undefined") return option;
   const el = document.querySelector("[data-theme]") || document.documentElement;
   const p = getComputedStyle(el).getPropertyValue("--p").trim();
-  const color = p ? `hsl(${p.split(/\s+/).join(", ")})` : "#1769f5";
+  const color = p ? `hsl(${p.split(/\s+/).join(", ")})` : "#155EEF";
   return { ...option, series: option.series.map((s) => ({ ...s, itemStyle: { ...s.itemStyle, color } })) };
 }

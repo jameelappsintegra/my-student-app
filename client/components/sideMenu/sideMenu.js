@@ -16,12 +16,12 @@ function LogoMark({ className }) {
       <defs>
         <linearGradient id="edupro-logo" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#6aa0ff" />
-          <stop offset="1" stopColor="#1769f5" />
+          <stop offset="1" stopColor="#155EEF" />
         </linearGradient>
       </defs>
       <path d="M24 3 3 13.5 24 24l21-10.5z" fill="url(#edupro-logo)" />
       <path d="M3 21.5 24 32l21-10.5v5.2L24 37.2 3 26.7z" fill="#3a80f7" />
-      <path d="M3 30.5 24 41l21-10.5v5.2L24 46.2 3 35.7z" fill="#1769f5" />
+      <path d="M3 30.5 24 41l21-10.5v5.2L24 46.2 3 35.7z" fill="#155EEF" />
       <path d="M8 16l16 8 16-8" fill="none" stroke="#fff" strokeOpacity="0.35" strokeWidth="1.2" />
     </svg>
   );

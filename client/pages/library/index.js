@@ -95,11 +95,7 @@ const coverTone = (t = "") => COVERS[[...t].reduce((n, c) => n + c.charCodeAt(0)
 
 // One loan as a card (phones and tablets).
 function LoanCard({ x, onReturn, act }) {
-  const [note, setNote] = useState(null);
-  const run = async (fn) => {
-    const r = await act(fn);
-    if (r) setNote(r);
-  };
+  const run = (fn) => act(fn);
   const open = !x.returnedAt;
   const status = x.returnedAt ? ["badge-ghost", `Returned ${formatDate(x.returnedAt)}`, "check"] : x.overdue ? ["badge-error", "Overdue", "alert"] : ["badge-info", "On loan", "clock"];
   return (
@@ -142,22 +138,13 @@ function LoanCard({ x, onReturn, act }) {
       </div>
       {(open || x.fineStatus === "due") && (
         <div className="flex flex-wrap gap-2 mt-3">
-          {open && <button className="btn btn-success text-white flex-1 gap-2" onClick={onReturn}><Icon name="refresh" className="w-4 h-4" />Return</button>}
+          {open && <button className="btn btn-return flex-1 gap-2" onClick={onReturn}><Icon name="refresh" className="w-4 h-4" />Return</button>}
           {open && x.overdue && <button className="btn btn-amber flex-1 gap-2" onClick={() => run(() => api.library.remind(x.id))}><Icon name="clock" className="w-4 h-4" />Remind</button>}
           {open && !x.overdue && <button className="btn btn-outline btn-primary flex-1 gap-2" onClick={() => run(() => api.library.renew(x.id))}><Icon name="calendar" className="w-4 h-4" />Renew</button>}
           {x.fineStatus === "due" && <>
             <button className="btn btn-outline flex-1" onClick={() => run(() => api.library.settleFine(x.id, "collect"))}>Fine paid</button>
             <button className="btn btn-ghost flex-1" onClick={() => run(() => api.library.settleFine(x.id, "waive"))}>Waive</button>
           </>}
-        </div>
-      )}
-      {note && (
-        <div className="mt-3" role="status">
-          <div className="flex gap-3 items-start rounded-2xl bg-success/10 text-slate-800 px-3 py-2.5">
-            <Icon name="link2" className="w-5 h-5 shrink-0 text-success mt-0.5" />
-            <p className="text-sm">{note}</p>
-          </div>
-          <div className="text-center mt-2"><button className="btn btn-sm btn-outline btn-primary rounded-full px-6 gap-1" onClick={() => setNote(null)}><Icon name="info" className="w-4 h-4" />Dismiss</button></div>
         </div>
       )}
     </li>
@@ -169,10 +156,12 @@ function Loans({ school, initialStatus }) {
   const { data, meta, loading, error, reload } = useApi(() => api.library.issues({ school, status }), [school, status]);
   const [notice, setNotice] = useState(null);
   const [returning, setReturning] = useState(null);
-  // Table buttons show the result as a toast; cards show it on the card.
-  const act = async (fn, inline) => {
-    try { const r = await fn(); if (!inline) setNotice(r.message); reload(); return r.message; } catch (err) { setNotice({ tone: "error", text: err.message }); return null; }
+  // Results show as a small toast, so the list stays in view.
+  const act = async (fn) => {
+    try { const r = await fn(); setNotice(r.message); reload(); } catch (err) { setNotice({ tone: "error", text: err.message }); }
   };
+  // Overdue loans first, then the rest in due-date order.
+  const rows = data ? [...data].sort((a, b) => (Number(Boolean(b.overdue && !b.returnedAt)) - Number(Boolean(a.overdue && !a.returnedAt))) || String(a.dueAt).localeCompare(String(b.dueAt))) : data;
   const counts = meta?.counts || {};
   return (
     <>
@@ -189,13 +178,13 @@ function Loans({ school, initialStatus }) {
       {loading && !data ? <Loading /> : error ? <ErrorState error={error} onRetry={reload} /> : data.length === 0 ? <Card><EmptyState icon="library" title="Nothing here" /></Card> : (
         <>
           <ul className="xl:hidden grid gap-3 md:grid-cols-2" aria-label="Loans">
-            {data.map((x) => <LoanCard key={x.id} x={x} onReturn={() => setReturning(x)} act={(fn) => act(fn, true)} />)}
+            {rows.map((x) => <LoanCard key={x.id} x={x} onReturn={() => setReturning(x)} act={act} />)}
           </ul>
           <Card className="hidden xl:block p-0 sm:p-0 xl:overflow-x-auto">
             <table className="table w-full">
               <thead><tr><th>Book</th><th>Student</th><th>Due</th><th>Status</th><th /></tr></thead>
               <tbody>
-                {data.map((x) => (
+                {rows.map((x) => (
                   <tr key={x.id}>
                     <td className="max-w-[14rem]"><p className="font-medium truncate">{x.book?.title}</p><p className="text-xs font-normal text-slate-500 truncate">{x.book?.author}</p></td>
                     <td>{x.student?.name}<p className="text-xs text-slate-500">{classLabel(x.student?.className)} {x.student?.section || ""}</p></td>
