@@ -16,6 +16,7 @@ const LINKS = [
   "/attendance", "/homework", "/timetable", "/calendar", "/announcements", "/leave",
   "/students", "/progress", "/fees", "/insights", "/admissions", "/results", "/students/promote",
   "/reports", "/certificates", "/shares", "/library", "/transport",
+  "/messages", "/meetings", "/gallery", "/exams", "/lessons", "/front-office", "/enquiries", "/staff",
   "/schools", "/users", "/settings", "/audit",
 ];
 
@@ -23,7 +24,8 @@ const LINKS = [
 // menu leaves out the day-to-day school pages.
 const DEFAULT_HIDDEN = {
   admin: ["/attendance", "/homework", "/timetable", "/calendar", "/announcements", "/leave", "/insights",
-    "/results", "/students/promote", "/certificates", "/shares", "/library", "/transport"],
+    "/results", "/students/promote", "/certificates", "/shares", "/library", "/transport",
+    "/messages", "/meetings", "/gallery", "/lessons", "/front-office", "/enquiries", "/staff"],
 };
 
 // Roles a principal looks after in their school.

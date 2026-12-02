@@ -27,7 +27,14 @@ These involve more than one person. Each page says who does each step.
 | [[Admissions and enrolment|Workflow-Admissions]] | School admin, super admin; principal and teachers are told |
 | [[Daily attendance|Workflow-Attendance]] | Teacher, principal, school admin |
 | [[Homework|Workflow-Homework]] | Teacher, student, parent |
+| [[Exam timetables and hall tickets|Workflow-Exams]] | School admin, principal, parent, student |
 | [[Exams, results and report cards|Workflow-Results]] | Teacher, principal, parent, student |
+| [[Parent–teacher messages and meetings|Workflow-Messages-and-Meetings]] | Parent, teacher, principal |
+| [[Student wellbeing|Workflow-Wellbeing]] | Teacher, school admin, parent |
+| [[Front office: visitors, gate passes, ID cards|Workflow-Front-Office]] | School admin, principal; parents are told |
+| [[Staff attendance, leave and payslips|Workflow-Staff]] | All staff, principal, school admin |
+| [[Photo gallery|Workflow-Gallery]] | Principal, school admin, teacher, families |
+| [[Admission enquiries and lesson plans|Workflow-Enquiries-and-Lessons]] | School admin, teacher, principal |
 | [[Leave requests|Workflow-Leave]] | Parent, teacher, principal |
 | [[Fees and receipts|Workflow-Fees]] | School admin, parent |
 | [[Library|Workflow-Library]] | Librarian, student, parent |

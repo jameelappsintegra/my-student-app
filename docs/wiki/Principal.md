@@ -36,3 +36,10 @@ This applies to **your school only**.
 ## Admissions
 
 Principals can **see** their school's applications but can't decide them. The school office and the super admin do that. You get a notification when a new application arrives and when a student is enrolled.
+
+## School operations
+- **Exams**: subjects, exam timetables, publishing and hall tickets ([[Exam timetables|Workflow-Exams]]).
+- **Messages** and **Parent meetings** with parents ([[Messages and meetings|Workflow-Messages-and-Meetings]]).
+- **Front office**: visitor book, gate passes, ID cards ([[Front office|Workflow-Front-Office]]).
+- **Staff**: staff attendance and leave decisions ([[Staff|Workflow-Staff]]).
+- **Photo gallery**, **Lesson plans** (every class's syllabus progress) and student **Wellbeing**.

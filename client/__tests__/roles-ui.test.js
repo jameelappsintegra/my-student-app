@@ -49,19 +49,19 @@ test("each role gets its own menu, tabs and colour theme", async () => {
   // Adding an admission or importing students are buttons on their pages, not menu items.
   expect(items("admin")).not.toContain("New Admission");
   expect(items("admin")).not.toContain("Import students");
-  expect(items("teacher")).toEqual(["Home", "Attendance", "Homework", "Timetable", "Calendar", "Announcements", "Leave requests", "Students", "Class insights", "Reports", "Shared records", "Library"]);
+  expect(items("teacher")).toEqual(["Home", "Attendance", "Homework", "Timetable", "Calendar", "Announcements", "Messages", "Parent meetings", "Photo gallery", "Leave requests", "Students", "Class insights", "Exams", "Lesson plans", "Reports", "Shared records", "Staff", "Library"]);
   expect(items("teacher", ["library.manage", "transport.manage"])).toEqual(expect.arrayContaining(["Library", "Transport"]));
   expect(items("principal")).toEqual(expect.arrayContaining(["Transport", "Certificates", "School settings"]));
-  expect(items("student")).toEqual(["Home", "Homework", "Timetable", "Calendar", "Announcements", "Progress", "Library"]);
+  expect(items("student")).toEqual(["Home", "Homework", "Timetable", "Calendar", "Announcements", "Photo gallery", "Progress", "Exams", "Library"]);
   const studentPerms = permissionsFor("student");
   expect(tabItems((p) => studentPerms.includes(p), "student").map((i) => i.short)).toEqual(["Home", "Homework", "Timetable", "Progress", "Account"]);
   expect(items("principal")).toEqual(expect.arrayContaining(["Publish results", "Promote students", "Leave requests"]));
   expect(items("principal")).not.toContain("Audit log");
   expect(items("admin")).toContain("Audit log");
-  expect(items("parent")).toEqual(["Home", "Homework", "Timetable", "Calendar", "Announcements", "Leave requests", "Progress", "Fees & receipts", "Library"]);
+  expect(items("parent")).toEqual(["Home", "Homework", "Timetable", "Calendar", "Announcements", "Messages", "Parent meetings", "Photo gallery", "Leave requests", "Progress", "Fees & receipts", "Exams", "Library"]);
   expect(items("admin")).not.toContain("Fees & receipts");
   expect(items("admin")).toContain("Class insights");
-  expect(items("librarian")).toEqual(["Home", "Timetable", "Calendar", "Announcements", "Library"]);
+  expect(items("librarian")).toEqual(["Home", "Timetable", "Calendar", "Announcements", "Messages", "Photo gallery", "Staff", "Library"]);
   // School admin: the school office. Admissions, students, fees and reports
   // for their school, but no schools, users or audit log (super admin only).
   expect(items("schooladmin")).toEqual(expect.arrayContaining(["Home", "Students", "Admissions", "Reports", "Certificates", "Attendance"]));

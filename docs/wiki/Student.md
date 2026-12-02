@@ -14,3 +14,7 @@ Students see **their own record**. Your **username is your admission number**. Y
 | School news | **Announcements** |
 
 You can't borrow books while you have an unpaid library fine (or one over the school's limit). Ask the librarian.
+
+## Exams and photos
+- **Exams**: your exam timetable and hall ticket once the school publishes it.
+- **Photo gallery**: photos from school events and your class.

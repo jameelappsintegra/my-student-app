@@ -94,3 +94,14 @@ export default function TabBar({ label, className = "", tone, children }) {
     </div>
   );
 }
+
+// Tabs from a list: <Tabs value={tab} onChange={setTab} tabs={[["a", "A"], ...]} />
+export function Tabs({ value, onChange, tabs, label, className = "" }) {
+  return (
+    <TabBar label={label} className={className}>
+      {tabs.map(([k, l]) => (
+        <button key={k} type="button" role="tab" aria-selected={value === k} className={`tab ${value === k ? "tab-active" : ""}`} onClick={() => onChange(k)}>{l}</button>
+      ))}
+    </TabBar>
+  );
+}

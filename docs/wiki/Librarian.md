@@ -27,3 +27,6 @@ The home screen shows:
 | Add books | **Library → Add book**, or **Import** from a spreadsheet. Download the template; EduPro checks the file first, and a matching ISBN (or title and author) adds copies to the existing book. |
 
 More: [[Library|Workflow-Library]].
+
+## Staff and messages
+- **Staff**: your attendance, leave requests and payslips. **Messages**: reply to parents who write to you.

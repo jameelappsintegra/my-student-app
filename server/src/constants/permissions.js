@@ -34,6 +34,27 @@ const PERMISSIONS = [
   "transport.manage",
   "library.manage",
   "certificates.issue",
+  // Exams: subjects per class, exam timetables and hall tickets.
+  "subjects.manage",
+  "exams.manage",
+  // Offer parent–teacher meeting slots.
+  "meetings.host",
+  // Behaviour notes, achievements and sick-room visits.
+  "wellbeing.record",
+  // Student health records.
+  "health.manage",
+  // Front office: visitors, gate passes and ID cards.
+  "frontoffice.manage",
+  // Staff attendance and staff leave decisions.
+  "staff.manage",
+  // Salaries and payslips.
+  "payroll.manage",
+  // Photo albums.
+  "gallery.manage",
+  // Admission enquiries.
+  "enquiries.manage",
+  // Lesson plans and syllabus progress.
+  "lessons.plan",
 ];
 
 const ROLE_PERMISSIONS = {
@@ -48,6 +69,8 @@ const ROLE_PERMISSIONS = {
     "shares.request", "shares.approve", "announcements.manage", "homework.manage",
     "timetable.manage", "results.publish", "leave.decide", "students.promote",
     "settings.manage", "transport.manage", "library.manage", "certificates.issue",
+    "subjects.manage", "exams.manage", "meetings.host", "wellbeing.record", "health.manage", "frontoffice.manage",
+    "staff.manage", "gallery.manage", "lessons.plan",
   ],
   // School admin (school office / enroller): runs admissions, enrolment,
   // student records and fees for the schools linked to them. Unlike the
@@ -56,9 +79,12 @@ const ROLE_PERMISSIONS = {
     "dashboard.view", "students.view", "students.search", "students.manage", "students.photo", "students.import",
     "attendance.mark", "fees.view", "fees.manage", "admissions.manage", "admissions.view", "schools.view",
     "reports.view", "announcements.manage", "certificates.issue",
+    "subjects.manage", "exams.manage", "wellbeing.record", "health.manage", "frontoffice.manage", "staff.manage",
+    "payroll.manage", "gallery.manage", "enquiries.manage",
   ],
   // Teachers work with the classes assigned to them.
-  teacher: ["students.view", "students.search", "students.photo", "attendance.mark", "results.manage", "schools.view", "reports.view", "shares.request", "homework.manage", "leave.decide"],
+  teacher: ["students.view", "students.search", "students.photo", "attendance.mark", "results.manage", "schools.view", "reports.view", "shares.request", "homework.manage", "leave.decide",
+    "meetings.host", "wellbeing.record", "gallery.manage", "lessons.plan"],
   // Parents see their own children, read-only, but may update their photo.
   parent: ["students.view", "students.photo", "fees.view", "leave.request"],
   // Students see their own record and hand in homework.

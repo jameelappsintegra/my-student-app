@@ -45,7 +45,8 @@ export default function useAppearance() {
 // Until the server answers, the super admin's menu already leaves out the
 // school's day-to-day pages (the server's default), so it doesn't flicker.
 const ADMIN_DEFAULT_HIDDEN = ["/attendance", "/homework", "/timetable", "/calendar", "/announcements", "/leave", "/insights",
-  "/results", "/students/promote", "/certificates", "/shares", "/library", "/transport"];
+  "/results", "/students/promote", "/certificates", "/shares", "/library", "/transport",
+  "/messages", "/meetings", "/gallery", "/lessons", "/front-office", "/enquiries", "/staff"];
 
 // Links hidden from the signed-in person's menu.
 export function useHiddenMenu() {

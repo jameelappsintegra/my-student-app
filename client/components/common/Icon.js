@@ -8,9 +8,20 @@ import {
   PanelLeft, Pencil, Phone, Pin, Plus, Printer, RefreshCw, Save, School, Search, Send, Settings, Share2,
   ShieldCheck, Sun, Trash2, TrendingUp, TriangleAlert, Undo2, Upload, User, UserCheck, UserCog, UserPlus,
   Users, Wallet, Wifi, X, ArrowUp, CalendarOff, Palette, Monitor, LayoutDashboard, PanelsTopLeft, Activity, CircleX, FileText, GraduationCap, FilePlus2, Droplet,
+  MessagesSquare, Images, HeartPulse, DoorOpen, Briefcase, NotebookPen, PhoneIncoming, IdCard, CalendarClock, ClipboardPen,
 } from "lucide-react";
 
 const ICONS = {
+  messages: MessagesSquare,
+  gallery: Images,
+  heart: HeartPulse,
+  door: DoorOpen,
+  briefcase: Briefcase,
+  lessons: NotebookPen,
+  enquiry: PhoneIncoming,
+  idCard: IdCard,
+  meeting: CalendarClock,
+  exam: ClipboardPen,
   home: House,
   homeSolid: House,
   logo: Layers,

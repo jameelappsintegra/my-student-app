@@ -22,6 +22,7 @@ export default function useApi(fetcher, deps = []) {
           setState({
             data: res.data,
             pagination: res.pagination || null,
+            meta: res.meta || null,
             loading: false,
             error: null,
           });
