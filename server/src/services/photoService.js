@@ -34,6 +34,15 @@ async function store(buffer, ownerId, kind = BUCKET, trx = db) {
   return { fileId: row.id, size: jpeg.length };
 }
 
+// Gallery photos keep their shape: at most 1600 px on the long side,
+// re-encoded (metadata such as GPS location dropped).
+async function storeWide(buffer, ownerId, kind = "gallery", trx = db) {
+  await normalise(buffer); // same checks as profile photos
+  const jpeg = await sharp(buffer, { limitInputPixels: 40e6 }).rotate().resize(1600, 1600, { fit: "inside", withoutEnlargement: true }).jpeg({ quality: 78, mozjpeg: true }).toBuffer();
+  const [row] = await trx("photos").insert({ kind, ownerId, data: jpeg, contentType: "image/jpeg" }).returning("id");
+  return { fileId: row.id, size: jpeg.length };
+}
+
 async function remove(fileId, _kind, trx = db) {
   if (!fileId) return;
   await trx("photos").where({ id: fileId }).del();
@@ -53,4 +62,4 @@ async function sendPhoto(req, res, next, photo) {
   }
 }
 
-module.exports = { store, remove, sendPhoto, normalise, BUCKET, USER_BUCKET };
+module.exports = { store, storeWide, remove, sendPhoto, normalise, BUCKET, USER_BUCKET };

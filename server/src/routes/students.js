@@ -47,6 +47,8 @@ const photo = perm("students.photo");
 router.put("/:id/photo", validateId, photo, access, photoUpload, h(c.uploadPhoto));
 router.delete("/:id/photo", validateId, photo, access, h(c.deletePhoto));
 
+// Health, behaviour and sick-room visits (not part of shared records).
+router.use("/:id/wellbeing", validateId, access, require("./wellbeing"));
 router.use("/:id", require("./records"));
 
 module.exports = router;

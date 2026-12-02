@@ -49,6 +49,14 @@ router.use("/transport", require("./transport"));
 router.use("/insights", perm("reports.view"), require("./insights"));
 router.use("/library", require("./library"));
 router.use("/certificates", require("./certificates"));
+router.use("/exams", require("./exams"));
+router.use("/messages", require("./messages"));
+router.use("/meetings", require("./meetings"));
+router.use("/front-office", perm("frontoffice.manage"), require("./frontOffice"));
+router.use("/staff", require("./staff"));
+router.use("/gallery", require("./gallery"));
+router.use("/enquiries", perm("enquiries.manage"), require("./enquiries"));
+router.use("/lessons", perm("lessons.plan"), require("./lessons"));
 
   return router;
 }
