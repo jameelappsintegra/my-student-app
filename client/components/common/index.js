@@ -22,7 +22,7 @@ export function Card({ title, children, className = "", id }) {
   return (
     <section
       id={id}
-      className={`bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 md:p-5 ${className}`}
+      className={`card-soft bg-white rounded-2xl border border-slate-200 p-4 md:p-5 ${className}`}
     >
       {title && (
         <h2 className="text-base font-semibold text-slate-800 mb-3 sm:mb-4">{title}</h2>
@@ -276,7 +276,7 @@ export function FilterPanel({ active = 0, children }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" className="btn btn-sm btn-outline md:hidden w-full col-span-full justify-between" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+      <button type="button" className="btn btn-sm md:hidden w-full col-span-full justify-between bg-white border-slate-200 text-slate-700 font-medium hover:bg-slate-50 hover:border-slate-300" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
         <span>Filters{active ? ` (${active})` : ""}</span><span aria-hidden="true">{open ? "▴" : "▾"}</span>
       </button>
       <div className={`${open ? "contents" : "hidden"} md:contents`}>{children}</div>
@@ -316,7 +316,7 @@ export function NoAccess() {
 // under it, and settles at the end of the form.
 export function StickyActions({ children }) {
   return (
-    <div data-sticky-actions className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] lg:bottom-0 z-20 -mx-3 sm:-mx-4 md:-mx-8 lg:ml-[-2rem] lg:mr-[-1.5rem] mt-3 sm:mt-4 px-3 sm:px-4 md:px-8 lg:pr-6 py-2.5 sm:py-3 bg-white/95 backdrop-blur border-t border-slate-200 flex flex-wrap justify-end items-center gap-2">
+    <div data-sticky-actions className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] lg:bottom-0 z-20 -mx-4 md:-mx-8 lg:ml-[-2rem] lg:mr-[-1.5rem] mt-3 sm:mt-4 px-4 md:px-8 lg:pr-6 py-2.5 sm:py-3 bg-white/95 backdrop-blur border-t border-slate-200 flex flex-wrap justify-end items-center gap-2">
       {children}
     </div>
   );

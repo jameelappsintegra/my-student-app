@@ -95,12 +95,17 @@ export default function TabBar({ label, className = "", tone, children }) {
   );
 }
 
-// Tabs from a list: <Tabs value={tab} onChange={setTab} tabs={[["a", "A"], ...]} />
+// Tabs from a list: <Tabs value={tab} onChange={setTab} tabs={[["a", "A", "icon", count], ...]} />
+// The icon and count are optional.
 export function Tabs({ value, onChange, tabs, label, className = "" }) {
   return (
     <TabBar label={label} className={className}>
-      {tabs.map(([k, l]) => (
-        <button key={k} type="button" role="tab" aria-selected={value === k} className={`tab ${value === k ? "tab-active" : ""}`} onClick={() => onChange(k)}>{l}</button>
+      {tabs.map(([k, l, icon, count]) => (
+        <button key={k} type="button" role="tab" aria-selected={value === k} className={`tab gap-2 ${value === k ? "tab-active" : ""}`} onClick={() => onChange(k)}>
+          {icon && <Icon name={icon} className="w-[18px] h-[18px] shrink-0" />}
+          {l}
+          {count != null && <span className="tab-count" aria-label={`${count}`}>{count}</span>}
+        </button>
       ))}
     </TabBar>
   );

@@ -8,7 +8,7 @@ import {
   PanelLeft, Pencil, Phone, Pin, Plus, Printer, RefreshCw, Save, School, Search, Send, Settings, Share2,
   ShieldCheck, Sun, Trash2, TrendingUp, TriangleAlert, Undo2, Upload, User, UserCheck, UserCog, UserPlus,
   Users, Wallet, Wifi, X, ArrowUp, CalendarOff, Palette, Monitor, LayoutDashboard, PanelsTopLeft, Activity, CircleX, FileText, GraduationCap, FilePlus2, Droplet,
-  MessagesSquare, Images, HeartPulse, DoorOpen, Briefcase, NotebookPen, PhoneIncoming, IdCard, CalendarClock, ClipboardPen,
+  MessagesSquare, Images, HeartPulse, DoorOpen, Briefcase, NotebookPen, PhoneIncoming, IdCard, CalendarClock, ClipboardPen, ArrowRightLeft, Star, BookOpenText, Link2,
 } from "lucide-react";
 
 const ICONS = {
@@ -22,6 +22,10 @@ const ICONS = {
   idCard: IdCard,
   meeting: CalendarClock,
   exam: ClipboardPen,
+  swap: ArrowRightLeft,
+  star: Star,
+  bookOpen: BookOpenText,
+  link2: Link2,
   home: House,
   homeSolid: House,
   logo: Layers,

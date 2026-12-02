@@ -151,7 +151,7 @@ function LogoMark() {
     <svg viewBox="0 0 48 48" className="w-8 h-8" aria-hidden="true">
       <path d="M24 3 3 13.5 24 24l21-10.5z" fill="#6aa0ff" />
       <path d="M3 21.5 24 32l21-10.5v5.2L24 37.2 3 26.7z" fill="#3a80f7" />
-      <path d="M3 30.5 24 41l21-10.5v5.2L24 46.2 3 35.7z" fill="#1769f5" />
+      <path d="M3 30.5 24 41l21-10.5v5.2L24 46.2 3 35.7z" fill="#155EEF" />
     </svg>
   );
 }

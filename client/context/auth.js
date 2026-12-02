@@ -53,7 +53,7 @@ export function AuthProvider({ children }) {
     html.setAttribute("data-theme", dark ? `${name}-dark` : name);
     html.classList.toggle("dark", dark);
     html.setAttribute("lang", prefs.lang || "en");
-    const colors = { edupro: "#1769f5", "edupro-principal": "#0f766e", "edupro-teacher": "#15803d", "edupro-parent": "#c2410c", "edupro-student": "#7c3aed", "edupro-librarian": "#a16207", "edupro-schooladmin": "#1769f5" };
+    const colors = { edupro: "#155EEF", "edupro-principal": "#0f766e", "edupro-teacher": "#15803d", "edupro-parent": "#c2410c", "edupro-student": "#7c3aed", "edupro-librarian": "#a16207", "edupro-schooladmin": "#155EEF" };
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#0f172a" : colors[name]);
   }, [state.user?.role, dark, prefs.lang]);
 

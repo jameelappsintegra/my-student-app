@@ -11,7 +11,7 @@ import useApi from "../../hooks/useApi";
 import { useAuth } from "../../context/auth";
 import { api } from "../../services/api";
 import { classLabel, formatDate, fineText } from "../../constants";
-import TabBar from "../../components/common/TabBar";
+import { Tabs } from "../../components/common/TabBar";
 
 const errText = (err) => (err.errors?.length ? err.errors.map((e) => e.message).join(". ") : err.message);
 
@@ -89,20 +89,85 @@ function ReturnDialog({ loan, onClose, onDone }) {
   );
 }
 
+// Soft colour for a book's placeholder cover, picked from its title.
+const COVERS = ["from-teal-300 to-cyan-500", "from-sky-300 to-blue-500", "from-violet-300 to-indigo-500", "from-amber-200 to-orange-400", "from-rose-300 to-pink-500", "from-emerald-300 to-green-500"];
+const coverTone = (t = "") => COVERS[[...t].reduce((n, c) => n + c.charCodeAt(0), 0) % COVERS.length];
+
+// One loan as a card (phones and tablets).
+function LoanCard({ x, onReturn, act }) {
+  const run = (fn) => act(fn);
+  const open = !x.returnedAt;
+  const status = x.returnedAt ? ["badge-ghost", `Returned ${formatDate(x.returnedAt)}`, "check"] : x.overdue ? ["badge-error", "Overdue", "alert"] : ["badge-info", "On loan", "clock"];
+  return (
+    <li className={`card-soft bg-white rounded-2xl border border-slate-200 p-4 ${open && x.overdue ? "card-accent" : ""}`}>
+      <div className="flex gap-3 items-start">
+        <span className={`w-16 h-16 shrink-0 rounded-2xl bg-gradient-to-br ${coverTone(x.book?.title)} grid place-items-center text-white shadow-sm`} aria-hidden="true">
+          <Icon name="bookOpen" className="w-8 h-8" />
+        </span>
+        <div className="min-w-0 flex-1 pt-0.5">
+          <h3 className="text-[17px] leading-snug font-bold text-slate-900 break-words">{x.book?.title}</h3>
+          {x.book?.author && <p className="text-sm text-slate-500 truncate">{x.book.author}</p>}
+        </div>
+        <div className="shrink-0 max-w-[42%] rounded-2xl bg-primary/5 px-3 py-2 flex gap-2">
+          <Icon name="person" className="w-4 h-4 mt-0.5 shrink-0 text-primary" />
+          <div className="min-w-0">
+            <p className="text-[11px] text-slate-500">Student</p>
+            <p className="text-sm font-semibold text-slate-900 truncate">{x.student?.name}</p>
+            <p className="text-xs text-slate-500 truncate">{classLabel(x.student?.className)} {x.student?.section || ""}</p>
+          </div>
+        </div>
+      </div>
+      <div className="grid grid-cols-2 mt-3 pt-3 border-t border-slate-100">
+        <div className="flex gap-2 pr-3 border-r border-slate-100 min-w-0">
+          <Icon name="calendarPlain" className="w-5 h-5 shrink-0 text-primary" />
+          <div className="min-w-0">
+            <p className="text-xs text-slate-500">Due date</p>
+            <p className="text-base font-bold text-slate-900">{formatDate(x.dueAt)}</p>
+            {x.remindedAt && open && <p className="text-xs text-slate-500 flex items-center gap-1 mt-0.5"><Icon name="clock" className="w-3.5 h-3.5" />Reminded {formatDate(x.remindedAt)}</p>}
+            {x.renewals > 0 && <p className="text-xs text-slate-500 mt-0.5">Renewed {x.renewals}×</p>}
+          </div>
+        </div>
+        <div className="flex gap-2 pl-3 min-w-0">
+          <Icon name="activity" className="w-5 h-5 shrink-0 text-primary" />
+          <div className="min-w-0">
+            <p className="text-xs text-slate-500 mb-1">Status</p>
+            <span className={`badge ${status[0]} gap-1`}><Icon name={status[2]} className="w-3.5 h-3.5" />{status[1]}</span>
+            {x.fine > 0 && <p className="text-xs mt-1">{fineText(x.fine, x.fineStatus, x.currency, x.locale)}</p>}
+          </div>
+        </div>
+      </div>
+      {(open || x.fineStatus === "due") && (
+        <div className="flex flex-wrap gap-2 mt-3">
+          {open && <button className="btn btn-return flex-1 gap-2" onClick={onReturn}><Icon name="refresh" className="w-4 h-4" />Return</button>}
+          {open && x.overdue && <button className="btn btn-amber flex-1 gap-2" onClick={() => run(() => api.library.remind(x.id))}><Icon name="clock" className="w-4 h-4" />Remind</button>}
+          {open && !x.overdue && <button className="btn btn-outline btn-primary flex-1 gap-2" onClick={() => run(() => api.library.renew(x.id))}><Icon name="calendar" className="w-4 h-4" />Renew</button>}
+          {x.fineStatus === "due" && <>
+            <button className="btn btn-outline flex-1" onClick={() => run(() => api.library.settleFine(x.id, "collect"))}>Fine paid</button>
+            <button className="btn btn-ghost flex-1" onClick={() => run(() => api.library.settleFine(x.id, "waive"))}>Waive</button>
+          </>}
+        </div>
+      )}
+    </li>
+  );
+}
+
 function Loans({ school, initialStatus }) {
   const [status, setStatus] = useState(initialStatus || "open");
-  const { data, loading, error, reload } = useApi(() => api.library.issues({ school, status }), [school, status]);
+  const { data, meta, loading, error, reload } = useApi(() => api.library.issues({ school, status }), [school, status]);
   const [notice, setNotice] = useState(null);
   const [returning, setReturning] = useState(null);
-  const act = async (fn) => { try { const r = await fn(); setNotice(r.message); reload(); } catch (err) { setNotice({ tone: "error", text: err.message }); } };
+  // Results show as a small toast, so the list stays in view.
+  const act = async (fn) => {
+    try { const r = await fn(); setNotice(r.message); reload(); } catch (err) { setNotice({ tone: "error", text: err.message }); }
+  };
+  // Overdue loans first, then the rest in due-date order.
+  const rows = data ? [...data].sort((a, b) => (Number(Boolean(b.overdue && !b.returnedAt)) - Number(Boolean(a.overdue && !a.returnedAt))) || String(a.dueAt).localeCompare(String(b.dueAt))) : data;
+  const counts = meta?.counts || {};
   return (
     <>
       {returning && <ReturnDialog loan={returning} onClose={() => setReturning(null)} onDone={(m) => { setReturning(null); setNotice(m); reload(); }} />}
-      <TabBar label="Loan status" className="mb-3">
-        {[["open", "On loan"], ["overdue", "Overdue"], ["fines", "Unpaid fines"], ["returned", "Returned"]].map(([k, l]) => (
-          <button key={k} role="tab" aria-selected={status === k} className={`tab ${status === k ? "tab-active" : ""}`} onClick={() => setStatus(k)}>{l}</button>
-        ))}
-      </TabBar>
+      <Tabs label="Loan status" className="mb-3" value={status} onChange={setStatus}
+        tabs={[["open", "On loan", null, counts.open], ["overdue", "Overdue", null, counts.overdue], ["fines", "Unpaid fines", null, counts.fines], ["returned", "Returned"]]} />
       <Notice message={notice} onDismiss={() => setNotice(null)} />
       {status === "overdue" && data?.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 mb-3">
@@ -110,34 +175,39 @@ function Loans({ school, initialStatus }) {
           <span className="text-xs text-slate-500">Sends an EduPro notification to each student and their parents (skips loans reminded in the last 2 days).</span>
         </div>
       )}
-      {loading && !data ? <Loading /> : error ? <ErrorState error={error} onRetry={reload} /> : data.length === 0 ? <Card><EmptyState title="Nothing here" /></Card> : (
-        <Card className="p-0 sm:p-0 xl:overflow-x-auto stack-wrap">
-          <table className="table w-full table-stack">
-            <thead><tr><th>Book</th><th>Student</th><th>Due</th><th>Status</th><th /></tr></thead>
-            <tbody>
-              {data.map((x) => (
-                <tr key={x.id}>
-                  <td data-primary className="xl:max-w-[14rem]"><p className="font-medium xl:truncate">{x.book?.title}</p><p className="text-xs font-normal text-slate-500 xl:truncate">{x.book?.author}</p></td>
-                  <td data-label="Student">{x.student?.name}<p className="text-xs text-slate-500">{classLabel(x.student?.className)} {x.student?.section || ""}</p></td>
-                  <td data-label="Due">{formatDate(x.dueAt)}{x.renewals > 0 && <p className="text-xs text-slate-500">Renewed {x.renewals}×</p>}{x.remindedAt && !x.returnedAt && <p className="text-xs text-slate-500">Reminded {formatDate(x.remindedAt)}</p>}</td>
-                  <td data-label="Status">
-                    {x.returnedAt ? <span className="badge badge-ghost badge-sm">Returned {formatDate(x.returnedAt)}</span> : x.overdue ? <span className="badge badge-error badge-sm">Overdue</span> : <span className="badge badge-info badge-sm">On loan</span>}
-                    {x.fine > 0 && <p className="text-xs mt-1">{fineText(x.fine, x.fineStatus, x.currency, x.locale)}</p>}
-                  </td>
-                  <td data-actions className="text-right whitespace-nowrap">
-                    {!x.returnedAt && <button className="btn btn-xs btn-primary" onClick={() => setReturning(x)}>Return</button>}
-                    {!x.returnedAt && !x.overdue && <button className="btn btn-xs ml-1" onClick={() => act(() => api.library.renew(x.id))}>Renew</button>}
-                    {!x.returnedAt && x.overdue && <button className="btn btn-xs btn-warning ml-1" onClick={() => act(() => api.library.remind(x.id))}>Remind</button>}
-                    {x.fineStatus === "due" && <>
-                      <button className="btn btn-xs ml-1" onClick={() => act(() => api.library.settleFine(x.id, "collect"))}>Fine paid</button>
-                      <button className="btn btn-xs btn-ghost ml-1" onClick={() => act(() => api.library.settleFine(x.id, "waive"))}>Waive</button>
-                    </>}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Card>
+      {loading && !data ? <Loading /> : error ? <ErrorState error={error} onRetry={reload} /> : data.length === 0 ? <Card><EmptyState icon="library" title="Nothing here" /></Card> : (
+        <>
+          <ul className="xl:hidden grid gap-3 md:grid-cols-2" aria-label="Loans">
+            {rows.map((x) => <LoanCard key={x.id} x={x} onReturn={() => setReturning(x)} act={act} />)}
+          </ul>
+          <Card className="hidden xl:block p-0 sm:p-0 xl:overflow-x-auto">
+            <table className="table w-full">
+              <thead><tr><th>Book</th><th>Student</th><th>Due</th><th>Status</th><th /></tr></thead>
+              <tbody>
+                {rows.map((x) => (
+                  <tr key={x.id}>
+                    <td className="max-w-[14rem]"><p className="font-medium truncate">{x.book?.title}</p><p className="text-xs font-normal text-slate-500 truncate">{x.book?.author}</p></td>
+                    <td>{x.student?.name}<p className="text-xs text-slate-500">{classLabel(x.student?.className)} {x.student?.section || ""}</p></td>
+                    <td>{formatDate(x.dueAt)}{x.renewals > 0 && <p className="text-xs text-slate-500">Renewed {x.renewals}×</p>}{x.remindedAt && !x.returnedAt && <p className="text-xs text-slate-500">Reminded {formatDate(x.remindedAt)}</p>}</td>
+                    <td>
+                      {x.returnedAt ? <span className="badge badge-ghost badge-sm">Returned {formatDate(x.returnedAt)}</span> : x.overdue ? <span className="badge badge-error badge-sm">Overdue</span> : <span className="badge badge-info badge-sm">On loan</span>}
+                      {x.fine > 0 && <p className="text-xs mt-1">{fineText(x.fine, x.fineStatus, x.currency, x.locale)}</p>}
+                    </td>
+                    <td className="text-right whitespace-nowrap">
+                      {!x.returnedAt && <button className="btn btn-xs btn-primary" onClick={() => setReturning(x)}>Return</button>}
+                      {!x.returnedAt && !x.overdue && <button className="btn btn-xs ml-1" onClick={() => act(() => api.library.renew(x.id))}>Renew</button>}
+                      {!x.returnedAt && x.overdue && <button className="btn btn-xs btn-warning ml-1" onClick={() => act(() => api.library.remind(x.id))}>Remind</button>}
+                      {x.fineStatus === "due" && <>
+                        <button className="btn btn-xs ml-1" onClick={() => act(() => api.library.settleFine(x.id, "collect"))}>Fine paid</button>
+                        <button className="btn btn-xs btn-ghost ml-1" onClick={() => act(() => api.library.settleFine(x.id, "waive"))}>Waive</button>
+                      </>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Card>
+        </>
       )}
     </>
   );
@@ -243,14 +313,10 @@ export default function Library() {
       <PageHeader title="Library" actions={manage && school && tab === "books" && <button className="btn btn-primary gap-1" onClick={() => setDialog({ kind: "book" })}><Icon name="plus" className="w-4 h-4" />Add book</button>} />
       <Notice message={notice} onDismiss={() => setNotice(null)} />
       <div className="flex flex-wrap items-end gap-3 mb-4">
-        {!family && <div className="w-64"><SchoolSelect value={school} onChange={setSchool} /></div>}
+        {!family && <div className="w-full sm:w-64"><SchoolSelect value={school} onChange={setSchool} /></div>}
         {manage && (
-          <TabBar label="Library">
-            <button role="tab" aria-selected={tab === "books"} className={`tab ${tab === "books" ? "tab-active" : ""}`} onClick={() => setTab("books")}>Catalogue</button>
-            <button role="tab" aria-selected={tab === "loans"} className={`tab ${tab === "loans" ? "tab-active" : ""}`} onClick={() => setTab("loans")}>Loans</button>
-            <button role="tab" aria-selected={tab === "reservations"} className={`tab ${tab === "reservations" ? "tab-active" : ""}`} onClick={() => setTab("reservations")}>Reservations</button>
-            <button role="tab" aria-selected={tab === "import"} className={`tab ${tab === "import" ? "tab-active" : ""}`} onClick={() => setTab("import")}>Import</button>
-          </TabBar>
+          <Tabs label="Library" className="w-full xl:w-auto" value={tab} onChange={setTab}
+            tabs={[["books", "Catalogue", "book"], ["loans", "Loans", "swap"], ["reservations", "Reservations", "star"], ["import", "Import", "upload"]]} />
         )}
       </div>
       {tab === "loans" && manage ? (school ? <Loans school={school} initialStatus={router.query.status} /> : null)

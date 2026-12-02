@@ -35,13 +35,13 @@ const dark = (primary) => ({
   error: "#f87171",
 });
 const ROLES = {
-  edupro: "#1769f5", // super admin: brand blue
+  edupro: "#155EEF", // super admin: brand blue
   "edupro-principal": "#0f766e", // principal: teal
   "edupro-teacher": "#15803d", // teacher: green
   "edupro-parent": "#c2410c", // parent: orange
   "edupro-student": "#7c3aed", // student: violet
   "edupro-librarian": "#a16207", // librarian: amber
-  "edupro-schooladmin": "#1769f5", // school admin: brand blue
+  "edupro-schooladmin": "#155EEF", // school admin: brand blue
 };
 const DARK = {
   edupro: "#6ea2ff", "edupro-principal": "#2dd4bf", "edupro-teacher": "#4ade80",

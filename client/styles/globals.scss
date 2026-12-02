@@ -114,7 +114,7 @@ html.dark .admission-banner h2 { color: #f1f5f9; }
 
 // Student profile on phones: the banner, and the open tab in the brand colour.
 .profile-banner {
-  background: radial-gradient(60% 120% at 85% 0%, rgb(255 255 255 / 0.3), transparent 60%), linear-gradient(120deg, #1769f5 0%, #4f8cff 55%, #9cc0ff 100%);
+  background: radial-gradient(60% 120% at 85% 0%, rgb(255 255 255 / 0.3), transparent 60%), linear-gradient(120deg, #155EEF 0%, #4f8cff 55%, #9cc0ff 100%);
 }
 html.dark .profile-banner path:last-child { fill: #1e293b; fill-opacity: 1; }
 @media (max-width: 639px) {
@@ -138,11 +138,11 @@ html.dark .profile-banner path:last-child { fill: #1e293b; fill-opacity: 1; }
 .login-hero {
   background:
     radial-gradient(70% 60% at 85% 10%, rgb(255 255 255 / 0.18), transparent 70%),
-    linear-gradient(150deg, #1769f5 0%, #1456c9 55%, #102b5c 100%);
+    linear-gradient(150deg, #155EEF 0%, #1456c9 55%, #102b5c 100%);
 }
 .login-button {
-  background: linear-gradient(90deg, #1769f5 0%, #3b82f6 100%);
-  box-shadow: 0 10px 24px -10px rgb(23 105 245 / 0.7);
+  background: linear-gradient(90deg, #155EEF 0%, #3b82f6 100%);
+  box-shadow: 0 10px 24px -10px rgb(21 94 239 / 0.7);
   &:hover { background: linear-gradient(90deg, #1257d0 0%, #2f74ea 100%); }
 }
 // The language picker reads well on the blue header.
@@ -372,10 +372,32 @@ html.dark .table-stack-always tr { background: #1e293b; border-color: #334155; }
   position: fixed;
   left: 50%;
   transform: translateX(-50%);
-  bottom: calc(4.75rem + env(safe-area-inset-bottom));
+  bottom: calc(5.5rem + env(safe-area-inset-bottom));
   z-index: 60;
   width: min(32rem, calc(100vw - 2rem));
 }
+// Phones: a small toast that doesn't cover the list.
+@media (max-width: 639px) {
+  .toast-host { display: flex; justify-content: center; }
+  .toast-host .alert {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center;
+    width: auto;
+    max-width: 100%;
+    gap: 0.5rem;
+    padding: 0.375rem 0.375rem 0.375rem 1rem;
+    border-radius: 9999px;
+    font-size: 0.8125rem;
+    line-height: 1.3;
+    text-align: left;
+    > span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .btn { flex-shrink: 0; min-height: 2rem; height: 2rem; padding-inline: 0.75rem; border-radius: 9999px; font-size: 0.8125rem; }
+  }
+  .toast-host .alert-success, .toast-host .alert-info { background-color: #101828; color: #fff; border: 0; }
+  .toast-host .alert-success .btn, .toast-host .alert-info .btn { color: #fff; background: rgb(255 255 255 / 0.12); }
+}
+
 @media (min-width: 1024px) {
   .toast-host { bottom: 1.5rem; }
 }
@@ -438,3 +460,138 @@ html:not(.dark) .app-canvas-bar { background-color: rgb(244 247 255 / 0.9); }
     radial-gradient(60% 120% at 85% 20%, rgb(255 255 255 / 0.25), transparent 60%),
     linear-gradient(120deg, #3b5bdb 0%, #4c6ef5 45%, #74a7fe 100%);
 }
+
+// ---------- Phone design ----------
+// Phones (under 640px) share one look: tabs as separate pills (the open one
+// filled in the brand colour, with an optional count), soft raised cards
+// with 20px corners, status as soft pills, an app bar with the page's icon
+// and a rounded bottom tab bar with a bar over the open tab.
+$phone-shadow: 0 8px 24px -12px rgb(21 94 239 / 0.18), 0 1px 3px rgb(15 23 42 / 0.05);
+@media (max-width: 639px) {
+  // Tabs: pills on the page instead of a grey track.
+  .tab-bar:not(.tab-bar-track) .tabs-boxed:not(.grid) {
+    gap: 0.4rem;
+    padding: 0.25rem 0.125rem 0.5rem;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    .tab {
+      min-height: 2.75rem;
+      height: auto;
+      gap: 0.5rem;
+      padding-inline: 0.95rem;
+      border-radius: 9999px;
+      border: 1px solid #e6ecf7;
+      background-color: #fff;
+      color: #1e293b;
+      font-size: 0.875rem;
+      box-shadow: 0 4px 12px -8px rgb(15 23 42 / 0.25);
+    }
+    .tab-active:not(.tab-disabled):not([disabled]),
+    .tab-active:not(.tab-disabled):not([disabled]):hover {
+      border-color: transparent;
+      background-color: hsl(var(--p));
+      color: hsl(var(--pc));
+      box-shadow: 0 10px 18px -10px hsl(var(--p) / 0.8);
+    }
+  }
+  .tab-bar:not(.tab-bar-track) .tab-edge {
+    top: 0.25rem;
+    bottom: 0.5rem;
+    &-left { background: linear-gradient(90deg, #f4f7ff 45%, rgb(244 247 255 / 0)); }
+    &-right { background: linear-gradient(270deg, #f4f7ff 45%, rgb(244 247 255 / 0)); }
+  }
+
+  // Cards: soft and raised.
+  main .card-soft,
+  main .table-stack tr,
+  main .table-stack-always tr {
+    border-radius: 1.25rem;
+    border-color: #edf1f8;
+    box-shadow: $phone-shadow;
+  }
+  main .stack-wrap { background: transparent; border: 0; box-shadow: none; padding: 0 !important; }
+
+  // Status badges as soft pills.
+  main .badge {
+    height: auto;
+    min-height: 1.5rem;
+    padding: 0.125rem 0.625rem;
+    border: 0;
+    border-radius: 9999px;
+    font-weight: 600;
+  }
+  main .badge-error { background-color: #FEE2E2; color: #DC2626; }
+  main .badge-warning { background-color: #fef3c7; color: #b45309; }
+  main .badge-success { background-color: #dcfce7; color: #15803d; }
+  main .badge-info { background-color: #dbeafe; color: #1d4ed8; }
+  main .badge-primary { background-color: hsl(var(--p) / 0.12); color: hsl(var(--p)); }
+
+  // Notices inside the page: soft, rounded.
+  main .alert { border-radius: 1rem; border: 0; }
+
+  // Buttons a little rounder and taller.
+  main .btn:not(.btn-circle):not(.btn-square) { border-radius: 0.875rem; }
+}
+
+// Count on a tab ("On loan 1").
+.tab-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  padding-inline: 0.375rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background-color: hsl(var(--p) / 0.1);
+  color: hsl(var(--p));
+}
+.tab-active .tab-count { background-color: #fff; color: hsl(var(--p)); }
+
+// App bar and bottom tabs on phones.
+.app-bar { background-color: rgb(244 247 255 / 0.95); }
+.app-tabs {
+  border-radius: 1.5rem 1.5rem 0 0;
+  box-shadow: 0 -8px 24px -12px rgb(15 23 42 / 0.15);
+  > a { position: relative; border: 0 !important; background: transparent !important; }
+  > a.active::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 2.75rem;
+    height: 3px;
+    border-radius: 0 0 3px 3px;
+    background-color: hsl(var(--p));
+    transform: translateX(-50%);
+  }
+  > a.active .btm-nav-label { font-weight: 600; }
+}
+html.dark {
+  .app-bar { background-color: rgb(15 23 42 / 0.95); }
+  .tab-active .tab-count { background-color: rgb(255 255 255 / 0.9); }
+}
+@media (max-width: 639px) {
+  html.dark .tab-bar:not(.tab-bar-track) .tabs-boxed:not(.grid) .tab:not(.tab-active) { background-color: #1e293b; border-color: #334155; color: #e2e8f0; }
+  html.dark .tab-bar:not(.tab-bar-track) .tab-edge-left { background: linear-gradient(90deg, #0f172a 45%, rgb(15 23 42 / 0)); }
+  html.dark .tab-bar:not(.tab-bar-track) .tab-edge-right { background: linear-gradient(270deg, #0f172a 45%, rgb(15 23 42 / 0)); }
+  html.dark main .card-soft, html.dark main :where(.table-stack, .table-stack-always) tr { box-shadow: none; }
+  html.dark main .badge-error { background-color: #7f1d1d66; color: #fca5a5; }
+  html.dark main .badge-warning { background-color: #78350f66; color: #fcd34d; }
+  html.dark main .badge-success { background-color: #14532d66; color: #86efac; }
+  html.dark main .badge-info { background-color: #1e3a8a66; color: #93c5fd; }
+}
+
+// A card that needs attention (an overdue loan): a bar in the brand colour on its left.
+main .card-soft.card-accent { border-left: 4px solid #DC2626; }
+// A soft amber action (Remind).
+.btn-amber { background-color: #F59E0B; border-color: #F59E0B; color: #101828; }
+.btn-amber:hover { background-color: #D97706; border-color: #D97706; color: #101828; }
+// Return a book.
+.btn-return { background-color: #059669; border-color: #059669; color: #fff; }
+.btn-return:hover { background-color: #047857; border-color: #047857; color: #fff; }
+// Main text colour (light mode).
+html:not(.dark) { --text-strong: #101828; }
+html:not(.dark) body { color: #101828; }
+html:not(.dark) .text-slate-900 { color: #101828; }
