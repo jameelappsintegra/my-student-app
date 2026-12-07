@@ -57,6 +57,10 @@ module.exports = {
     : env.NODE_ENV === "production",
   loginRateLimitMax: env.LOGIN_RATE_LIMIT_MAX,
   corsOrigins,
+  // On Vercel the web app proxies /api to this API, so every request arrives
+  // from Vercel's proxy addresses and IP-based limits would count all users
+  // together. Limits then go by account instead (see app.js and auth.js).
+  sharedProxy: process.env.VERCEL === "1",
   // Read lazily so tests can point at a throwaway database.
   getDatabaseUrl: () => {
     const uri = process.env.DATABASE_URL;

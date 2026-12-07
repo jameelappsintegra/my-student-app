@@ -104,3 +104,38 @@ Run `db:maintain` once per release, before starting new API instances. It builds
 - [ ] `COOKIE_SECURE` is on (the default in production)
 - [ ] Backups enabled and a restore tested
 - [ ] Log shipping and alerts configured
+
+## 9. Vercel
+
+EduPro runs on Vercel as **two projects from the same repository**: the API (`server/`) as one serverless function, and the web app (`client/`), which proxies `/api/*` to it. Browsers only talk to the web app, so the sign-in cookie stays first-party.
+
+**1. Database.** Create a PostgreSQL database, for example Neon from the Vercel Marketplace (Storage → Neon). Use the **pooled** connection string (the host contains `-pooler`): serverless functions open many short-lived connections.
+
+**2. API project.** In Vercel: Add New → Project → import this repository.
+- Root Directory: `server`. Leave the framework as "Other". `server/vercel.json` sets the install and build commands.
+- Environment variables:
+
+  | Variable | Value |
+  | --- | --- |
+  | `DATABASE_URL` | the pooled connection string (Production only, or a separate Neon branch for Preview) |
+  | `NODE_ENV` | `production` |
+  | `ADMIN_PASSWORD` | 12+ characters. Creates or resets the `admin` login on each deploy; remove it after the first deploy if you prefer |
+  | `TRUST_PROXY` | `1` |
+  | `CORS_ORIGIN` | the web app's address, for example `https://edupro-web.vercel.app` |
+  | `SEED_DEMO_DATA` | optional, `true` loads the sample schools on the first deploy (not for a real school) |
+  | `SEED_USER_PASSWORD` | optional, with `SEED_DEMO_DATA`: password for the demo accounts |
+
+- Deploy, then open `https://<api-project>.vercel.app/api/health`. It should answer `"success":true`.
+
+The build step (`server/scripts/vercel-build.js`) runs the migrations and clean-up (`db-maintenance.js`), creates the admin, and loads sample data if asked, before the new version takes traffic.
+
+**3. Web project.** Add New → Project → import the same repository again.
+- Root Directory: `client`. Framework: Next.js (detected).
+- Environment variable `API_INTERNAL_URL` = `https://<api-project>.vercel.app` (no trailing slash). It is read at build time, so redeploy the web project after changing it.
+- Deploy and sign in as `admin`.
+
+**Notes**
+- Keep the API project's production address public (Vercel's default "Standard Protection" only protects preview URLs). If the API requires Vercel sign-in, the web app's proxy calls fail with 401.
+- On Vercel every request reaches the API from Vercel's proxy, so the API can't see each person's IP. It detects Vercel (`VERCEL=1`) and then limits failed sign-ins per username instead of per IP, and leaves the general per-IP limit to Vercel's firewall.
+- Vercel limits request bodies to 4.5 MB. Profile photos are cropped and shrunk in the browser first, so they are well under it, but a gallery photo between 4.5 and 5 MB is rejected on Vercel (the Docker deployment accepts up to 5 MB).
+- Expired sessions and old notifications are cleaned up on each API deploy. If you deploy rarely, redeploy the API now and then or run `npm run db:maintain` from your computer.

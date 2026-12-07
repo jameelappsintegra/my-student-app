@@ -39,7 +39,8 @@ function makeClient(connectionString) {
   return knex({
     client: "pg",
     connection: { connectionString, ssl: noSsl ? false : { rejectUnauthorized: true } },
-    pool: { min: 0, max: 10, idleTimeoutMillis: 30000 },
+    // Serverless (Vercel) runs many small instances: keep each one's pool small.
+    pool: { min: 0, max: process.env.VERCEL === "1" ? 3 : 10, idleTimeoutMillis: 30000 },
     acquireConnectionTimeout: 15000,
     wrapIdentifier: (value, orig) => orig(value === "*" ? value : toSnake(value)),
     postProcessResponse,

@@ -8,7 +8,7 @@ const ApiError = require("../utils/ApiError");
 const { sendSuccess } = require("../utils/response");
 const auth = require("../services/authService");
 const { SESSION_COOKIE } = require("../constants/auth");
-const { cookieSecure, loginRateLimitMax } = require("../config/env");
+const { cookieSecure, loginRateLimitMax, sharedProxy } = require("../config/env");
 
 const cookieOptions = () => ({
   httpOnly: true,
@@ -17,11 +17,16 @@ const cookieOptions = () => ({
   path: "/",
 });
 
-// Per-IP brute-force limit on top of per-account lockout.
+// Per-IP brute-force limit on top of per-account lockout. Behind a shared
+// proxy (Vercel) every user has the same IP, so it counts per username.
+const loginKey = (req) =>
+  `login:${String(req.body?.username ?? "").trim().toLowerCase().slice(0, 40)}`;
+
 const makeLoginLimiter = (limit) =>
   rateLimit({
     windowMs: 15 * 60 * 1000,
     limit,
+    ...(sharedProxy ? { keyGenerator: loginKey } : {}),
     standardHeaders: "draft-7",
     legacyHeaders: false,
     skipSuccessfulRequests: true,

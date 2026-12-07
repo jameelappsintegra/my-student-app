@@ -6,7 +6,7 @@ const compression = require("compression");
 const cookieParser = require("cookie-parser");
 const rateLimit = require("express-rate-limit");
 const pinoHttp = require("pino-http");
-const { corsOrigins, trustProxy, rateLimitMax } = require("./config/env");
+const { corsOrigins, trustProxy, rateLimitMax, sharedProxy } = require("./config/env");
 const logger = require("./config/logger");
 const sanitize = require("./middleware/sanitize");
 const { requireJsonForWrites } = require("./middleware/auth");
@@ -61,7 +61,9 @@ function createApp(options = {}) {
       limit: options.rateLimit ?? rateLimitMax,
       standardHeaders: "draft-7",
       legacyHeaders: false,
-      skip: (req) => req.path === "/health" || req.path === "/ready",
+      // Behind a shared proxy (Vercel) all users have the same IP, so this
+      // per-IP limit is left to the platform's firewall.
+      skip: (req) => sharedProxy || req.path === "/health" || req.path === "/ready",
       message: { success: false, message: "Too many requests, slow down." },
     })
   );

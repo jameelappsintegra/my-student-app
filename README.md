@@ -168,6 +168,8 @@ Browser ──► Next.js (client/)  pages + /api/* proxy (same origin, so the c
 - Records expose `id` (a uuid). References keep their API names (`school`, `student`, `author`). Internal columns (`dedupeKey`, `deletedAt`, `version`, `medicalNotes`, password hashes) are never returned.
 - Money moves in transactions with row locks: two cashiers recording payments on the same bill at once can't overpay it, and enrolment creates the student and closes the application together or not at all.
 
+Deploying: one Docker container (`Dockerfile`, `render.yaml` for Render), or two Vercel projects (see [docs/DEPLOYMENT.md §9](docs/DEPLOYMENT.md#9-vercel)).
+
 More detail: [docs/API.md](docs/API.md) · [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) · [docs/AUDIT.md](docs/AUDIT.md)
 
 ## Tests
